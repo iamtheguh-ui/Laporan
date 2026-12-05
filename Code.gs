@@ -1188,6 +1188,7 @@ var LOYALTI_DATA_SOURCES = {
     headerRow: 5,
     startColumn: 1, // kolom A
     endColumn: 9,   // kolom I
+    skipBlankFirstColumn: true,
     planMode: "all",
     planThreshold: 15
   },
@@ -1560,6 +1561,14 @@ function getLoyaltiReportData(reportType) {
       startColumn: config.startColumn,
       endColumn: config.endColumn
     });
+
+    // Plan Down: baris yang kolom A (DEPO) kosong tidak ditampilkan.
+    if (config.skipBlankFirstColumn) {
+      source.rows = source.rows.filter(function(row) {
+        var first = row && row.cells ? row.cells[0] : "";
+        return String(first === undefined || first === null ? "" : first).trim() !== "";
+      });
+    }
 
     return {
       success: true,

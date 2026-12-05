@@ -97,6 +97,8 @@ var LOYALTI_DATA_SOURCES = {
   - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.
   - Halaman menampilkan seluruh baris data dari sheet tersebut beserta nilai plan, realisasi, dan pencapaiannya.
   - Setiap baris memiliki tombol **Input** untuk mengisi/mengubah **PLAN** dan **REAL**. Penyimpanan dilakukan oleh fungsi backend `saveLoyaltiPlanDown` langsung ke kolom G/H pada baris toko terkait.
+  - Baris dengan **kolom A (DEPO) kosong** tidak ditampilkan.
+  - Salesman/supervisor hanya melihat toko pada **depo miliknya**; hanya **manager/admin** yang dapat melihat semua depo.
 - **Monitoring Loyalti** menampilkan seluruh daftar toko (M LOYALTY + KONSEP) beserta plan, realisasi, dan pencapaiannya.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.

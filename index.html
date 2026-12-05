@@ -9369,6 +9369,93 @@
       return html;
     }
 
+    function normalizeDepoName_(value) {
+      return String(value === undefined || value === null ? '' : value)
+        .toUpperCase()
+        .replace(/\bPMA\b/g, ' ')
+        .replace(/[0-9]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function canViewAllDepoLoyalti_(user) {
+      if (!user) return false;
+      var div = String(user.divisi || '').toLowerCase();
+      var name = String(user.namaSls || '').toLowerCase();
+      var code = String(user.kdSls || '').toLowerCase();
+      return div.indexOf('manager') !== -1 || div.indexOf('mgr') !== -1 ||
+        div.indexOf('admin') !== -1 || div.indexOf('ho') !== -1 || div.indexOf('all') !== -1 ||
+        name.indexOf('manager') !== -1 || name.indexOf('admin') !== -1 ||
+        code.indexOf('manager') !== -1 || code.indexOf('admin') !== -1;
+    }
+
+    function toLoyaltiJutaValue_(value) {
+      var num = parseLaporanNumber(value);
+      var abs = Math.abs(num);
+      if (abs >= 100000) return num / 1000000;
+      if (abs >= 1000) return num / 1000;
+      return num;
+    }
+
+    function buildLoyaltiSummaryFromRows_(headers, rows) {
+      var planIdx = findLoyaltiHeaderIndex_(headers, ['PLAN']);
+      var realIdx = findLoyaltiHeaderIndex_(headers, ['REALISASI', 'REAL']);
+      var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
+
+      var totalPlan = 0;
+      var totalReal = 0;
+      var totalTarget = 0;
+      var plannedCount = 0;
+      var upCount = 0;
+      var downCount = 0;
+
+      (rows || []).forEach(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        var planJuta = toLoyaltiJutaValue_(cells[planIdx]);
+        var realJuta = toLoyaltiJutaValue_(cells[realIdx]);
+        var targetJuta = toLoyaltiJutaValue_(cells[targetIdx]);
+
+        totalPlan += planJuta;
+        totalReal += realJuta;
+        totalTarget += targetJuta;
+        if (planJuta > 0) plannedCount++;
+        if (planJuta >= 15) upCount++;
+        else downCount++;
+      });
+
+      return {
+        totalStores: (rows || []).length,
+        plannedStores: plannedCount,
+        upStores: upCount,
+        downStores: downCount,
+        totalPlan: Math.round(totalPlan * 100) / 100,
+        totalReal: Math.round(totalReal * 100) / 100,
+        totalTarget: Math.round(totalTarget * 100) / 100,
+        achievement: totalPlan > 0 ? Math.round((totalReal / totalPlan) * 10000) / 100 : 0
+      };
+    }
+
+    function filterLoyaltiDownRows_(headers, rows) {
+      var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      if (depoIdx < 0) depoIdx = 0;
+
+      var canAll = canViewAllDepoLoyalti_(currentUserSession);
+      var userDepo = normalizeDepoName_(currentUserSession && currentUserSession.depo);
+
+      return (rows || []).filter(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        var depo = String(cells[depoIdx] === undefined || cells[depoIdx] === null ? '' : cells[depoIdx]).trim();
+
+        // Baris tanpa DEPO (kolom A kosong) tidak ditampilkan.
+        if (!depo) return false;
+
+        // Hanya manager/admin yang boleh melihat semua depo.
+        if (canAll) return true;
+        if (!userDepo) return false;
+        return normalizeDepoName_(depo) === userDepo;
+      });
+    }
+
     function renderLoyaltiReportUI(key, response) {
       var config = LOYALTI_PAGE_CONFIG[key];
       if (!config) return;
@@ -9377,6 +9464,21 @@
       var headers = response && response.headers ? response.headers : [];
       var configured = !!(response && response.configured);
       var success = !!(response && response.success);
+
+      // Plan Loyalti 15jt Down: sembunyikan baris tanpa DEPO dan batasi
+      // ke depo user login, kecuali manager/admin yang boleh melihat semua.
+      if (key === 'planDown' && rows.length) {
+        rows = filterLoyaltiDownRows_(headers, rows);
+        var filteredResponse = {};
+        for (var respKey in response) {
+          if (Object.prototype.hasOwnProperty.call(response, respKey)) {
+            filteredResponse[respKey] = response[respKey];
+          }
+        }
+        filteredResponse.rows = rows;
+        filteredResponse.summary = buildLoyaltiSummaryFromRows_(headers, rows);
+        response = filteredResponse;
+      }
 
       var updateEl = document.getElementById(config.update);
       if (updateEl) {
@@ -9442,7 +9544,10 @@
         } else if (!rows.length) {
           subtitle.textContent = config.noDataTitle || 'Belum ada baris data pada spreadsheet sumber.';
         } else {
-          subtitle.textContent = 'Menampilkan ' + rows.length + ' toko' +
+          var scopeText = canViewAllDepoLoyalti_(currentUserSession)
+            ? 'semua depo'
+            : ('depo ' + (currentUserSession && currentUserSession.depo ? currentUserSession.depo : '-'));
+          subtitle.textContent = (key === 'planDown' ? 'Menampilkan ' + rows.length + ' toko (' + scopeText + ')' : 'Menampilkan ' + rows.length + ' toko') +
             (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';
         }
       }
