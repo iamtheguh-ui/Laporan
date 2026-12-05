@@ -1150,28 +1150,338 @@ function updateLaporanSalesmanRow(formData) {
 
 /* ==========================================================================
    LAPORAN LOYALTI
-   Isi ssId + gid di bawah ini dengan spreadsheet sumber masing-masing
-   laporan. Selama masih kosong, halaman akan menampilkan status
-   "belum terhubung" tanpa membuat aplikasi error.
+   --------------------------------------------------------------------------
+   Sumber data:
+   - Plan Loyalti 15jt UP/Down : sheet KONSEP (gid 639460321)
+   - Daftar toko               : sheet M LOYALTY kolom C-H (gid 346592707)
+   - Monitoring Loyalti        : gabungan daftar toko + plan/realisasi
+
+   Halaman UP menampilkan toko dengan PLAN >= 15 juta.
+   Halaman Down menampilkan toko dengan PLAN < 15 juta (termasuk toko yang
+   belum diisi plan-nya) sehingga seluruh daftar toko tetap terlihat.
    ========================================================================== */
+
+var LOYALTI_SPREADSHEET_ID = "1yqTKJqDPMP_g2U-ZrneOjTWgSTiN5XyJcxC6WZxHb2k";
+
+var LOYALTI_STORE_LIST_SOURCE = {
+  ssId: LOYALTI_SPREADSHEET_ID,
+  gid: "346592707", // M LOYALTY
+  headerRow: 1,
+  startColumn: 3,   // kolom C
+  endColumn: 8      // kolom H
+};
 
 var LOYALTI_DATA_SOURCES = {
   planUp: {
-    ssId: "",
-    gid: "",
-    headerRow: 1
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321", // KONSEP
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "up",
+    planThreshold: 15
   },
   planDown: {
-    ssId: "",
-    gid: "",
-    headerRow: 1
+    // Link sheet Down belum diberikan. Sementara memakai sheet KONSEP yang
+    // sama; ganti ssId/gid di bawah bila sudah ada sheet Down terpisah.
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321",
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "down",
+    planThreshold: 15
   },
   monitoring: {
-    ssId: "",
-    gid: "",
-    headerRow: 1
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321",
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "all",
+    planThreshold: 15
   }
 };
+
+var LOYALTI_REPORT_HEADERS = [
+  "AREA",
+  "KODE TOKO",
+  "NAMA TOKO",
+  "STATUS",
+  "TARGET",
+  "KELAS",
+  "PLAN (JT)",
+  "REALISASI (JT)",
+  "PENCAPAIAN (%)",
+  "DEPO",
+  "KODE SALES",
+  "NAMA SALES",
+  "NAMA ASS",
+  "VOUCHER",
+  "KETERANGAN"
+];
+
+function normalizeLoyaltiHeader_(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+function findLoyaltiColumnIndex_(headers, candidates) {
+  var normalized = [];
+  var i, j;
+
+  for (i = 0; i < (headers || []).length; i++) {
+    normalized.push(normalizeLoyaltiHeader_(headers[i]));
+  }
+
+  for (i = 0; i < candidates.length; i++) {
+    var exact = normalizeLoyaltiHeader_(candidates[i]);
+    for (j = 0; j < normalized.length; j++) {
+      if (normalized[j] === exact) return j;
+    }
+  }
+
+  for (i = 0; i < candidates.length; i++) {
+    var partial = normalizeLoyaltiHeader_(candidates[i]);
+    if (!partial) continue;
+    for (j = 0; j < normalized.length; j++) {
+      if (normalized[j].indexOf(partial) !== -1) return j;
+    }
+  }
+
+  return -1;
+}
+
+function getLoyaltiCell_(cells, index) {
+  if (index === undefined || index === null || index < 0) return "";
+  var value = cells && cells[index] !== undefined && cells[index] !== null ? cells[index] : "";
+  return value;
+}
+
+function parseLoyaltiNumber_(value) {
+  if (value === undefined || value === null || value === "") return 0;
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+
+  var str = String(value).trim();
+  if (!str) return 0;
+
+  str = str.replace(/[^0-9.,\-]/g, "");
+  if (!str) return 0;
+
+  var hasDot = str.indexOf(".") !== -1;
+  var hasComma = str.indexOf(",") !== -1;
+
+  if (hasDot && hasComma) {
+    str = str.replace(/\./g, "").replace(/,/g, ".");
+  } else if (hasComma) {
+    var commaCount = (str.match(/,/g) || []).length;
+    str = commaCount > 1 ? str.replace(/,/g, "") : str.replace(/,/g, ".");
+  } else if (hasDot) {
+    var dotCount = (str.match(/\./g) || []).length;
+    if (dotCount > 1) {
+      str = str.replace(/\./g, "");
+    } else {
+      var dotParts = str.split(".");
+      if (dotParts[1] && dotParts[1].length === 3 && dotParts[0].length <= 3) {
+        str = dotParts[0] + dotParts[1];
+      }
+    }
+  }
+
+  var num = Number(str);
+  return isNaN(num) ? 0 : num;
+}
+
+function toLoyaltiJuta_(value) {
+  var num = parseLoyaltiNumber_(value);
+  var abs = Math.abs(num);
+
+  // Nilai bisa tersimpan sebagai rupiah penuh (18.000.000), ribuan (18.000),
+  // atau sudah dalam juta (18). Semua dinormalkan ke satuan juta.
+  if (abs >= 100000) return num / 1000000;
+  if (abs >= 1000) return num / 1000;
+  return num;
+}
+
+function readLoyaltiSource_(source) {
+  var ss = SpreadsheetApp.openById(source.ssId);
+  var sheet = getSheetByGid(ss, source.gid);
+  var data = sheet.getDataRange().getDisplayValues();
+  var headerIndex = Math.max(0, (Number(source.headerRow) || 1) - 1);
+  var rawHeaders = data.length > headerIndex ? (data[headerIndex] || []) : [];
+
+  var start = source.startColumn ? Math.max(0, Number(source.startColumn) - 1) : 0;
+  var end = source.endColumn ? Math.min(rawHeaders.length, Number(source.endColumn)) : rawHeaders.length;
+  var headers = rawHeaders.slice(start, end);
+
+  var rows = [];
+  for (var r = headerIndex + 1; r < data.length; r++) {
+    var sliced = (data[r] || []).slice(start, end);
+    var hasData = sliced.some(function(cell) {
+      return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
+    });
+    if (hasData) {
+      rows.push({ sheetRow: r + 1, cells: sliced });
+    }
+  }
+
+  return { headers: headers, rows: rows };
+}
+
+function buildLoyaltiMergedRecord_(storeCells, storeCols, planCells, planCols) {
+  var area = String(getLoyaltiCell_(storeCells, storeCols.area)).trim();
+  var kodeStore = String(getLoyaltiCell_(storeCells, storeCols.kodeToko)).trim();
+  var namaStore = String(getLoyaltiCell_(storeCells, storeCols.namaToko)).trim();
+  var status = String(getLoyaltiCell_(storeCells, storeCols.status)).trim();
+  var targetRaw = getLoyaltiCell_(storeCells, storeCols.target);
+  var kelas = String(getLoyaltiCell_(storeCells, storeCols.kelas)).trim();
+
+  var kodePlan = String(getLoyaltiCell_(planCells, planCols.kodeToko)).trim();
+  var namaPlan = String(getLoyaltiCell_(planCells, planCols.namaToko)).trim();
+  var depo = String(getLoyaltiCell_(planCells, planCols.depo)).trim();
+  var kodeSales = String(getLoyaltiCell_(planCells, planCols.kodeSales)).trim();
+  var namaSales = String(getLoyaltiCell_(planCells, planCols.namaSales)).trim();
+  var namaAss = String(getLoyaltiCell_(planCells, planCols.namaAss)).trim();
+  var voucher = String(getLoyaltiCell_(planCells, planCols.voucher)).trim();
+  var keterangan = String(getLoyaltiCell_(planCells, planCols.keterangan)).trim();
+
+  var planJuta = toLoyaltiJuta_(getLoyaltiCell_(planCells, planCols.plan));
+  var realJuta = toLoyaltiJuta_(getLoyaltiCell_(planCells, planCols.realisasi));
+  var achievement = planJuta > 0 ? (realJuta / planJuta) * 100 : 0;
+
+  return {
+    planJuta: planJuta,
+    realJuta: realJuta,
+    targetJuta: toLoyaltiJuta_(targetRaw),
+    cells: [
+      area || depo,
+      kodeStore || kodePlan,
+      namaStore || namaPlan,
+      status,
+      targetRaw,
+      kelas,
+      planJuta > 0 ? Math.round(planJuta * 100) / 100 : "",
+      realJuta > 0 ? Math.round(realJuta * 100) / 100 : "",
+      planJuta > 0 ? Math.round(achievement * 100) / 100 : "",
+      depo,
+      kodeSales,
+      namaSales,
+      namaAss,
+      voucher,
+      keterangan
+    ]
+  };
+}
+
+function getLoyaltiMergedReport_(config) {
+  var planSource = readLoyaltiSource_({
+    ssId: config.ssId,
+    gid: config.gid,
+    headerRow: config.headerRow
+  });
+  var storeSource = readLoyaltiSource_(config.storeList);
+
+  var planCols = {
+    depo: findLoyaltiColumnIndex_(planSource.headers, ["DEPO"]),
+    kodeSales: findLoyaltiColumnIndex_(planSource.headers, ["KODESALESMAN", "KODESALES"]),
+    namaSales: findLoyaltiColumnIndex_(planSource.headers, ["NAMASALESMAN", "NAMASALES"]),
+    namaAss: findLoyaltiColumnIndex_(planSource.headers, ["NAMAASS"]),
+    kodeToko: findLoyaltiColumnIndex_(planSource.headers, ["KODETOKO", "KODEOUTLET"]),
+    namaToko: findLoyaltiColumnIndex_(planSource.headers, ["NAMATOKO", "NAMAOUTLET"]),
+    plan: findLoyaltiColumnIndex_(planSource.headers, ["PLAN"]),
+    realisasi: findLoyaltiColumnIndex_(planSource.headers, ["REALISASI"]),
+    voucher: findLoyaltiColumnIndex_(planSource.headers, ["VOUCHER"]),
+    keterangan: findLoyaltiColumnIndex_(planSource.headers, ["KETERANGAN"])
+  };
+
+  var storeCols = {
+    area: findLoyaltiColumnIndex_(storeSource.headers, ["AREA"]),
+    kodeToko: findLoyaltiColumnIndex_(storeSource.headers, ["KODEOUTLET", "KODETOKO"]),
+    namaToko: findLoyaltiColumnIndex_(storeSource.headers, ["NAMAOUTLET", "NAMATOKO"]),
+    status: findLoyaltiColumnIndex_(storeSource.headers, ["STATUS"]),
+    target: findLoyaltiColumnIndex_(storeSource.headers, ["TARGET"]),
+    kelas: findLoyaltiColumnIndex_(storeSource.headers, ["KELAS"])
+  };
+
+  var planMap = {};
+  var planOrder = [];
+
+  if (planCols.kodeToko >= 0) {
+    planSource.rows.forEach(function(row) {
+      var kode = String(getLoyaltiCell_(row.cells, planCols.kodeToko)).trim().toUpperCase();
+      if (!kode) return;
+      if (!planMap[kode]) {
+        planMap[kode] = row;
+        planOrder.push(kode);
+      }
+    });
+  }
+
+  var records = [];
+  var usedPlan = {};
+
+  storeSource.rows.forEach(function(storeRow) {
+    var kode = String(getLoyaltiCell_(storeRow.cells, storeCols.kodeToko)).trim().toUpperCase();
+    var planRow = kode ? planMap[kode] : null;
+    if (planRow) usedPlan[kode] = true;
+    records.push(buildLoyaltiMergedRecord_(
+      storeRow.cells,
+      storeCols,
+      planRow ? planRow.cells : [],
+      planCols
+    ));
+  });
+
+  // Toko yang ada di sheet plan tetapi belum ada di daftar toko tetap ditampilkan.
+  planOrder.forEach(function(kode) {
+    if (usedPlan[kode]) return;
+    records.push(buildLoyaltiMergedRecord_([], storeCols, planMap[kode].cells, planCols));
+  });
+
+  var threshold = Number(config.planThreshold) || 15;
+  var mode = String(config.planMode || "all");
+
+  var filtered = records.filter(function(record) {
+    if (mode === "up") return record.planJuta >= threshold;
+    if (mode === "down") return record.planJuta < threshold;
+    return true;
+  });
+
+  var totalPlan = 0;
+  var totalReal = 0;
+  var totalTarget = 0;
+  var plannedCount = 0;
+  var upCount = 0;
+  var downCount = 0;
+
+  filtered.forEach(function(record) {
+    totalPlan += record.planJuta;
+    totalReal += record.realJuta;
+    totalTarget += record.targetJuta;
+    if (record.planJuta > 0) plannedCount++;
+    if (record.planJuta >= threshold) upCount++;
+    else downCount++;
+  });
+
+  return {
+    success: true,
+    configured: true,
+    mode: mode,
+    headers: LOYALTI_REPORT_HEADERS.slice(),
+    rows: filtered.map(function(record) {
+      return { sheetRow: 0, cells: record.cells };
+    }),
+    summary: {
+      totalStores: filtered.length,
+      plannedStores: plannedCount,
+      upStores: upCount,
+      downStores: downCount,
+      totalPlan: Math.round(totalPlan * 100) / 100,
+      totalReal: Math.round(totalReal * 100) / 100,
+      totalTarget: Math.round(totalTarget * 100) / 100,
+      achievement: totalPlan > 0 ? Math.round((totalReal / totalPlan) * 10000) / 100 : 0
+    },
+    lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+  };
+}
 
 function getLoyaltiReportData(reportType) {
   try {
@@ -1199,43 +1509,21 @@ function getLoyaltiReportData(reportType) {
       };
     }
 
-    var ss = SpreadsheetApp.openById(config.ssId);
-    var sheet = getSheetByGid(ss, config.gid);
-    var data = sheet.getDataRange().getDisplayValues();
-    var headerIndex = Math.max(0, (Number(config.headerRow) || 1) - 1);
-
-    if (data.length <= headerIndex) {
-      return {
-        success: true,
-        configured: true,
-        headers: [],
-        rows: [],
-        lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
-      };
+    if (config.storeList && config.storeList.ssId && config.storeList.gid) {
+      return getLoyaltiMergedReport_(config);
     }
 
-    var headers = data[headerIndex] || [];
-    var rows = [];
-
-    for (var r = headerIndex + 1; r < data.length; r++) {
-      var row = data[r] || [];
-      var hasData = row.some(function(cell) {
-        return cell !== "" && cell !== null && cell !== undefined;
-      });
-
-      if (hasData) {
-        rows.push({
-          sheetRow: r + 1,
-          cells: row
-        });
-      }
-    }
+    var source = readLoyaltiSource_({
+      ssId: config.ssId,
+      gid: config.gid,
+      headerRow: config.headerRow
+    });
 
     return {
       success: true,
       configured: true,
-      headers: headers,
-      rows: rows,
+      headers: source.headers,
+      rows: source.rows,
       lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
     };
   } catch (err) {

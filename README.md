@@ -15,8 +15,8 @@ Repo ini berisi source code aplikasi:
 - Laporan salesman (input EC & omset per brand, rekap per ASS, edit baris).
 - Program & kompetisi: Heroes Nabati, Heroes Nextar, GTM Wafer 2K, GTM Nextar, Scorecard, Kompetisi.
 - Menu pengajuan: absensi, BS & CN, NOO, inactive toko.
-- **Kategori Laporan baru:**
-  1. Laporan Sore
+- **Kategori Laporan:**
+  1. Laporan Salesman
   2. Plan Loyalti 15jt UP
   3. Plan Loyalti 15jt Down
   4. Monitoring Loyalti
@@ -44,44 +44,63 @@ Repo ini berisi source code aplikasi:
 
 > Catatan: seluruh ID spreadsheet dan GID sudah mengikuti konfigurasi yang ada di `Code.gs`. Pastikan akun deployment memiliki akses ke spreadsheet tersebut.
 
-## Menghubungkan Laporan Loyalti
+## Sumber Data Laporan Loyalti
 
-Tiga halaman loyalti sudah siap secara tampilan. Agar datanya muncul, isi konfigurasi berikut di `Code.gs`:
+Konfigurasi sumber data ada di `Code.gs`:
 
 ```js
+var LOYALTI_SPREADSHEET_ID = "1yqTKJqDPMP_g2U-ZrneOjTWgSTiN5XyJcxC6WZxHb2k";
+
+var LOYALTI_STORE_LIST_SOURCE = {
+  ssId: LOYALTI_SPREADSHEET_ID,
+  gid: "346592707", // M LOYALTY
+  headerRow: 1,
+  startColumn: 3,   // kolom C
+  endColumn: 8      // kolom H
+};
+
 var LOYALTI_DATA_SOURCES = {
   planUp: {
-    ssId: "ID_SPREADSHEET_PLAN_UP",
-    gid: "GID_SHEET_PLAN_UP",
-    headerRow: 1
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321", // KONSEP
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "up",
+    planThreshold: 15
   },
   planDown: {
-    ssId: "ID_SPREADSHEET_PLAN_DOWN",
-    gid: "GID_SHEET_PLAN_DOWN",
-    headerRow: 1
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321", // sementara memakai sheet yang sama
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "down",
+    planThreshold: 15
   },
   monitoring: {
-    ssId: "ID_SPREADSHEET_MONITORING",
-    gid: "GID_SHEET_MONITORING",
-    headerRow: 1
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "639460321",
+    headerRow: 3,
+    storeList: LOYALTI_STORE_LIST_SOURCE,
+    planMode: "all",
+    planThreshold: 15
   }
 };
 ```
 
-- `ssId` — ID spreadsheet sumber.
-- `gid` — GID sheet (angka di URL `#gid=...`).
-- `headerRow` — baris header (1-based).
+- **Daftar toko** diambil dari sheet **M LOYALTY** kolom **C–H**: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`.
+- **Plan & realisasi** diambil dari sheet **KONSEP** (header baris ke-3, kolom `PLAN` dan `REALISASI`).
+- Data digabung berdasarkan **KODE TOKO**.
+- **Plan Loyalti 15jt UP** menampilkan toko dengan `PLAN >= 15` juta.
+- **Plan Loyalti 15jt Down** menampilkan toko dengan `PLAN < 15` juta, termasuk toko yang belum diisi plan-nya.
+- **Monitoring Loyalti** menampilkan seluruh daftar toko beserta plan, realisasi, dan pencapaiannya.
 
-Selama konfigurasi masih kosong, halaman akan menampilkan status **Belum Terhubung** tanpa membuat aplikasi error.
+Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
 
-## Laporan Sore
+Jika nanti ada sheet **Plan Down** terpisah, cukup ganti `ssId`/`gid` pada `planDown` dan sesuaikan `planMode` bila perlu.
 
-Halaman **Laporan Sore** membaca data dari spreadsheet **Laporan Salesman** yang sudah ada. Data difilter berdasarkan:
+## Laporan Salesman
 
-- tanggal (default hari ini),
-- depo,
-- kata kunci pencarian,
-- hak akses user (salesman / ASS / admin).
+Halaman **Laporan Salesman** sekarang berada di dalam kategori **Laporan**. Fungsinya tetap sama: input EC & omset per brand, rekap per ASS, edit baris, serta export PNG/Excel sesuai hak akses user.
 
 ## Keamanan
 

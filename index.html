@@ -2991,7 +2991,7 @@
         }
 
         /* ============================================================
-           HALAMAN LAPORAN (LAPORAN SORE & LOYALTI)
+           HALAMAN LAPORAN (LOYALTI)
            ============================================================ */
         #app-view .report-hero {
             position: relative;
@@ -3444,13 +3444,6 @@
                     </a>
                 </li>
 
-                <!-- LAPORAN SALESMAN -->
-                <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="switchTab('laporan-salesman', this)">
-                        <i class="fas fa-clipboard-list me-2 text-success"></i>LAPORAN SALESMAN
-                    </a>
-                </li>
-
                 <!-- LOYALTI TOKO -->
                 <li class="nav-item">
                     <a class="nav-link" href="#" onclick="switchTab('loyalti-toko', this)">
@@ -3465,8 +3458,8 @@
                         <i class="fas fa-chevron-down small"></i>
                     </a>
                     <div class="collapse ps-3" id="laporanCollapse">
-                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-sore', this)">
-                            <i class="fas fa-sun me-1"></i>Laporan Sore
+                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-salesman', this)">
+                            <i class="fas fa-clipboard-list me-1"></i>Laporan Salesman
                         </a>
                         <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-loyalti-up', this)">
                             <i class="fas fa-arrow-trend-up me-1"></i>Plan Loyalti 15jt UP
@@ -5146,71 +5139,13 @@
                 </div>
             </div>
 
-            <!-- MENU LAPORAN SORE -->
-            <div id="pane-laporan-sore" class="content-pane" style="display: none;">
-                <div class="report-hero report-hero--amber">
-                    <div class="report-hero-copy">
-                        <span class="report-eyebrow"><i class="fas fa-sun"></i> Laporan Harian</span>
-                        <h2>Laporan Sore</h2>
-                        <p>Rekap laporan EC &amp; omset salesman yang masuk pada hari ini. Gunakan filter tanggal untuk melihat laporan hari sebelumnya.</p>
-                    </div>
-                    <div class="report-hero-actions">
-                        <div class="report-date-chip"><i class="far fa-calendar-alt"></i> <span id="laporanSoreDateLabel">-</span></div>
-                        <button class="btn btn-light btn-sm fw-semibold" onclick="loadLaporanSoreData(true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
-                    </div>
-                </div>
-
-                <div class="report-kpi-grid" id="laporanSoreKpiGrid"></div>
-
-                <div class="report-toolbar">
-                    <div class="report-field">
-                        <label for="laporanSoreDate">Tanggal Laporan</label>
-                        <input type="date" id="laporanSoreDate" class="form-control form-control-sm" onchange="onLaporanSoreFilterChange()">
-                    </div>
-                    <div class="report-field">
-                        <label for="laporanSoreDepo">Depo</label>
-                        <select id="laporanSoreDepo" class="form-select form-select-sm" onchange="onLaporanSoreFilterChange()">
-                            <option value="SEMUA">Semua Depo</option>
-                        </select>
-                    </div>
-                    <div class="report-field" style="flex: 1 1 220px;">
-                        <label for="laporanSoreSearch">Pencarian</label>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="laporanSoreSearch" class="form-control" placeholder="Cari sales, ASS, brand..." oninput="onLaporanSoreFilterChange()">
-                        </div>
-                    </div>
-                    <div class="report-toolbar-actions">
-                        <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('laporanSoreTable', 'Laporan_Sore')"><i class="fas fa-download me-1"></i>PNG</button>
-                        <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('laporanSoreTable', 'Laporan_Sore')"><i class="fas fa-file-excel me-1"></i>Excel</button>
-                    </div>
-                </div>
-
-                <div class="report-card">
-                    <div class="report-card-head">
-                        <div>
-                            <h5><i class="fas fa-list-check me-2 text-warning"></i>Detail Laporan Sore</h5>
-                            <small id="laporanSoreSubtitle">Menampilkan laporan hari ini.</small>
-                        </div>
-                        <span class="report-badge report-badge--live" id="laporanSoreStatus"><i class="fas fa-circle" style="font-size: .45rem;"></i> Live</span>
-                    </div>
-                    <div class="report-table-wrap" id="laporanSoreTableWrapper">
-                        <div class="report-empty">
-                            <div class="report-empty-icon"><i class="fas fa-sun"></i></div>
-                            <h6>Memuat laporan sore...</h6>
-                            <p>Data laporan akan tampil setelah proses muat selesai.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- MENU PLAN LOYALTI 15JT UP -->
             <div id="pane-laporan-loyalti-up" class="content-pane" style="display: none;">
                 <div class="report-hero report-hero--emerald">
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-arrow-trend-up"></i> Program Loyalti</span>
                         <h2>Plan Loyalti 15jt UP</h2>
-                        <p>Pantau toko yang masuk rencana loyalti dengan nilai omset 15 juta ke atas, lengkap dengan status pencapaiannya.</p>
+                        <p>Pantau toko dengan nilai plan loyalti 15 juta ke atas, lengkap dengan realisasi dan status pencapaiannya.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiUpUpdateDate">Menunggu data...</span></div>
@@ -5252,7 +5187,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-arrow-trend-down"></i> Program Loyalti</span>
                         <h2>Plan Loyalti 15jt Down</h2>
-                        <p>Pantau toko dengan rencana loyalti di bawah 15 juta dan lihat peluang kenaikan omsetnya.</p>
+                        <p>Pantau toko dengan nilai plan loyalti di bawah 15 juta dan lihat peluang kenaikan omsetnya.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiDownUpdateDate">Menunggu data...</span></div>
@@ -5416,9 +5351,6 @@
     var laporanSearchTerm = '';
     var laporanRecapDateFilter = '';
     var laporanBackendWarningShown = false;
-    var laporanSoreDateFilter = '';
-    var laporanSoreDepoFilter = 'SEMUA';
-    var laporanSoreSearchTerm = '';
     var cachedLoyaltiReports = {};
 
     var LAPORAN_BRANDS = ["KSNI", "SIMBA", "MEIJI", "NXC-E02K", "CSD-E02K", "WFR-E02K", "NXT-E02K", "WFR-E05K", "CALL", "IPT", "NOO", "IPT WAFER 2k"];
@@ -6008,7 +5940,6 @@
       else if (tabName === 'pengajuan-bscn') loadPengajuanBSCNData();
       else if (tabName === 'pengajuan-noo') loadPengajuanNOOData();
       else if (tabName === 'pengajuan-inactive') loadPengajuanInactiveData();
-      else if (tabName === 'laporan-sore') initLaporanSorePage();
       else if (tabName === 'laporan-loyalti-up') loadLoyaltiReport('planUp');
       else if (tabName === 'laporan-loyalti-down') loadLoyaltiReport('planDown');
       else if (tabName === 'laporan-monitoring-loyalti') loadLoyaltiReport('monitoring');
@@ -8408,13 +8339,33 @@
     function parseLaporanNumber(value) {
       if (value === undefined || value === null || value === '') return 0;
       if (typeof value === 'number') return isFinite(value) ? value : 0;
+
       var str = String(value).trim();
       if (!str) return 0;
-      if (str.indexOf('.') !== -1 && str.indexOf(',') !== -1) {
-        str = str.replace(/\./g, '').replace(',', '.');
-      } else if (str.indexOf(',') !== -1) {
-        str = str.replace(',', '.');
+
+      str = str.replace(/[^0-9.,\-]/g, '');
+      if (!str) return 0;
+
+      var hasDot = str.indexOf('.') !== -1;
+      var hasComma = str.indexOf(',') !== -1;
+
+      if (hasDot && hasComma) {
+        str = str.replace(/\./g, '').replace(/,/g, '.');
+      } else if (hasComma) {
+        var commaCount = (str.match(/,/g) || []).length;
+        str = commaCount > 1 ? str.replace(/,/g, '') : str.replace(/,/g, '.');
+      } else if (hasDot) {
+        var dotCount = (str.match(/\./g) || []).length;
+        if (dotCount > 1) {
+          str = str.replace(/\./g, '');
+        } else {
+          var dotParts = str.split('.');
+          if (dotParts[1] && dotParts[1].length === 3 && dotParts[0].length <= 3) {
+            str = dotParts[0] + dotParts[1];
+          }
+        }
       }
+
       str = str.replace(/[^0-9.\-]/g, '');
       var num = Number(str);
       return isNaN(num) ? 0 : num;
@@ -9136,13 +9087,8 @@
     }
 
     /* ==========================================================================
-       LAPORAN SORE & LAPORAN LOYALTI
+       LAPORAN LOYALTI
        ========================================================================== */
-
-    function getTodayIsoDate_() {
-      var now = new Date();
-      return now.getFullYear() + '-' + padLaporanDatePart(now.getMonth() + 1) + '-' + padLaporanDatePart(now.getDate());
-    }
 
     function buildReportKpi_(label, value, hint, iconClass, bg, color) {
       return '<div class="report-kpi">' +
@@ -9161,202 +9107,6 @@
       '</div>';
     }
 
-    function filterLaporanRowsForUser_(rows) {
-      var user = currentUserSession;
-      if (!user) return rows;
-      if (isLaporanAdminUser(user)) return rows;
-
-      var loggedInAss = getLoggedInAssdaName(user);
-      if (loggedInAss) {
-        return rows.filter(function(row) { return row.ass === loggedInAss; });
-      }
-
-      return rows.filter(function(row) {
-        return String(row.kdSales) === String(user.kdSls) || String(row.namaSales) === String(user.namaSls);
-      });
-    }
-
-    function initLaporanSorePage() {
-      var dateInput = document.getElementById('laporanSoreDate');
-      if (dateInput && !dateInput.value) {
-        laporanSoreDateFilter = getTodayIsoDate_();
-        dateInput.value = laporanSoreDateFilter;
-      } else if (dateInput && !laporanSoreDateFilter) {
-        laporanSoreDateFilter = String(dateInput.value || '');
-      }
-      loadLaporanSoreData(false);
-    }
-
-    function onLaporanSoreFilterChange() {
-      var dateInput = document.getElementById('laporanSoreDate');
-      var depoInput = document.getElementById('laporanSoreDepo');
-      var searchInput = document.getElementById('laporanSoreSearch');
-      laporanSoreDateFilter = dateInput ? String(dateInput.value || '') : '';
-      laporanSoreDepoFilter = depoInput ? String(depoInput.value || 'SEMUA') : 'SEMUA';
-      laporanSoreSearchTerm = searchInput ? String(searchInput.value || '').trim().toLowerCase() : '';
-      renderLaporanSore();
-    }
-
-    function loadLaporanSoreData(forceRefresh) {
-      var localKey = 'cache_laporan_salesman_data_v5';
-      var cached = null;
-      try { cached = localStorage.getItem(localKey); } catch (cacheErr) {}
-
-      if (cached && !forceRefresh) {
-        try {
-          var parsed = JSON.parse(cached);
-          if (parsed && parsed.success) {
-            cachedLaporanSalesman = parsed;
-            renderLaporanSore();
-            return;
-          }
-        } catch (parseErr) {}
-      }
-
-      if (!hasLaporanServerFunction('getLaporanSalesmanData')) {
-        renderLaporanSore();
-        return;
-      }
-
-      showLoader('Memuat Laporan Sore...');
-      try {
-        google.script.run
-          .withSuccessHandler(function(response) {
-            hideLoader();
-            if (response && response.success) {
-              cachedLaporanSalesman = response;
-              try { localStorage.setItem(localKey, JSON.stringify(response)); } catch (cacheErr) {}
-            }
-            renderLaporanSore();
-          })
-          .withFailureHandler(function() {
-            hideLoader();
-            renderLaporanSore();
-          })
-          .getLaporanSalesmanData();
-      } catch (err) {
-        hideLoader();
-        renderLaporanSore();
-      }
-    }
-
-    function renderLaporanSore() {
-      var wrapper = document.getElementById('laporanSoreTableWrapper');
-      if (!wrapper) return;
-
-      var dateInput = document.getElementById('laporanSoreDate');
-      if (!laporanSoreDateFilter) {
-        laporanSoreDateFilter = dateInput && dateInput.value ? String(dateInput.value) : getTodayIsoDate_();
-      }
-      if (dateInput && dateInput.value !== laporanSoreDateFilter) {
-        dateInput.value = laporanSoreDateFilter;
-      }
-
-      var allRows = filterLaporanRowsForUser_(getLaporanNormalizedRows());
-      var baseRows = allRows.filter(function(row) {
-        return !laporanSoreDateFilter || normalizeLaporanDateToIso(row.tanggal) === laporanSoreDateFilter;
-      });
-
-      var depoSelect = document.getElementById('laporanSoreDepo');
-      if (depoSelect) {
-        var depoSet = {};
-        baseRows.forEach(function(row) {
-          if (row.depo) depoSet[row.depo] = true;
-        });
-        var depoList = Object.keys(depoSet).sort();
-        if (laporanSoreDepoFilter !== 'SEMUA' && depoList.indexOf(laporanSoreDepoFilter) === -1) {
-          laporanSoreDepoFilter = 'SEMUA';
-        }
-        var depoHtml = '<option value="SEMUA">Semua Depo</option>';
-        depoList.forEach(function(depo) {
-          depoHtml += '<option value="' + escapeLaporanHtml(depo) + '"' + (depo === laporanSoreDepoFilter ? ' selected' : '') + '>' + escapeLaporanHtml(depo) + '</option>';
-        });
-        depoSelect.innerHTML = depoHtml;
-      }
-
-      var rows = baseRows.slice();
-      if (laporanSoreDepoFilter !== 'SEMUA') {
-        rows = rows.filter(function(row) { return row.depo === laporanSoreDepoFilter; });
-      }
-      if (laporanSoreSearchTerm) {
-        rows = rows.filter(function(row) {
-          var haystack = [row.depo, row.kdSales, row.namaSales, row.ass, row.brand].join(' ').toLowerCase();
-          return haystack.indexOf(laporanSoreSearchTerm) !== -1;
-        });
-      }
-
-      var salesSet = {};
-      var totalEc = 0;
-      var totalOmset = 0;
-      rows.forEach(function(row) {
-        salesSet[row.kdSales || row.namaSales] = true;
-        totalEc += row.ec;
-        totalOmset += row.omset;
-      });
-
-      var kpi = document.getElementById('laporanSoreKpiGrid');
-      if (kpi) {
-        kpi.innerHTML =
-          buildReportKpi_('Salesman Aktif', formatLaporanNumber(Object.keys(salesSet).length), 'Orang', 'fas fa-user-check', '#eff6ff', '#2563eb') +
-          buildReportKpi_('Baris Laporan', formatLaporanNumber(rows.length), 'Brand terlapor', 'fas fa-list-check', '#ecfdf5', '#059669') +
-          buildReportKpi_('Total EC', formatLaporanNumber(totalEc), 'Seluruh brand', 'fas fa-bullseye', '#fff7ed', '#d97706') +
-          buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Seluruh brand', 'fas fa-coins', '#f5f3ff', '#7c3aed');
-      }
-
-      var dateLabel = document.getElementById('laporanSoreDateLabel');
-      if (dateLabel) {
-        dateLabel.textContent = laporanSoreDateFilter ? formatLaporanDateDisplay(laporanSoreDateFilter) : 'Semua Tanggal';
-      }
-
-      var subtitle = document.getElementById('laporanSoreSubtitle');
-      if (subtitle) {
-        subtitle.textContent = rows.length
-          ? 'Menampilkan ' + rows.length + ' baris laporan pada ' + (laporanSoreDateFilter ? formatLaporanDateDisplay(laporanSoreDateFilter) : 'semua tanggal') + '.'
-          : 'Tidak ada laporan pada filter yang dipilih.';
-      }
-
-      var statusEl = document.getElementById('laporanSoreStatus');
-      if (statusEl) {
-        if (rows.length) {
-          statusEl.className = 'report-badge report-badge--live';
-          statusEl.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Live';
-        } else {
-          statusEl.className = 'report-badge report-badge--wait';
-          statusEl.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Ada Data';
-        }
-      }
-
-      if (!rows.length) {
-        wrapper.innerHTML = buildReportEmpty_('fa-sun', 'Belum ada laporan sore', 'Tidak ada laporan EC & omset yang masuk pada tanggal dan filter yang dipilih.');
-        return;
-      }
-
-      var html = '<table class="report-table" id="laporanSoreTable"><thead><tr>' +
-        '<th>NO</th><th>DEPO</th><th>KODE SALES</th><th>NAMA SALES</th><th>NAMA ASS</th><th>BRAND</th><th>EC</th><th>OMSET</th><th>TANGGAL</th>' +
-        '</tr></thead><tbody>';
-
-      rows.forEach(function(row, idx) {
-        html += '<tr>' +
-          '<td>' + (idx + 1) + '</td>' +
-          '<td>' + escapeLaporanHtml(row.depo) + '</td>' +
-          '<td>' + escapeLaporanHtml(row.kdSales) + '</td>' +
-          '<td><strong>' + escapeLaporanHtml(row.namaSales) + '</strong></td>' +
-          '<td>' + escapeLaporanHtml(row.ass) + '</td>' +
-          '<td><span class="laporan-brand-pill">' + escapeLaporanHtml(row.brand) + '</span></td>' +
-          '<td class="text-end">' + formatLaporanNumber(row.ec) + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(row.omset) + ' jt</td>' +
-          '<td>' + escapeLaporanHtml(formatLaporanDateDisplay(row.tanggal)) + '</td>' +
-        '</tr>';
-      });
-
-      html += '</tbody><tfoot><tr><td colspan="6">TOTAL</td>' +
-        '<td class="text-end">' + formatLaporanNumber(totalEc) + '</td>' +
-        '<td class="text-end">' + formatLaporanNumber(totalOmset) + ' jt</td>' +
-        '<td></td></tr></tfoot></table>';
-
-      wrapper.innerHTML = html;
-    }
-
     var LOYALTI_PAGE_CONFIG = {
       planUp: {
         title: 'Plan Loyalti 15jt UP',
@@ -9368,7 +9118,9 @@
         tableId: 'loyaltiUpTable',
         mode: 'plan',
         emptyTitle: 'Plan Loyalti 15jt UP belum terhubung',
-        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko plan UP.'
+        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko plan UP.',
+        noDataTitle: 'Belum ada toko dengan plan 15jt ke atas',
+        noDataMessage: 'Isi kolom PLAN minimal 15 (juta) pada sheet KONSEP agar toko muncul di halaman ini.'
       },
       planDown: {
         title: 'Plan Loyalti 15jt Down',
@@ -9380,7 +9132,9 @@
         tableId: 'loyaltiDownTable',
         mode: 'plan',
         emptyTitle: 'Plan Loyalti 15jt Down belum terhubung',
-        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko plan Down.'
+        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko plan Down.',
+        noDataTitle: 'Belum ada toko dengan plan di bawah 15jt',
+        noDataMessage: 'Isi kolom PLAN pada sheet KONSEP untuk toko dengan rencana di bawah 15 juta.'
       },
       monitoring: {
         title: 'Monitoring Loyalti',
@@ -9392,7 +9146,9 @@
         tableId: 'loyaltiMonitoringTable',
         mode: 'monitoring',
         emptyTitle: 'Monitoring Loyalti belum terhubung',
-        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan monitoring program loyalti.'
+        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan monitoring program loyalti.',
+        noDataTitle: 'Belum ada data monitoring loyalti',
+        noDataMessage: 'Daftar toko dari sheet M LOYALTY belum bisa dibaca. Periksa konfigurasi sumber data di backend.'
       }
     };
 
@@ -9503,16 +9259,16 @@
 
     function formatLoyaltiCell_(value, header) {
       var raw = value === undefined || value === null ? '' : value;
-      if (raw === '') return '<span class="text-muted">-</span>';
+      if (String(raw).trim() === '') return '<span class="text-muted">-</span>';
 
       var headerUpper = String(header || '').toUpperCase();
-      if (/OMSET|NILAI|SALES|PENJUALAN|POIN|POINT|TARGET|REALISASI|PENCAPAIAN|PERSEN/.test(headerUpper)) {
-        var digits = String(raw).replace(/[^0-9]/g, '');
-        if (digits !== '') {
-          var formatted = formatLaporanNumber(parseLaporanNumber(raw));
-          if (/PENCAPAIAN|PERSEN/.test(headerUpper) && String(raw).indexOf('%') !== -1) formatted += '%';
-          return formatted;
-        }
+      var numericHeader = /TARGET|PLAN|REALISASI|PENCAPAIAN|PERSEN|OMSET|POIN|POINT|NILAI|PENJUALAN/.test(headerUpper);
+      var numericValue = /^[\s\-+.,0-9%Rp]+$/i.test(String(raw));
+
+      if (numericHeader && numericValue) {
+        var formatted = formatLaporanNumber(parseLaporanNumber(raw));
+        if (/PENCAPAIAN|PERSEN|%/.test(headerUpper)) formatted += '%';
+        return formatted;
       }
 
       return escapeLaporanHtml(raw);
@@ -9563,26 +9319,44 @@
         }
       }
 
-      var omsetIdx = findLoyaltiHeaderIndex_(headers, ['OMSET', 'NILAI', 'SALES', 'PENJUALAN']);
-      var poinIdx = findLoyaltiHeaderIndex_(headers, ['POIN', 'POINT', 'REWARD']);
-      var totalOmset = sumLoyaltiColumn_(rows, omsetIdx);
-      var totalPoin = sumLoyaltiColumn_(rows, poinIdx);
-      var activeCount = countLoyaltiActiveRows_(rows);
+      var summary = response && response.summary ? response.summary : null;
 
       var kpi = document.getElementById(config.kpiGrid);
       if (kpi) {
-        if (config.mode === 'monitoring') {
-          kpi.innerHTML =
-            buildReportKpi_('Toko Dimonitor', formatLaporanNumber(rows.length), 'Total baris data', 'fas fa-store', '#eff6ff', '#2563eb') +
-            buildReportKpi_('Toko Aktif', formatLaporanNumber(activeCount), 'Status aktif', 'fas fa-circle-check', '#ecfdf5', '#059669') +
-            buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Akumulasi omset', 'fas fa-coins', '#fff7ed', '#d97706') +
-            buildReportKpi_('Total Poin', formatLaporanNumber(totalPoin), 'Akumulasi poin', 'fas fa-star', '#f5f3ff', '#7c3aed');
+        if (summary) {
+          if (config.mode === 'monitoring') {
+            kpi.innerHTML =
+              buildReportKpi_('Toko Dimonitor', formatLaporanNumber(summary.totalStores), 'Total toko', 'fas fa-store', '#eff6ff', '#2563eb') +
+              buildReportKpi_('Plan &ge; 15jt', formatLaporanNumber(summary.upStores), 'Toko UP', 'fas fa-arrow-trend-up', '#ecfdf5', '#059669') +
+              buildReportKpi_('Total Plan', formatLaporanNumber(summary.totalPlan) + ' jt', 'Akumulasi plan', 'fas fa-bullseye', '#fff7ed', '#d97706') +
+              buildReportKpi_('Total Realisasi', formatLaporanNumber(summary.totalReal) + ' jt', 'Akumulasi realisasi', 'fas fa-coins', '#f5f3ff', '#7c3aed');
+          } else {
+            kpi.innerHTML =
+              buildReportKpi_('Toko Plan', formatLaporanNumber(summary.totalStores), 'Sesuai filter', 'fas fa-store', '#eff6ff', '#2563eb') +
+              buildReportKpi_('Total Plan', formatLaporanNumber(summary.totalPlan) + ' jt', 'Akumulasi plan', 'fas fa-bullseye', '#ecfdf5', '#059669') +
+              buildReportKpi_('Total Realisasi', formatLaporanNumber(summary.totalReal) + ' jt', 'Akumulasi realisasi', 'fas fa-coins', '#fff7ed', '#d97706') +
+              buildReportKpi_('Pencapaian', formatLaporanNumber(summary.achievement) + '%', 'Realisasi vs plan', 'fas fa-gauge-high', '#f5f3ff', '#7c3aed');
+          }
         } else {
-          kpi.innerHTML =
-            buildReportKpi_('Peserta Plan', formatLaporanNumber(rows.length), 'Toko terdaftar', 'fas fa-store', '#eff6ff', '#2563eb') +
-            buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Akumulasi omset', 'fas fa-coins', '#ecfdf5', '#059669') +
-            buildReportKpi_('Total Poin', formatLaporanNumber(totalPoin), 'Akumulasi poin', 'fas fa-star', '#fff7ed', '#d97706') +
-            buildReportKpi_('Status Sumber', configured ? 'Terhubung' : 'Belum', configured ? 'Siap digunakan' : 'Perlu konfigurasi', 'fas fa-plug', '#f5f3ff', '#7c3aed');
+          var omsetIdx = findLoyaltiHeaderIndex_(headers, ['REALISASI', 'OMSET', 'NILAI', 'PENJUALAN']);
+          var poinIdx = findLoyaltiHeaderIndex_(headers, ['POIN', 'POINT', 'REWARD']);
+          var totalOmset = sumLoyaltiColumn_(rows, omsetIdx);
+          var totalPoin = sumLoyaltiColumn_(rows, poinIdx);
+          var activeCount = countLoyaltiActiveRows_(rows);
+
+          if (config.mode === 'monitoring') {
+            kpi.innerHTML =
+              buildReportKpi_('Toko Dimonitor', formatLaporanNumber(rows.length), 'Total baris data', 'fas fa-store', '#eff6ff', '#2563eb') +
+              buildReportKpi_('Toko Aktif', formatLaporanNumber(activeCount), 'Status aktif', 'fas fa-circle-check', '#ecfdf5', '#059669') +
+              buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Akumulasi omset', 'fas fa-coins', '#fff7ed', '#d97706') +
+              buildReportKpi_('Total Poin', formatLaporanNumber(totalPoin), 'Akumulasi poin', 'fas fa-star', '#f5f3ff', '#7c3aed');
+          } else {
+            kpi.innerHTML =
+              buildReportKpi_('Peserta Plan', formatLaporanNumber(rows.length), 'Toko terdaftar', 'fas fa-store', '#eff6ff', '#2563eb') +
+              buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Akumulasi omset', 'fas fa-coins', '#ecfdf5', '#059669') +
+              buildReportKpi_('Total Poin', formatLaporanNumber(totalPoin), 'Akumulasi poin', 'fas fa-star', '#fff7ed', '#d97706') +
+              buildReportKpi_('Status Sumber', configured ? 'Terhubung' : 'Belum', configured ? 'Siap digunakan' : 'Perlu konfigurasi', 'fas fa-plug', '#f5f3ff', '#7c3aed');
+          }
         }
       }
 
@@ -9591,9 +9365,10 @@
         if (!configured) {
           subtitle.textContent = 'Sumber data loyalti belum dikonfigurasi.';
         } else if (!rows.length) {
-          subtitle.textContent = 'Belum ada baris data pada spreadsheet sumber.';
+          subtitle.textContent = config.noDataTitle || 'Belum ada baris data pada spreadsheet sumber.';
         } else {
-          subtitle.textContent = 'Menampilkan ' + rows.length + ' baris data loyalti.';
+          subtitle.textContent = 'Menampilkan ' + rows.length + ' toko' +
+            (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';
         }
       }
 
@@ -9617,8 +9392,8 @@
       if (!rows.length) {
         wrapper.innerHTML = buildReportEmpty_(
           'fa-folder-open',
-          'Belum ada data loyalti',
-          'Spreadsheet sumber sudah terhubung, tetapi belum ada baris data yang bisa ditampilkan.'
+          config.noDataTitle || 'Belum ada data loyalti',
+          config.noDataMessage || 'Spreadsheet sumber sudah terhubung, tetapi belum ada baris data yang bisa ditampilkan.'
         );
         return;
       }
