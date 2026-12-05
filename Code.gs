@@ -1,0 +1,1250 @@
+/**
+ * Dashboard Engine - Backend
+ */
+
+function doGet(e) {
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('Dashboard Engine')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * Helper cepat mencari sheet berdasarkan GID
+ */
+function getSheetByGid(ss, gidStr) {
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].getSheetId().toString() === String(gidStr)) {
+      return sheets[i];
+    }
+  }
+  throw new Error("GID " + gidStr + " tidak ditemukan di dalam file Google Sheet ini.");
+}
+
+/**
+ * Helper mencari baris kosong pertama berdasarkan kolom acuan dan baris awal data
+ */
+function getNextRowInCol(sheet, colIndex, startRow) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < startRow) return startRow;
+  var colValues = sheet.getRange(1, colIndex, lastRow, 1).getValues();
+  for (var r = colValues.length - 1; r >= startRow - 1; r--) {
+    if (colValues[r][0] !== "" && colValues[r][0] !== null && colValues[r][0] !== undefined) {
+      return r + 2;
+    }
+  }
+  return startRow;
+}
+
+/**
+ * Helper verifikasi hak akses Admin/Supervisor
+ */
+function isAdminOrSupervisor(divisi) {
+  if (!divisi) return false;
+  var d = String(divisi).toLowerCase().trim();
+  return d.indexOf("admin") !== -1 || d.indexOf("spv") !== -1 || d.indexOf("supervisor") !== -1 || d.indexOf("ho") !== -1 || d.indexOf("all") !== -1;
+}
+
+/**
+ * Helper Sanitizer Nama File (Tanpa Regex agar 100% aman di Rhino)
+ */
+function sanitizeFilename(str) {
+  var s = String(str || "TOKO");
+  var out = "";
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charAt(i);
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '-') {
+      out += c;
+    } else {
+      out += '_';
+    }
+  }
+  return out;
+}
+
+/**
+ * Helper Upload Foto Base64 ke Google Drive & Mengembalikan URL dengan Fallback Aman
+ */
+function uploadImageToDrive(base64Data, filename) {
+  return uploadImageToDriveCustomFolder(base64Data, filename, null);
+}
+
+function uploadImageToDriveCustomFolder(base64Data, filename, folderId) {
+  if (!base64Data || base64Data.indexOf('data:image') === -1) {
+    return base64Data || "";
+  }
+  try {
+    var splitData = base64Data.split(',');
+    var contentType = splitData[0].split(';')[0].split(':')[1];
+    var bytes = Utilities.base64Decode(splitData[1]);
+    var blob = Utilities.newBlob(bytes, contentType, filename);
+
+    var file = null;
+    if (folderId) {
+      try {
+        var folder = DriveApp.getFolderById(folderId);
+        file = folder.createFile(blob);
+      } catch (fErr) {
+        file = DriveApp.createFile(blob);
+      }
+    } else {
+      file = DriveApp.createFile(blob);
+    }
+
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return file.getUrl();
+  } catch (err) {
+    Logger.log("Error upload foto: " + err.message);
+    return "Error Upload: " + err.message;
+  }
+}
+
+/**
+ * Fetcher tanggal update dengan sistem cache (15 Menit)
+ */
+function fetchUpdateDate() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var cached = cache.get("SCORECARD_UPDATE_DATE");
+    if (cached) return cached;
+
+    var ss = SpreadsheetApp.openById("1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI");
+    var sheet = getSheetByGid(ss, "1339176422");
+    var val = sheet.getRange("C2").getValue();
+    var result = "";
+    if (val instanceof Date) {
+      result = Utilities.formatDate(val, "GMT+7", "EEEE, dd MMMM yyyy");
+    } else {
+      result = val ? String(val) : "";
+    }
+    if (result) cache.put("SCORECARD_UPDATE_DATE", result, 900);
+    return result;
+  } catch (e) {
+    return "";
+  }
+}
+
+/**
+ * Fetcher Master Item List dari Spreadsheet 19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0 GID 1476707678
+ * Kolom A = Kode Item, Kolom B = Nama Barang / Item
+ */
+function getMasterItemData() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var cached = cache.get("MASTER_ITEM_LIST_V1");
+    if (cached) {
+      try { return JSON.parse(cached); } catch(e) {}
+    }
+
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "1476707678");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 2) {
+      return { success: true, items: [] };
+    }
+
+    var items = [];
+    for (var r = 1; r < data.length; r++) {
+      var kd = data[r][0] !== undefined && data[r][0] !== null ? String(data[r][0]).trim() : "";
+      var nm = data[r][1] !== undefined && data[r][1] !== null ? String(data[r][1]).trim() : "";
+      if (kd !== "" || nm !== "") {
+        items.push({
+          kode: kd,
+          nama: nm,
+          label: kd + (nm ? (" - " + nm) : "")
+        });
+      }
+    }
+
+    var resultObj = { success: true, items: items };
+    try {
+      var jsonStr = JSON.stringify(resultObj);
+      if (jsonStr.length < 95000) {
+        cache.put("MASTER_ITEM_LIST_V1", jsonStr, 1800); // Cache 30 Menit
+      }
+    } catch(err) {}
+
+    return resultObj;
+  } catch (err) {
+    return { success: false, message: err.message, items: [] };
+  }
+}
+
+/**
+ * Verifikasi Login User & Presensi Otomatis
+ */
+function verifyLogin(userKey, password) {
+  try {
+    var ss = SpreadsheetApp.openById("1WuZDbU_gUS-PhS-H_A1iIXEeFqEnQYeT56DiinZQa8Q");
+    var sheet = getSheetByGid(ss, "806111467");
+    var data = sheet.getDataRange().getValues();
+
+    if (data.length < 2) {
+      return { success: false, message: "Data pengguna kosong di server." };
+    }
+
+    var inputKey = userKey ? String(userKey).trim().toLowerCase() : "";
+    var inputPass = password ? String(password).trim() : "";
+
+    for (var r = 1; r < data.length; r++) {
+      var row = data[r];
+      var depo = row[0] ? String(row[0]).trim() : "";
+      var kdSls = row[1] ? String(row[1]).trim() : "";
+      var namaSls = row[2] ? String(row[2]).trim() : "";
+      var passVal = row[3] ? String(row[3]).trim() : "";
+      var divisi = row[4] ? String(row[4]).trim() : "";
+
+      var matchUser = (kdSls.toLowerCase() === inputKey || namaSls.toLowerCase() === inputKey);
+      var matchPass = (passVal === inputPass);
+
+      if (matchUser && matchPass) {
+        recordLoginAttendance(sheet, r + 1);
+
+        return {
+          success: true,
+          user: {
+            depo: depo,
+            kdSls: kdSls,
+            namaSls: namaSls,
+            divisi: divisi
+          }
+        };
+      }
+    }
+
+    return { success: false, message: "Kode/Nama Salesman atau Password salah!" };
+
+  } catch (err) {
+    return { success: false, message: "Terjadi kesalahan: " + err.message };
+  }
+}
+
+function recordLoginAttendance(sheet, rowIndex) {
+  try {
+    var now = new Date();
+    var day = now.getDate();
+    var currentMonthYear = Utilities.formatDate(now, "GMT+7", "yyyy-MM");
+
+    var scriptProps = PropertiesService.getScriptProperties();
+    var lastMonth = scriptProps.getProperty('LAST_LOGIN_MONTH');
+
+    if (lastMonth !== currentMonthYear) {
+      var lastRow = sheet.getLastRow();
+      if (lastRow >= 2) {
+        sheet.getRange(2, 7, lastRow - 1, 31).clearContent();
+      }
+      scriptProps.setProperty('LAST_LOGIN_MONTH', currentMonthYear);
+    }
+
+    var colIndex = 6 + day;
+    var timeStr = Utilities.formatDate(now, "GMT+7", "HH:mm:ss");
+    sheet.getRange(rowIndex, colIndex).setValue(timeStr);
+  } catch (e) {
+    Logger.log("Error recordLoginAttendance: " + e.toString());
+  }
+}
+
+function getOmsetRealtimeData() {
+  try {
+    var ss = SpreadsheetApp.openById("1ssi1n1H2UhSGsQsBG-dV1lcaWchBSKL9FLNrkpluDOM");
+    var sheet = getSheetByGid(ss, "1648257239");
+    var data = sheet.getDataRange().getValues();
+
+    if (data.length < 1) {
+      return { success: true, headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+    }
+
+    var rawHeaders = data[0] || [];
+    var rawRows = data.slice(1);
+
+    var headers = rawHeaders.slice(1).map(function(h, idx) {
+      return (h !== "" && h !== null && h !== undefined) ? String(h).trim() : ("Kolom " + (idx + 2));
+    });
+
+    var rows = [];
+    rawRows.forEach(function(row, rIdx) {
+      var sliceCells = row.slice(1);
+      var hasData = sliceCells.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+
+      if (hasData) {
+        rows.push({
+          sheetRow: rIdx + 2,
+          cells: sliceCells
+        });
+      }
+    });
+
+    return {
+      success: true,
+      headers: headers,
+      rows: rows,
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function getMonitoringData() {
+  try {
+    var ss = SpreadsheetApp.openById("1gC5XIbtA5SCrxKTYoEPuYL0Y-RzY5GYjqoyNxJjg64Q");
+    var sheet = getSheetByGid(ss, "0");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 2) {
+      return { success: true, headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+    }
+
+    var headers = data[1] || [];
+    var rows = data.slice(2).filter(function(row) {
+      return row.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+    });
+
+    return {
+      success: true,
+      headers: headers,
+      rows: rows,
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function getMonitoringEceranData() {
+  try {
+    var ss = SpreadsheetApp.openById("1gC5XIbtA5SCrxKTYoEPuYL0Y-RzY5GYjqoyNxJjg64Q");
+    var sheet = getSheetByGid(ss, "1538649350");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 2) {
+      return { success: true, headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+    }
+
+    var headers = data[1] || [];
+    var rows = data.slice(2).filter(function(row) {
+      return row.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+    });
+
+    return {
+      success: true,
+      headers: headers,
+      rows: rows,
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function getHeroesSubTabData(gid, headerRowIndex, ssId) {
+  try {
+    var idx = headerRowIndex !== undefined && headerRowIndex !== null ? Number(headerRowIndex) : 3;
+    var targetSsId = ssId || "1aW0Ccr9jujcDtRqgldRrqdtmeN4gw1bM6VVUubyOzsM";
+
+    var ss = SpreadsheetApp.openById(targetSsId);
+    var sheet = getSheetByGid(ss, gid);
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length <= idx) {
+      return { success: true, criteria: [], headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+    }
+
+    var selectedHeaderRow = data[idx] || [];
+    var isBadHeader = selectedHeaderRow.some(function(cell) {
+      return String(cell).toUpperCase().indexOf("UPDATE") !== -1;
+    });
+
+    if (isBadHeader) {
+      var bestIdx = idx;
+      var maxHeaderCount = 0;
+      for (var checkRow = 0; checkRow < Math.min(data.length, 6); checkRow++) {
+        var rowText = data[checkRow] || [];
+        var countTitles = 0;
+        rowText.forEach(function(c) {
+          var str = String(c).trim();
+          if (str !== "" && str.toUpperCase().indexOf("UPDATE") === -1 && isNaN(Number(str))) {
+            countTitles++;
+          }
+        });
+        if (countTitles > maxHeaderCount) {
+          maxHeaderCount = countTitles;
+          bestIdx = checkRow;
+        }
+      }
+      idx = bestIdx;
+    }
+
+    var rawCriteria = (idx >= 1 && data[idx - 1]) ? data[idx - 1] : [];
+    var rawHeaders = data[idx] || [];
+    var rawRows = data.slice(idx + 1);
+
+    var maxCols = 0;
+    for (var r = 0; r < data.length; r++) {
+      if (data[r].length > maxCols) maxCols = data[r].length;
+    }
+
+    var validIndices = [];
+    var headers = [];
+    var criteria = [];
+    for (var c = 0; c < maxCols; c++) {
+      var h = rawHeaders[c];
+      var headerStr = (h !== "" && h !== null && h !== undefined) ? String(h).trim() : ("Kolom " + (c + 1));
+      validIndices.push(c);
+      headers.push(headerStr);
+      criteria.push(rawCriteria[c] !== undefined ? String(rawCriteria[c]).trim() : "");
+    }
+
+    var rows = [];
+    rawRows.forEach(function(row, rIdx) {
+      var sheetRowNumber = rIdx + idx + 2;
+      var filteredCells = validIndices.map(function(cIdx) {
+        return row[cIdx] !== undefined ? row[cIdx] : "";
+      });
+
+      var hasData = filteredCells.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+
+      if (hasData) {
+        rows.push({
+          sheetRow: sheetRowNumber,
+          cells: filteredCells,
+          origCols: validIndices
+        });
+      }
+    });
+
+    return {
+      success: true,
+      criteria: criteria,
+      headers: headers,
+      rows: rows,
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function getHeroesNabatiData() {
+  return getHeroesSubTabData("248207488", 3);
+}
+
+function getScorecardData() {
+  try {
+    var ss = SpreadsheetApp.openById("1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI");
+    var sheet = getSheetByGid(ss, "1339176422");
+    var data = sheet.getDataRange().getValues();
+
+    if (data.length < 4) {
+      return { success: true, criteria: [], headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+    }
+
+    var criteria = data[2] || [];
+    var headers = data[3] || [];
+    var rows = data.slice(4).filter(function(row) {
+      return row.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+    });
+
+    return {
+      success: true,
+      criteria: criteria,
+      headers: headers,
+      rows: rows,
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function getKompetisiData() {
+  try {
+    var ss = SpreadsheetApp.openById("1O4gIP5d78NmVDWzQ_aGOCoadBx79vgPjsX1uZUR4Tp8");
+    var meijiSheet = getSheetByGid(ss, "2127133764");
+    var meijiData = meijiSheet.getDataRange().getValues();
+    var meijiHeaders = meijiData.length >= 3 ? meijiData[2] : [];
+    var meijiRows = meijiData.length > 3 ? meijiData.slice(3).filter(function(row) {
+      return row.some(function(cell) { return cell !== "" && cell !== null && cell !== undefined; });
+    }) : [];
+
+    var simbaSheet = getSheetByGid(ss, "271515604");
+    var simbaData = simbaSheet.getDataRange().getValues();
+    var simbaHeaders = simbaData.length >= 3 ? simbaData[2] : [];
+    var simbaRows = simbaData.length > 3 ? simbaData.slice(3).filter(function(row) {
+      return row.some(function(cell) { return cell !== "" && cell !== null && cell !== undefined; });
+    }) : [];
+
+    return {
+      success: true,
+      meiji: { headers: meijiHeaders, rows: simbaRows },
+      simba: { headers: simbaHeaders, rows: simbaRows },
+      lastUpdate: fetchUpdateDate()
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/* ==========================================================================
+   MENU PENGAJUAN (ABSENSI, BS & CN, NOO, INACTIVE, VALIDASI STATUS)
+   ========================================================================== */
+
+function submitAbsensiSalesman(formData, userDivisi) {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "568054987");
+
+    var targetRow = getNextRowInCol(sheet, 2, 6);
+    var autoNo = targetRow - 5;
+
+    var values = [
+      autoNo,
+      formData.tgl || Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd"),
+      formData.area || "",
+      formData.kdSales || "",
+      formData.namaSalesman || "",
+      formData.izin || "",
+      formData.keterangan || "",
+      formData.bukti || ""
+    ];
+
+    sheet.getRange(targetRow, 1, 1, values.length).setValues([values]);
+
+    return { success: true, message: "Pengajuan Absensi berhasil disimpan dengan NO: " + autoNo };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan: " + err.message };
+  }
+}
+
+function getAbsensiSalesmanData() {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "568054987");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 5) {
+      return { success: true, headers: [], rows: [] };
+    }
+
+    var headers = data[4] || [];
+    var rows = data.slice(5).filter(function(row) {
+      return row.some(function(cell) { return cell !== "" && cell !== null; });
+    });
+
+    rows.reverse();
+
+    return { success: true, headers: headers, rows: rows };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+function submitPengajuanBSCN(formData) {
+  try {
+    var ssId = '19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0';
+    var targetGid = 932209069;
+
+    var ss = SpreadsheetApp.openById(ssId);
+    var sheets = ss.getSheets();
+    var sheet = null;
+    for (var i = 0; i < sheets.length; i++) {
+      if (sheets[i].getSheetId() === targetGid) {
+        sheet = sheets[i];
+        break;
+      }
+    }
+
+    if (!sheet) {
+      return { success: false, message: "Sheet dengan GID " + targetGid + " tidak ditemukan." };
+    }
+
+    // CARI BARIS KOSONG BERDASARKAN KOLOM B (Kolom 2)
+    var colBValues = sheet.getRange("B:B").getValues();
+    var lastRow = 1;
+    for (var i = colBValues.length - 1; i >= 0; i--) {
+      if (colBValues[i][0] !== "") {
+        lastRow = i + 1; // Baris terakhir yang ada isinya di Kolom B
+        break;
+      }
+    }
+    var targetRow = lastRow + 1; // Baris kosong berikutnya di Kolom B
+
+    // Tulis data HANYA ke kolom yang diinput manual (Lewati F, H, J, dll.)
+    sheet.getRange(targetRow, 1).setValue(formData.tgl);        // Kolom A
+    sheet.getRange(targetRow, 2).setValue(formData.tugulCn);    // Kolom B
+    sheet.getRange(targetRow, 3).setValue(formData.pma);        // Kolom C
+    // Kolom D (Nama Toko) dilompati agar rumus tidak terhapus
+    sheet.getRange(targetRow, 5).setValue(formData.kodeToko);   // Kolom E
+
+    // Kolom F (Nama Toko) dilompati agar rumus tidak terhapus
+
+    sheet.getRange(targetRow, 7).setValue(formData.kodeItem);   // Kolom G
+
+    // Kolom H (Nama Item) dilompati agar rumus tidak terhapus
+
+    sheet.getRange(targetRow, 9).setValue(formData.qtyRetur);   // Kolom I
+
+    // Kolom J (Value Retur) dilompati agar rumus tidak terhapus
+
+    sheet.getRange(targetRow, 16).setValue(formData.tglExp);    // Kolom P
+    sheet.getRange(targetRow, 17).setValue(formData.issue);     // Kolom Q
+    sheet.getRange(targetRow, 18).setValue(formData.reason);    // Kolom R
+
+    return { success: true, message: "Pengajuan BS & CN berhasil dikirim!" };
+
+  } catch (error) {
+    return { success: false, message: "Error sistem: " + error.toString() };
+  }
+}
+
+function getPengajuanBSCNData() {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "932209069");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 3) {
+      return { success: true, headers: [], rows: [] };
+    }
+
+    var headers = data[2] || [];
+    var rows = data.slice(3).filter(function(row) {
+      var colAAwal = row[0] !== undefined && row[0] !== null ? String(row[0]).trim() : "";
+      if (colAAwal === "") return false;
+
+      return row.some(function(cell) { return cell !== "" && cell !== null; });
+    });
+
+    rows.reverse();
+
+    return { success: true, headers: headers, rows: rows };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function submitPengajuanNOO(formData) {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "1906718403");
+
+    var targetRow = getNextRowInCol(sheet, 1, 2);
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
+
+    var timeStampFile = Utilities.formatDate(new Date(), "GMT+7", "yyyyMMdd_HHmmss");
+    var tokoClean = sanitizeFilename(formData.namaToko);
+    var folderId = "1M_wIIXVO7EUQ2aMscY8bu4TqkyscpMiA";
+
+    var urlFotoDepan = uploadImageToDriveCustomFolder(formData.fotoDepan, "DEPAN_" + tokoClean + "_" + timeStampFile + ".jpg", folderId);
+    var urlFotoDalam = uploadImageToDriveCustomFolder(formData.fotoDalam, "DALAM_" + tokoClean + "_" + timeStampFile + ".jpg", folderId);
+    var urlFotoKtp   = uploadImageToDriveCustomFolder(formData.fotoKtp,   "KTP_" + tokoClean + "_" + timeStampFile + ".jpg", folderId);
+
+    var values = [
+      timestamp,
+      formData.depo || "",
+      formData.namaSales || "",
+      formData.namaToko || "",
+      formData.namaPemilik || "",
+      formData.titikGps || "",
+      formData.alamat || "",
+      formData.kelurahan || "",
+      formData.kecamatan || "",
+      formData.kabupaten || "",
+      formData.rayon || "",
+      formData.cycle || "",
+      formData.typeOutlet || "",
+      urlFotoDepan,
+      urlFotoDalam,
+      urlFotoKtp,
+      "",
+      "MENUNGGU VALIDASI"
+    ];
+
+    sheet.getRange(targetRow, 1, 1, values.length).setValues([values]);
+
+    return { success: true, message: "Pengajuan NOO berhasil dikirim & foto tersimpan!" };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan pengajuan NOO: " + err.message };
+  }
+}
+
+function getPengajuanNOOData() {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "1906718403");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 1) {
+      return { success: true, headers: [], rows: [] };
+    }
+
+    var headers = data[0] || [];
+    var rows = [];
+    for (var r = 1; r < data.length; r++) {
+      var row = data[r];
+      if (row.some(function(cell) { return cell !== "" && cell !== null; })) {
+        rows.push({
+          sheetRow: r + 1,
+          cells: row
+        });
+      }
+    }
+
+    return { success: true, headers: headers, rows: rows };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function submitPengajuanInactive(formData) {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "0");
+
+    var targetRow = getNextRowInCol(sheet, 1, 2);
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
+
+    var timeStampFile = Utilities.formatDate(new Date(), "GMT+7", "yyyyMMdd_HHmmss");
+    var tokoClean = sanitizeFilename(formData.namaToko);
+
+    var urlFotoToko = uploadImageToDrive(formData.fotoToko, "INACTIVE_" + tokoClean + "_" + timeStampFile + ".jpg");
+
+    var values = [
+      timestamp,
+      formData.depo || "",
+      formData.kdSales || "",
+      formData.namaSalesman || "",
+      formData.kdToko || "",
+      formData.namaToko || "",
+      formData.titikGps || "",
+      formData.alamat || "",
+      formData.kelurahan || "",
+      formData.kecamatan || "",
+      formData.kabupaten || "",
+      formData.alasanInactive || "",
+      urlFotoToko,
+      "MENUNGGU VALIDASI"
+    ];
+
+    sheet.getRange(targetRow, 1, 1, values.length).setValues([values]);
+
+    return { success: true, message: "Pengajuan Inactive Toko berhasil dikirim & Foto tersimpan!" };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan: " + err.message };
+  }
+}
+
+function getPengajuanInactiveData() {
+  try {
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var sheet = getSheetByGid(ss, "0");
+    var data = sheet.getDataRange().getDisplayValues();
+
+    if (data.length < 1) {
+      return { success: true, headers: [], rows: [] };
+    }
+
+    var headers = data[0] || [];
+    var rows = [];
+    for (var r = 1; r < data.length; r++) {
+      var row = data[r];
+      if (row.some(function(cell) { return cell !== "" && cell !== null; })) {
+        rows.push({
+          sheetRow: r + 1,
+          cells: row
+        });
+      }
+    }
+
+    return { success: true, headers: headers, rows: rows };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function updateStatusPengajuan(type, sheetRow, newStatus, userDivisi) {
+  try {
+    if (!isAdminOrSupervisor(userDivisi)) {
+      return { success: false, message: "Akses Ditolak! Fitur ini khusus Admin atau Supervisor." };
+    }
+
+    var ss = SpreadsheetApp.openById("19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0");
+    var gid = (type === 'noo') ? "1906718403" : "0";
+    var statusCol = (type === 'noo') ? 18 : 14;
+
+    var sheet = getSheetByGid(ss, gid);
+    sheet.getRange(sheetRow, statusCol).setValue(newStatus);
+
+    return { success: true, message: "Status " + type.toUpperCase() + " berhasil diperbarui menjadi: " + newStatus };
+  } catch (err) {
+    return { success: false, message: "Gagal memperbarui status: " + err.message };
+  }
+}
+
+/* ==========================================================================
+   LAPORAN SALESMAN
+   Target spreadsheet: Laporan Salesman (gid 1559076989)
+   Fungsi lama tidak diubah. Blok ini hanya menambah simpan & baca laporan.
+   ========================================================================== */
+
+var LAPORAN_SALESMAN_SS_ID = "1-wUSyltN8btGHxBM8ANncGWr_xgPoNAtyhJlRBRSVwo";
+var LAPORAN_SALESMAN_GID = "1559076989";
+
+function getLaporanSalesmanSheet_() {
+  var ss = SpreadsheetApp.openById(LAPORAN_SALESMAN_SS_ID);
+  return getSheetByGid(ss, LAPORAN_SALESMAN_GID);
+}
+
+/* Pemetaan salesman -> ASS (mirror dari assdaConfig di frontend).
+   Dipakai untuk mengisi otomatis kolom Kode ASS / Nama ASS. */
+var LAPORAN_ASSDA_BACKEND = {
+  "ASSDA - JEFRI SAPUTRA": {
+    kode: "1001",
+    salesman: ["GDKDA-JUNIARTO", "GDKDA-M SYAWALUDDIN", "AEPDA-IVANSYAH"]
+  },
+  "ASSDA - HERMAN": {
+    kode: "1006",
+    salesman: ["GDKDA-AKMAL", "GDKDA-MHD.RIZKI", "GDKDA-S PUTRA HASIBUAN", "GDKDA-HALIMAH", "GDKDA-HAEKAL RAHMAN"]
+  },
+  "ASSDA - ANDRI PRATAMA": {
+    kode: "1002",
+    salesman: ["GDKDA-SUARA MAHARDIKA", "GDKDA-RAAMAN TOBY", "AEPDA-WAHYUDI", "GDKDA-PUTRA", "GDKDA-ADRI", "GDKDA-AZRA"]
+  },
+  "ASSDA - RAJA HARI MUKTI": {
+    kode: "1003",
+    salesman: ["GDKDA-AHMAD ERWIN", "GDKDA-REZA GANDA SAPUTRA", "AEPDA-RIDHO", "GDKDA-RENDY A PRADANA", "GDKDA-FAISAL AKBAR HSB", "GDKDA-SONI RANU"]
+  },
+  "ASSDA - TEGUH PRIHATIN": {
+    kode: "1004",
+    salesman: ["AEPDA-ADAN SAPUTRA", "GDKDA-IRWAN JUNIARDI", "GDKDA-Yogi Prayuda", "GDKDA-ANDIKA ERFIAN", "GDKDA-GUSTI KARAN"]
+  }
+};
+
+function getLaporanAssNameBackend_(kdSales, namaSales) {
+  var kd = String(kdSales || "").trim().toLowerCase();
+  var nama = String(namaSales || "").trim().toLowerCase();
+  var keys = Object.keys(LAPORAN_ASSDA_BACKEND);
+  var i, j, salesList, salesKey;
+
+  for (i = 0; i < keys.length; i++) {
+    salesList = LAPORAN_ASSDA_BACKEND[keys[i]].salesman || [];
+    for (j = 0; j < salesList.length; j++) {
+      salesKey = String(salesList[j] || "").trim().toLowerCase();
+      if (!salesKey) continue;
+      if ((kd && salesKey === kd) || (nama && salesKey === nama)) return keys[i];
+    }
+  }
+
+  for (i = 0; i < keys.length; i++) {
+    salesList = LAPORAN_ASSDA_BACKEND[keys[i]].salesman || [];
+    for (j = 0; j < salesList.length; j++) {
+      salesKey = String(salesList[j] || "").trim().toLowerCase();
+      if (!salesKey || salesKey.length < 4) continue;
+      if ((kd && (salesKey.indexOf(kd) !== -1 || kd.indexOf(salesKey) !== -1)) ||
+          (nama && (salesKey.indexOf(nama) !== -1 || nama.indexOf(salesKey) !== -1))) {
+        return keys[i];
+      }
+    }
+  }
+
+  return "LAINNYA";
+}
+
+function getLaporanAssKodeBackend_(assName) {
+  var target = String(assName || "").trim().toUpperCase();
+  if (!target) return "";
+  var keys = Object.keys(LAPORAN_ASSDA_BACKEND);
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i].toUpperCase() === target) return LAPORAN_ASSDA_BACKEND[keys[i]].kode || "";
+  }
+  return "";
+}
+
+function ensureLaporanSalesmanLayout_(sheet) {
+  var targetHeaders = ["DEPO", "KODE SALES", "NAMA SALES", "KODE ASS", "NAMA ASS", "BRAND", "EC", "OMSET", "TANGGAL"];
+  var lastRow = sheet.getLastRow();
+  var lastCol = Math.max(sheet.getLastColumn(), 9);
+  var values = lastRow > 0 ? sheet.getRange(1, 1, lastRow, lastCol).getValues() : [];
+
+  if (!values.length) {
+    sheet.getRange(1, 1, 1, 9).setValues([targetHeaders]);
+    return;
+  }
+
+  var header = values[0] || [];
+  var dHeader = String(header[3] === undefined || header[3] === null ? "" : header[3]).trim().toUpperCase();
+
+  // Sudah memakai urutan baru -> cukup rapikan label header bila perlu
+  if (dHeader === "KODE ASS") {
+    var needHeaderFix = false;
+    for (var i = 0; i < targetHeaders.length; i++) {
+      if (String(header[i] === undefined || header[i] === null ? "" : header[i]).trim().toUpperCase() !== targetHeaders[i]) {
+        needHeaderFix = true;
+        break;
+      }
+    }
+    if (needHeaderFix) sheet.getRange(1, 1, 1, 9).setValues([targetHeaders]);
+    return;
+  }
+
+  // Layout lama -> migrasi ke urutan baru.
+  // Layout lama: DEPO, KODE SALES, NAMA SALES, BRAND, EC, OMSET, TANGGAL[, KODE ASS, NAMA ASS]
+  var hHeader = String(header[7] === undefined || header[7] === null ? "" : header[7]).trim().toUpperCase();
+  var hasAssColumns = hHeader === "KODE ASS";
+  var output = [targetHeaders];
+
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r] || [];
+    var hasData = row.some(function(cell) {
+      return cell !== "" && cell !== null && cell !== undefined;
+    });
+
+    if (!hasData) {
+      output.push(["", "", "", "", "", "", "", "", ""]);
+      continue;
+    }
+
+    var depo = row[0];
+    var kdSales = row[1];
+    var namaSales = row[2];
+    var brand = row[3];
+    var ec = row[4];
+    var omset = row[5];
+    var tanggal = row[6];
+    var kdAss = hasAssColumns ? row[7] : "";
+    var namaAss = hasAssColumns ? row[8] : "";
+
+    var kdAssStr = String(kdAss === undefined || kdAss === null ? "" : kdAss).trim();
+    var namaAssStr = String(namaAss === undefined || namaAss === null ? "" : namaAss).trim();
+    if (!namaAssStr) namaAssStr = getLaporanAssNameBackend_(kdSales, namaSales);
+    if (!kdAssStr) kdAssStr = getLaporanAssKodeBackend_(namaAssStr);
+
+    output.push([depo, kdSales, namaSales, kdAssStr, namaAssStr, brand, ec, omset, tanggal]);
+  }
+
+  sheet.getRange(1, 1, output.length, 9).setValues(output);
+}
+
+/* Jalankan sekali dari editor Apps Script bila ingin langsung
+   menyesuaikan header & menggeser data lama tanpa membuka aplikasi. */
+function migrateLaporanSalesmanLayout() {
+  try {
+    var sheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(sheet);
+    return { success: true, message: "Layout Laporan Salesman berhasil disesuaikan." };
+  } catch (err) {
+    return { success: false, message: "Gagal menyesuaikan layout: " + err.message };
+  }
+}
+
+function submitLaporanSalesman(formData) {
+  try {
+    if (!formData) {
+      return { success: false, message: "Data laporan kosong." };
+    }
+
+    var depo = String(formData.depo || "").trim();
+    var kdSales = String(formData.kdSales || "").trim();
+    var namaSales = String(formData.namaSales || "").trim();
+    var tanggal = String(formData.tanggal || Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy"));
+    var kdAss = String(formData.kdAss || "").trim();
+    var namaAss = String(formData.namaAss || "").trim();
+    var items = formData.items || [];
+
+    if (!namaAss) namaAss = getLaporanAssNameBackend_(kdSales, namaSales);
+    if (!kdAss) kdAss = getLaporanAssKodeBackend_(namaAss);
+
+    if (!depo || !kdSales || !namaSales) {
+      return { success: false, message: "Depo, Kode Sales, dan Nama Sales wajib terisi dari akun login." };
+    }
+
+    if (!items.length) {
+      return { success: false, message: "Tidak ada data brand yang dikirim." };
+    }
+
+    var values = [];
+    items.forEach(function(item) {
+      var brand = String(item && item.brand ? item.brand : "").trim();
+      if (!brand) return;
+
+      var ecRaw = item.ec;
+      var omsetRaw = item.omset;
+      var ec = (ecRaw === "" || ecRaw === null || ecRaw === undefined) ? "" : Number(ecRaw);
+      var omset = (omsetRaw === "" || omsetRaw === null || omsetRaw === undefined) ? "" : Number(omsetRaw);
+
+      if (ec !== "" && (isNaN(ec) || ec < 0)) return;
+      if (omset !== "" && (isNaN(omset) || omset < 0)) return;
+      if (ec === "" && omset === "") return;
+
+      values.push([depo, kdSales, namaSales, kdAss, namaAss, brand, ec, omset, tanggal]);
+    });
+
+    if (!values.length) {
+      return { success: false, message: "Isi minimal satu nilai EC atau Omset yang valid." };
+    }
+
+    var sheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(sheet);
+    var targetRow = getNextRowInCol(sheet, 2, 2);
+    sheet.getRange(targetRow, 1, values.length, 9).setValues(values);
+
+    return {
+      success: true,
+      message: values.length + " baris laporan berhasil dikirim ke spreadsheet Laporan Salesman."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan Laporan Salesman: " + err.message };
+  }
+}
+
+function normalizeLaporanResponseValue_(value) {
+  if (value === undefined || value === null) return "";
+  if (Object.prototype.toString.call(value) === "[object Date]") {
+    if (isNaN(value.getTime())) return "";
+    return Utilities.formatDate(value, "GMT+7", "dd-MMM-yyyy");
+  }
+  return value;
+}
+
+function getLaporanSalesmanData() {
+  var lastMessage = "";
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var result = getLaporanSalesmanDataOnce_();
+    if (result && result.success) return result;
+    lastMessage = result && result.message ? result.message : "";
+    if (attempt < 2) Utilities.sleep(600);
+  }
+  return { success: false, message: lastMessage || "Gagal membaca Laporan Salesman." };
+}
+
+function getLaporanSalesmanDataOnce_() {
+  try {
+    var sheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(sheet);
+    var data = sheet.getDataRange().getValues();
+
+    if (!data || data.length === 0) {
+      return {
+        success: true,
+        headers: [],
+        rows: [],
+        lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+      };
+    }
+
+    var headers = (data[0] || []).map(normalizeLaporanResponseValue_);
+    var rows = [];
+
+    for (var r = 1; r < data.length; r++) {
+      var row = data[r] || [];
+      var hasData = row.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+      if (hasData) {
+        rows.push({
+          sheetRow: r + 1,
+          cells: row.map(normalizeLaporanResponseValue_)
+        });
+      }
+    }
+
+    rows.reverse();
+
+    return {
+      success: true,
+      headers: headers,
+      rows: rows,
+      lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal membaca Laporan Salesman: " + err.message };
+  }
+}
+
+function updateLaporanSalesmanRow(formData) {
+  try {
+    if (!formData) {
+      return { success: false, message: "Data revisi kosong." };
+    }
+
+    var sheetRow = Number(formData.sheetRow);
+    if (!sheetRow || sheetRow < 2) {
+      return { success: false, message: "Nomor baris laporan tidak valid." };
+    }
+
+    var depo = String(formData.depo || "").trim();
+    var kdSales = String(formData.kdSales || "").trim();
+    var namaSales = String(formData.namaSales || "").trim();
+    var brand = String(formData.brand || "").trim();
+    var kdAss = String(formData.kdAss || "").trim();
+    var namaAss = String(formData.namaAss || "").trim();
+
+    if (!namaAss) namaAss = getLaporanAssNameBackend_(kdSales, namaSales);
+    if (!kdAss) kdAss = getLaporanAssKodeBackend_(namaAss);
+
+    if (!depo || !kdSales || !namaSales || !brand) {
+      return { success: false, message: "Depo, Kode Sales, Nama Sales, dan Brand wajib terisi." };
+    }
+
+    var ecRaw = formData.ec;
+    var omsetRaw = formData.omset;
+    var ec = (ecRaw === "" || ecRaw === null || ecRaw === undefined) ? "" : Number(ecRaw);
+    var omset = (omsetRaw === "" || omsetRaw === null || omsetRaw === undefined) ? "" : Number(omsetRaw);
+
+    if (ec !== "" && (isNaN(ec) || ec < 0)) {
+      return { success: false, message: "Nilai EC tidak valid." };
+    }
+    if (omset !== "" && (isNaN(omset) || omset < 0)) {
+      return { success: false, message: "Nilai Omset tidak valid." };
+    }
+    if (ec === "" && omset === "") {
+      return { success: false, message: "Isi minimal satu nilai EC atau Omset." };
+    }
+
+    var sheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(sheet);
+    if (sheetRow > sheet.getLastRow()) {
+      return { success: false, message: "Baris laporan tidak ditemukan. Muat ulang data terlebih dahulu." };
+    }
+
+    var existing = sheet.getRange(sheetRow, 1, 1, 9).getValues()[0] || [];
+    var existingHasData = existing.some(function(cell) {
+      return cell !== "" && cell !== null && cell !== undefined;
+    });
+
+    if (!existingHasData) {
+      return { success: false, message: "Baris laporan sudah tidak ada. Muat ulang data terlebih dahulu." };
+    }
+
+    if (String(existing[1]).trim() !== kdSales || String(existing[2]).trim() !== namaSales) {
+      return { success: false, message: "Data sales pada baris tidak cocok. Muat ulang data terlebih dahulu." };
+    }
+
+    var existingTanggal = normalizeLaporanResponseValue_(existing[8]);
+    var newValues = [depo, kdSales, namaSales, kdAss, namaAss, brand, ec, omset, existingTanggal];
+    sheet.getRange(sheetRow, 1, 1, 9).setValues([newValues]);
+
+    return {
+      success: true,
+      message: "Laporan baris " + sheetRow + " berhasil diperbarui tanpa menambah baris baru.",
+      row: {
+        sheetRow: sheetRow,
+        cells: newValues
+      }
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memperbarui Laporan Salesman: " + err.message };
+  }
+}
+
+/* ==========================================================================
+   LAPORAN LOYALTI
+   Isi ssId + gid di bawah ini dengan spreadsheet sumber masing-masing
+   laporan. Selama masih kosong, halaman akan menampilkan status
+   "belum terhubung" tanpa membuat aplikasi error.
+   ========================================================================== */
+
+var LOYALTI_DATA_SOURCES = {
+  planUp: {
+    ssId: "",
+    gid: "",
+    headerRow: 1
+  },
+  planDown: {
+    ssId: "",
+    gid: "",
+    headerRow: 1
+  },
+  monitoring: {
+    ssId: "",
+    gid: "",
+    headerRow: 1
+  }
+};
+
+function getLoyaltiReportData(reportType) {
+  try {
+    var key = String(reportType || "").trim();
+    var config = LOYALTI_DATA_SOURCES[key];
+
+    if (!config) {
+      return {
+        success: false,
+        configured: false,
+        headers: [],
+        rows: [],
+        message: "Jenis laporan loyalti tidak dikenal."
+      };
+    }
+
+    if (!config.ssId || !config.gid) {
+      return {
+        success: true,
+        configured: false,
+        headers: [],
+        rows: [],
+        lastUpdate: "",
+        message: "Sumber data loyalti belum dikonfigurasi."
+      };
+    }
+
+    var ss = SpreadsheetApp.openById(config.ssId);
+    var sheet = getSheetByGid(ss, config.gid);
+    var data = sheet.getDataRange().getDisplayValues();
+    var headerIndex = Math.max(0, (Number(config.headerRow) || 1) - 1);
+
+    if (data.length <= headerIndex) {
+      return {
+        success: true,
+        configured: true,
+        headers: [],
+        rows: [],
+        lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+      };
+    }
+
+    var headers = data[headerIndex] || [];
+    var rows = [];
+
+    for (var r = headerIndex + 1; r < data.length; r++) {
+      var row = data[r] || [];
+      var hasData = row.some(function(cell) {
+        return cell !== "" && cell !== null && cell !== undefined;
+      });
+
+      if (hasData) {
+        rows.push({
+          sheetRow: r + 1,
+          cells: row
+        });
+      }
+    }
+
+    return {
+      success: true,
+      configured: true,
+      headers: headers,
+      rows: rows,
+      lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+    };
+  } catch (err) {
+    return {
+      success: false,
+      configured: false,
+      headers: [],
+      rows: [],
+      message: "Gagal membaca data loyalti: " + err.message
+    };
+  }
+}
