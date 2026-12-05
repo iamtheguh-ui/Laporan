@@ -1580,3 +1580,71 @@ function getLoyaltiReportData(reportType) {
     };
   }
 }
+
+function parseLoyaltiInputNumber_(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return "";
+  var str = String(value).trim().replace(",", ".");
+  var num = Number(str);
+  if (isNaN(num)) return null;
+  return num;
+}
+
+/**
+ * Simpan PLAN (kolom G) dan REAL (kolom H) untuk satu baris di sheet loyalty f.
+ * Hanya dipakai oleh halaman Plan Loyalti 15jt Down.
+ */
+function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
+  try {
+    var config = LOYALTI_DATA_SOURCES.planDown;
+    if (!config || !config.ssId || !config.gid) {
+      return { success: false, message: "Sumber Plan Down belum dikonfigurasi." };
+    }
+
+    var rowNum = Number(sheetRow);
+    var firstDataRow = (Number(config.headerRow) || 1) + 1;
+    if (!rowNum || rowNum < firstDataRow) {
+      return { success: false, message: "Baris data tidak valid." };
+    }
+
+    var planNum = parseLoyaltiInputNumber_(plan);
+    var realNum = parseLoyaltiInputNumber_(real);
+
+    if (planNum === null || realNum === null) {
+      return { success: false, message: "PLAN dan REAL harus berupa angka." };
+    }
+    if (planNum !== "" && planNum < 0) {
+      return { success: false, message: "PLAN tidak boleh negatif." };
+    }
+    if (realNum !== "" && realNum < 0) {
+      return { success: false, message: "REAL tidak boleh negatif." };
+    }
+    if (planNum === "" && realNum === "") {
+      return { success: false, message: "Isi minimal PLAN atau REAL." };
+    }
+
+    var ss = SpreadsheetApp.openById(config.ssId);
+    var sheet = getSheetByGid(ss, config.gid);
+
+    if (kodeToko) {
+      var rowKode = String(sheet.getRange(rowNum, 2).getDisplayValue() || "").trim();
+      if (rowKode && rowKode.toUpperCase() !== String(kodeToko).trim().toUpperCase()) {
+        return { success: false, message: "Kode toko tidak cocok dengan baris yang dipilih." };
+      }
+    }
+
+    var planCell = sheet.getRange(rowNum, 7);
+    var realCell = sheet.getRange(rowNum, 8);
+    if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
+    if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+
+    return {
+      success: true,
+      message: "PLAN dan REAL berhasil disimpan.",
+      sheetRow: rowNum,
+      plan: planNum,
+      real: realNum
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan Plan Down: " + err.message };
+  }
+}

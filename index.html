@@ -5187,7 +5187,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-arrow-trend-down"></i> Program Loyalti</span>
                         <h2>Plan Loyalti 15jt Down</h2>
-                        <p>Daftar toko Plan Loyalti 15jt Down. Kolom PLAN dan REAL diisi manual oleh sales pada spreadsheet sumber.</p>
+                        <p>Daftar toko Plan Loyalti 15jt Down. Klik tombol <strong>Input</strong> pada baris toko untuk mengisi PLAN dan REAL.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiDownUpdateDate">Menunggu data...</span></div>
@@ -5326,6 +5326,57 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL INPUT PLAN LOYALTI 15JT DOWN -->
+<div class="modal fade" id="loyaltiDownEditModal" tabindex="-1" aria-labelledby="loyaltiDownEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="loyaltiDownEditModalLabel"><i class="fas fa-pen-to-square me-2 text-danger"></i>Input Plan Loyalti 15jt Down</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="formLoyaltiDownEdit" onsubmit="handleLoyaltiDownEditSubmit(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="loyaltiDownEditRow">
+                    <input type="hidden" id="loyaltiDownEditKode">
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>G</strong> dan <strong>H</strong> pada sheet <strong>loyalty f</strong> untuk baris toko ini.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">DEPO</label>
+                            <input type="text" id="loyaltiDownEditDepo" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">KODE TOKO</label>
+                            <input type="text" id="loyaltiDownEditKodeToko" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-secondary">NAMA TOKO</label>
+                            <input type="text" id="loyaltiDownEditNamaToko" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-secondary">SALES</label>
+                            <input type="text" id="loyaltiDownEditSales" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">PLAN (juta)</label>
+                            <input type="number" id="loyaltiDownEditPlan" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 18">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">REAL (juta)</label>
+                            <input type="number" id="loyaltiDownEditReal" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 12">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-save me-1"></i>Simpan Plan</button>
                 </div>
             </form>
         </div>
@@ -9274,11 +9325,12 @@
       return escapeLaporanHtml(raw);
     }
 
-    function buildLoyaltiTable_(headers, rows, tableId) {
+    function buildLoyaltiTable_(headers, rows, tableId, withInputAction) {
       var html = '<table class="report-table" id="' + tableId + '"><thead><tr>';
       (headers || []).forEach(function(header) {
         html += '<th>' + escapeLaporanHtml(header) + '</th>';
       });
+      if (withInputAction) html += '<th class="text-center">Input</th>';
       html += '</tr></thead><tbody>';
 
       (rows || []).forEach(function(row) {
@@ -9286,6 +9338,13 @@
         html += '<tr>';
         for (var i = 0; i < headers.length; i++) {
           html += '<td>' + formatLoyaltiCell_(cells[i], headers[i]) + '</td>';
+        }
+        if (withInputAction) {
+          var sheetRow = Number(row && row.sheetRow);
+          html += '<td class="text-center">' +
+            '<button type="button" class="btn btn-sm btn-outline-danger" onclick="openLoyaltiDownEditModal(' + (sheetRow || 0) + ')" title="Input PLAN dan REAL">' +
+            '<i class="fas fa-pen-to-square me-1"></i>Input</button>' +
+            '</td>';
         }
         html += '</tr>';
       });
@@ -9398,7 +9457,100 @@
         return;
       }
 
-      wrapper.innerHTML = buildLoyaltiTable_(headers, rows, config.tableId);
+      wrapper.innerHTML = buildLoyaltiTable_(headers, rows, config.tableId, key === 'planDown');
+    }
+
+    function openLoyaltiDownEditModal(sheetRow) {
+      var targetRow = Number(sheetRow);
+      if (!targetRow) {
+        alert('Baris data tidak valid. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      var report = cachedLoyaltiReports.planDown || null;
+      var rows = report && report.rows ? report.rows : [];
+      var row = null;
+      for (var i = 0; i < rows.length; i++) {
+        if (Number(rows[i].sheetRow) === targetRow) {
+          row = rows[i];
+          break;
+        }
+      }
+
+      if (!row) {
+        alert('Data toko tidak ditemukan. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      var headers = report.headers || [];
+      var cells = row.cells || [];
+      var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE TOKO', 'KODETOKO', 'KODE OUTLET']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA TOKO', 'NAMA OUTLET']);
+      var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
+      var planIdx = findLoyaltiHeaderIndex_(headers, ['PLAN']);
+      var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
+
+      document.getElementById('loyaltiDownEditRow').value = targetRow;
+      document.getElementById('loyaltiDownEditKode').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
+      document.getElementById('loyaltiDownEditDepo').value = depoIdx >= 0 ? (cells[depoIdx] || '') : '';
+      document.getElementById('loyaltiDownEditKodeToko').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
+      document.getElementById('loyaltiDownEditNamaToko').value = namaIdx >= 0 ? (cells[namaIdx] || '') : '';
+      document.getElementById('loyaltiDownEditSales').value = salesIdx >= 0 ? (cells[salesIdx] || '') : '';
+      document.getElementById('loyaltiDownEditPlan').value = planIdx >= 0 ? (cells[planIdx] || '') : '';
+      document.getElementById('loyaltiDownEditReal').value = realIdx >= 0 ? (cells[realIdx] || '') : '';
+
+      var modalEl = document.getElementById('loyaltiDownEditModal');
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        modalEl.style.display = 'block';
+        modalEl.classList.add('show');
+      }
+    }
+
+    function handleLoyaltiDownEditSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+
+      var sheetRow = Number(document.getElementById('loyaltiDownEditRow').value);
+      var kodeToko = String(document.getElementById('loyaltiDownEditKode').value || '').trim();
+      var plan = document.getElementById('loyaltiDownEditPlan').value;
+      var real = document.getElementById('loyaltiDownEditReal').value;
+
+      if (!sheetRow) {
+        alert('Baris data tidak valid. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      if (String(plan).trim() === '' && String(real).trim() === '') {
+        alert('Isi minimal PLAN atau REAL.');
+        return;
+      }
+
+      if (!hasLaporanServerFunction('saveLoyaltiPlanDown')) {
+        alert('Fungsi server saveLoyaltiPlanDown belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
+        return;
+      }
+
+      showLoader('Menyimpan Plan Loyalti...');
+      google.script.run
+        .withSuccessHandler(function(response) {
+          hideLoader();
+          if (response && response.success) {
+            var modalEl = document.getElementById('loyaltiDownEditModal');
+            if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+              bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            loadLoyaltiReport('planDown', true);
+          } else {
+            alert(response && response.message ? response.message : 'Gagal menyimpan plan.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideLoader();
+          alert(err && err.message ? err.message : 'Gagal menyimpan plan.');
+        })
+        .saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko);
     }
 
     function openLaporanEditModal(sheetRow) {
