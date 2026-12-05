@@ -5187,7 +5187,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-arrow-trend-down"></i> Program Loyalti</span>
                         <h2>Plan Loyalti 15jt Down</h2>
-                        <p>Pantau toko dengan nilai plan loyalti di bawah 15 juta dan lihat peluang kenaikan omsetnya.</p>
+                        <p>Daftar toko Plan Loyalti 15jt Down. Kolom PLAN dan REAL diisi manual oleh sales pada spreadsheet sumber.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiDownUpdateDate">Menunggu data...</span></div>
@@ -9132,9 +9132,9 @@
         tableId: 'loyaltiDownTable',
         mode: 'plan',
         emptyTitle: 'Plan Loyalti 15jt Down belum terhubung',
-        emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko plan Down.',
-        noDataTitle: 'Belum ada toko dengan plan di bawah 15jt',
-        noDataMessage: 'Isi kolom PLAN pada sheet KONSEP untuk toko dengan rencana di bawah 15 juta.'
+        emptyMessage: 'Hubungkan sheet loyalty f pada konfigurasi backend untuk menampilkan daftar Plan Loyalti 15jt Down.',
+        noDataTitle: 'Belum ada data Plan Loyalti 15jt Down',
+        noDataMessage: 'Sheet loyalty f belum memiliki baris data pada kolom A-I mulai baris 5.'
       },
       monitoring: {
         title: 'Monitoring Loyalti',
@@ -9156,7 +9156,7 @@
       var config = LOYALTI_PAGE_CONFIG[key];
       if (!config) return;
 
-      var cacheKey = 'cache_loyalti_' + key + '_v1';
+      var cacheKey = 'cache_loyalti_' + key + '_v2';
       var cached = null;
       try { cached = localStorage.getItem(cacheKey); } catch (cacheErr) {}
 
@@ -9262,7 +9262,7 @@
       if (String(raw).trim() === '') return '<span class="text-muted">-</span>';
 
       var headerUpper = String(header || '').toUpperCase();
-      var numericHeader = /TARGET|PLAN|REALISASI|PENCAPAIAN|PERSEN|OMSET|POIN|POINT|NILAI|PENJUALAN/.test(headerUpper);
+      var numericHeader = /TARGET|PLAN|REALISASI|REAL|PENCAPAIAN|PERSEN|OMSET|POIN|POINT|NILAI|PENJUALAN|%/.test(headerUpper);
       var numericValue = /^[\s\-+.,0-9%Rp]+$/i.test(String(raw));
 
       if (numericHeader && numericValue) {

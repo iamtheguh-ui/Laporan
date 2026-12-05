@@ -70,10 +70,11 @@ var LOYALTI_DATA_SOURCES = {
   },
   planDown: {
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321", // sementara memakai sheet yang sama
-    headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
-    planMode: "down",
+    gid: "1306552576", // loyalty f
+    headerRow: 5,
+    startColumn: 1, // kolom A
+    endColumn: 9,   // kolom I
+    planMode: "all",
     planThreshold: 15
   },
   monitoring: {
@@ -87,16 +88,17 @@ var LOYALTI_DATA_SOURCES = {
 };
 ```
 
-- **Daftar toko** diambil dari sheet **M LOYALTY** kolom **C–H**: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`.
-- **Plan & realisasi** diambil dari sheet **KONSEP** (header baris ke-3, kolom `PLAN` dan `REALISASI`).
-- Data digabung berdasarkan **KODE TOKO**.
-- **Plan Loyalti 15jt UP** menampilkan toko dengan `PLAN >= 15` juta.
-- **Plan Loyalti 15jt Down** menampilkan toko dengan `PLAN < 15` juta, termasuk toko yang belum diisi plan-nya.
-- **Monitoring Loyalti** menampilkan seluruh daftar toko beserta plan, realisasi, dan pencapaiannya.
+- **Plan Loyalti 15jt UP**:
+  - Daftar toko diambil dari sheet **M LOYALTY** kolom **C–H**: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`.
+  - Plan & realisasi diambil dari sheet **KONSEP** (header baris ke-3).
+  - Data digabung berdasarkan **KODE TOKO**, lalu ditampilkan untuk `PLAN >= 15` juta.
+- **Plan Loyalti 15jt Down**:
+  - Sumber: sheet **loyalty f** (`gid=1306552576`), kolom **A–I**, header baris **5**.
+  - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.
+  - Halaman menampilkan seluruh baris data dari sheet tersebut beserta nilai plan, realisasi, dan pencapaiannya.
+- **Monitoring Loyalti** menampilkan seluruh daftar toko (M LOYALTY + KONSEP) beserta plan, realisasi, dan pencapaiannya.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
-
-Jika nanti ada sheet **Plan Down** terpisah, cukup ganti `ssId`/`gid` pada `planDown` dan sesuaikan `planMode` bila perlu.
 
 ## Laporan Salesman
 

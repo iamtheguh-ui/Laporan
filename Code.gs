@@ -1181,13 +1181,14 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   planDown: {
-    // Link sheet Down belum diberikan. Sementara memakai sheet KONSEP yang
-    // sama; ganti ssId/gid di bawah bila sudah ada sheet Down terpisah.
+    // Sheet "loyalty f" — kolom A-I, header di baris 5.
+    // Kolom G (PLAN) dan H (REAL) diisi manual oleh sales.
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321",
-    headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
-    planMode: "down",
+    gid: "1306552576",
+    headerRow: 5,
+    startColumn: 1, // kolom A
+    endColumn: 9,   // kolom I
+    planMode: "all",
     planThreshold: 15
   },
   monitoring: {
@@ -1483,6 +1484,45 @@ function getLoyaltiMergedReport_(config) {
   };
 }
 
+function buildLoyaltiSummary_(headers, rows, config) {
+  var planIdx = findLoyaltiColumnIndex_(headers, ["PLAN"]);
+  var realIdx = findLoyaltiColumnIndex_(headers, ["REALISASI", "REAL"]);
+  var targetIdx = findLoyaltiColumnIndex_(headers, ["TARGET"]);
+  var threshold = Number(config && config.planThreshold) || 15;
+
+  var totalPlan = 0;
+  var totalReal = 0;
+  var totalTarget = 0;
+  var plannedCount = 0;
+  var upCount = 0;
+  var downCount = 0;
+
+  (rows || []).forEach(function(row) {
+    var cells = row && row.cells ? row.cells : [];
+    var planJuta = toLoyaltiJuta_(getLoyaltiCell_(cells, planIdx));
+    var realJuta = toLoyaltiJuta_(getLoyaltiCell_(cells, realIdx));
+    var targetJuta = toLoyaltiJuta_(getLoyaltiCell_(cells, targetIdx));
+
+    totalPlan += planJuta;
+    totalReal += realJuta;
+    totalTarget += targetJuta;
+    if (planJuta > 0) plannedCount++;
+    if (planJuta >= threshold) upCount++;
+    else downCount++;
+  });
+
+  return {
+    totalStores: (rows || []).length,
+    plannedStores: plannedCount,
+    upStores: upCount,
+    downStores: downCount,
+    totalPlan: Math.round(totalPlan * 100) / 100,
+    totalReal: Math.round(totalReal * 100) / 100,
+    totalTarget: Math.round(totalTarget * 100) / 100,
+    achievement: totalPlan > 0 ? Math.round((totalReal / totalPlan) * 10000) / 100 : 0
+  };
+}
+
 function getLoyaltiReportData(reportType) {
   try {
     var key = String(reportType || "").trim();
@@ -1516,14 +1556,18 @@ function getLoyaltiReportData(reportType) {
     var source = readLoyaltiSource_({
       ssId: config.ssId,
       gid: config.gid,
-      headerRow: config.headerRow
+      headerRow: config.headerRow,
+      startColumn: config.startColumn,
+      endColumn: config.endColumn
     });
 
     return {
       success: true,
       configured: true,
+      mode: String(config.planMode || "all"),
       headers: source.headers,
       rows: source.rows,
+      summary: buildLoyaltiSummary_(source.headers, source.rows, config),
       lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
     };
   } catch (err) {
