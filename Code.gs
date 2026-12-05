@@ -1173,11 +1173,13 @@ var LOYALTI_STORE_LIST_SOURCE = {
 
 var LOYALTI_DATA_SOURCES = {
   planUp: {
+    // Menampilkan data yang sama dengan Monitoring Loyalti:
+    // daftar toko M LOYALTY digabung dengan PLAN/REALISASI dari sheet KONSEP.
     ssId: LOYALTI_SPREADSHEET_ID,
     gid: "639460321", // KONSEP
     headerRow: 3,
     storeList: LOYALTI_STORE_LIST_SOURCE,
-    planMode: "up",
+    planMode: "all",
     planThreshold: 15
   },
   planDown: {
@@ -1655,5 +1657,91 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
     };
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Plan Down: " + err.message };
+  }
+}
+
+/**
+ * Simpan PLAN (kolom I) dan REALISASI (kolom J) pada sheet KONSEP
+ * untuk satu KODE TOKO. Baris baru dibuat bila toko belum ada.
+ * Dipakai oleh halaman Plan Loyalti 15jt UP.
+ */
+function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales) {
+  try {
+    var config = LOYALTI_DATA_SOURCES.planUp;
+    if (!config || !config.ssId || !config.gid) {
+      return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
+    }
+
+    var kode = String(kodeToko || "").trim();
+    if (!kode) {
+      return { success: false, message: "Kode toko tidak valid." };
+    }
+
+    var planNum = parseLoyaltiInputNumber_(plan);
+    var realNum = parseLoyaltiInputNumber_(real);
+
+    if (planNum === null || realNum === null) {
+      return { success: false, message: "PLAN dan REALISASI harus berupa angka." };
+    }
+    if (planNum !== "" && planNum < 0) {
+      return { success: false, message: "PLAN tidak boleh negatif." };
+    }
+    if (realNum !== "" && realNum < 0) {
+      return { success: false, message: "REALISASI tidak boleh negatif." };
+    }
+    if (planNum === "" && realNum === "") {
+      return { success: false, message: "Isi minimal PLAN atau REALISASI." };
+    }
+
+    var ss = SpreadsheetApp.openById(config.ssId);
+    var sheet = getSheetByGid(ss, config.gid);
+    var headerRow = Number(config.headerRow) || 1;
+    var lastRow = sheet.getLastRow();
+    var targetRow = 0;
+
+    if (lastRow > headerRow) {
+      var kodeColumn = sheet.getRange(headerRow + 1, 7, lastRow - headerRow, 1).getDisplayValues();
+      for (var i = 0; i < kodeColumn.length; i++) {
+        var rowKode = String(kodeColumn[i][0] === undefined || kodeColumn[i][0] === null ? "" : kodeColumn[i][0]).trim();
+        if (rowKode.toUpperCase() === kode.toUpperCase()) {
+          targetRow = headerRow + 1 + i;
+          break;
+        }
+      }
+    }
+
+    if (!targetRow) {
+      targetRow = Math.max(lastRow + 1, headerRow + 1);
+      var newValues = [];
+      for (var c = 0; c < 10; c++) newValues.push("");
+      newValues[0] = String(depo || "").trim();
+      newValues[1] = String(kodeSales || "").trim();
+      newValues[2] = String(namaSales || "").trim();
+      newValues[6] = kode;
+      newValues[7] = String(namaToko || "").trim();
+      sheet.getRange(targetRow, 1, 1, 10).setValues([newValues]);
+    } else if (kodeSales || namaSales) {
+      // Lengkapi identitas sales bila baris belum punya, supaya filter
+      // "toko milik sales" pada halaman UP bekerja.
+      var existingKode = String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim();
+      var existingNama = String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim();
+      if (!existingKode && kodeSales) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
+      if (!existingNama && namaSales) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
+    }
+
+    var planCell = sheet.getRange(targetRow, 9);
+    var realCell = sheet.getRange(targetRow, 10);
+    if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
+    if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+
+    return {
+      success: true,
+      message: "PLAN dan REALISASI berhasil disimpan.",
+      sheetRow: targetRow,
+      plan: planNum,
+      real: realNum
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menyimpan Plan UP: " + err.message };
   }
 }

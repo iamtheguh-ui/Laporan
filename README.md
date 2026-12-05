@@ -65,7 +65,7 @@ var LOYALTI_DATA_SOURCES = {
     gid: "639460321", // KONSEP
     headerRow: 3,
     storeList: LOYALTI_STORE_LIST_SOURCE,
-    planMode: "up",
+    planMode: "all",
     planThreshold: 15
   },
   planDown: {
@@ -89,17 +89,19 @@ var LOYALTI_DATA_SOURCES = {
 ```
 
 - **Plan Loyalti 15jt UP**:
-  - Daftar toko diambil dari sheet **M LOYALTY** kolom **C–H**: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`.
-  - Plan & realisasi diambil dari sheet **KONSEP** (header baris ke-3).
-  - Data digabung berdasarkan **KODE TOKO**, lalu ditampilkan untuk `PLAN >= 15` juta.
+  - Menampilkan **data yang sama dengan Monitoring Loyalti**: daftar toko **M LOYALTY** (kolom C–H: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`) digabung dengan `PLAN` dan `REALISASI` dari sheet **KONSEP** (header baris ke-3), berdasarkan **KODE TOKO**.
+  - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input.
+  - Input PLAN/REALISASI disimpan oleh `saveLoyaltiPlanUp` ke kolom **I** dan **J** sheet **KONSEP** (baris dibuat otomatis bila toko belum ada).
 - **Plan Loyalti 15jt Down**:
   - Sumber: sheet **loyalty f** (`gid=1306552576`), kolom **A–I**, header baris **5**.
   - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.
-  - Halaman menampilkan seluruh baris data dari sheet tersebut beserta nilai plan, realisasi, dan pencapaiannya.
-  - Setiap baris memiliki tombol **Input** untuk mengisi/mengubah **PLAN** dan **REAL**. Penyimpanan dilakukan oleh fungsi backend `saveLoyaltiPlanDown` langsung ke kolom G/H pada baris toko terkait.
+  - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN/REAL (`saveLoyaltiPlanDown`).
   - Baris dengan **kolom A (DEPO) kosong** tidak ditampilkan.
-  - Salesman/supervisor hanya melihat toko pada **depo miliknya**; hanya **manager/admin** yang dapat melihat semua depo.
-- **Monitoring Loyalti** menampilkan seluruh daftar toko (M LOYALTY + KONSEP) beserta plan, realisasi, dan pencapaiannya.
+- **Filter data UP & Down sesuai user login**:
+  - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
+  - **ASS/Supervisor**: hanya toko pada **depo**-nya.
+  - **Manager/Admin**: seluruh toko dari semua depo.
+- **Monitoring Loyalti** tetap menampilkan seluruh daftar toko (M LOYALTY + KONSEP) beserta plan, realisasi, dan pencapaiannya.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
 
