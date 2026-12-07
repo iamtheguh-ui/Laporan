@@ -5335,6 +5335,10 @@
                             <label class="form-label fw-semibold small text-secondary">OMSET</label>
                             <input type="number" id="laporanEditOmset" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="0">
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">TANGGAL</label>
+                            <input type="date" id="laporanEditTanggal" class="form-control">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -6055,9 +6059,10 @@
       else if (tabName === 'monitoring') loadMonitoringData();
       else if (tabName === 'laporan-salesman') {
         loadLaporanSalesmanData();
-        // Auto-isi Tanggal hari ini
-        var today = new Date().toLocaleDateString('id-ID');
-        document.getElementById('laporan_tanggal').value = today;
+        // Auto-isi Tanggal hari ini (format dd/mm/yyyy).
+        var today = new Date();
+        document.getElementById('laporan_tanggal').value =
+          padLaporanDatePart(today.getDate()) + '/' + padLaporanDatePart(today.getMonth() + 1) + '/' + today.getFullYear();
       }
       else if (tabName === 'heroesnabati') loadHeroesSubTab(currentHeroesGid, currentHeroesHeaderIdx, currentHeroesTitle);
       else if (tabName === 'gtm') loadGtmSubTab(currentGtmGid, currentGtmHeaderIdx, currentGtmTitle);
@@ -10008,6 +10013,7 @@
       document.getElementById('laporanEditNamaSales').value = item.namaSales;
       document.getElementById('laporanEditEc').value = item.ec === 0 ? '' : item.ec;
       document.getElementById('laporanEditOmset').value = item.omset === 0 ? '' : item.omset;
+      document.getElementById('laporanEditTanggal').value = normalizeLaporanDateToIso(item.tanggal) || '';
 
       var select = document.getElementById('laporanEditBrand');
       select.innerHTML = '';
@@ -10070,6 +10076,7 @@
       var brand = String(document.getElementById('laporanEditBrand').value || '').trim();
       var ecRaw = String(document.getElementById('laporanEditEc').value || '').trim();
       var omsetRaw = String(document.getElementById('laporanEditOmset').value || '').trim();
+      var tanggalEditRaw = String(document.getElementById('laporanEditTanggal').value || '').trim();
 
       if (!sheetRow || !depo || !kdSales || !namaSales || !brand) {
         alert('Data revisi belum lengkap. Muat ulang data terlebih dahulu.');
@@ -10105,7 +10112,8 @@
         namaAss: editAssName,
         brand: brand,
         ec: ec,
-        omset: omset
+        omset: omset,
+        tanggal: normalizeLaporanDateToIso(tanggalEditRaw) || tanggalEditRaw
       };
 
       showLoader('Menyimpan Perubahan Laporan...');
@@ -10203,6 +10211,7 @@
       var kdAssValue = String((document.getElementById('laporan_kdAss') || {}).value || '').trim();
       var namaAssValue = String((document.getElementById('laporan_namaAss') || {}).value || '').trim();
 
+      var tanggalRaw = String((document.getElementById('laporan_tanggal') || {}).value || '').trim();
       var payload = {
         depo: depo,
         kdSales: kdSales,
@@ -10210,7 +10219,8 @@
         kdAss: kdAssValue || (assName === 'LAINNYA' ? '' : getLaporanAssCode(assName)),
         namaAss: namaAssValue || assName,
         items: items,
-        tanggal: String((document.getElementById('laporan_tanggal') || {}).value || '').trim()
+        // Kirim ISO (YYYY-MM-DD) agar Google Sheets tidak salah baca hari/bulan.
+        tanggal: normalizeLaporanDateToIso(tanggalRaw) || tanggalRaw
       };
 
       showLoader('Menyimpan Laporan Salesman...');

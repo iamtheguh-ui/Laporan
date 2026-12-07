@@ -114,6 +114,11 @@ Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai
 
 Halaman **Laporan Salesman** sekarang berada di dalam kategori **Laporan**. Fungsinya tetap sama: input EC & omset per brand, rekap per ASS, edit baris, serta export PNG/Excel sesuai hak akses user.
 
+Tanggal laporan:
+- Kolom TANGGAL di sheet berformat **dd/mmm/yyyy** (mis. `07-Dec-2026`).
+- Input di form ditampilkan **dd/mm/yyyy** dan dikirim sebagai **ISO (YYYY-MM-DD)** agar Google Sheets tidak tertukar hari/bulan.
+- Popup **Edit Laporan** punya field **TANGGAL** untuk memperbaiki tanggal baris lama.
+
 ## Keamanan
 
 - File ini tidak menyimpan token atau kredensial.

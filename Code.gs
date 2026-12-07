@@ -948,6 +948,32 @@ function migrateLaporanSalesmanLayout() {
   }
 }
 
+/**
+ * Ubah teks tanggal laporan menjadi objek Date agar tidak salah baca
+ * hari/bulan oleh Google Sheets (format sheet dd/mmm/yyyy).
+ */
+function parseLaporanTanggalValue_(value) {
+  var str = String(value === undefined || value === null ? "" : value).trim();
+  if (!str) return "";
+
+  var m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+
+  m = str.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+
+  m = str.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]+)[\s\-\/.]+(\d{4})/);
+  if (m) {
+    var monthMap = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5, jul: 6, aug: 7, agu: 7, agt: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11 };
+    var monthIdx = monthMap[m[2].slice(0, 3).toLowerCase()];
+    if (monthIdx !== undefined) return new Date(Number(m[3]), monthIdx, Number(m[1]));
+  }
+
+  var parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) return parsed;
+  return str;
+}
+
 function submitLaporanSalesman(formData) {
   try {
     if (!formData) {
@@ -957,7 +983,7 @@ function submitLaporanSalesman(formData) {
     var depo = String(formData.depo || "").trim();
     var kdSales = String(formData.kdSales || "").trim();
     var namaSales = String(formData.namaSales || "").trim();
-    var tanggal = String(formData.tanggal || Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy"));
+    var tanggal = parseLaporanTanggalValue_(formData.tanggal || Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy"));
     var kdAss = String(formData.kdAss || "").trim();
     var namaAss = String(formData.namaAss || "").trim();
     var items = formData.items || [];
@@ -1132,7 +1158,10 @@ function updateLaporanSalesmanRow(formData) {
     }
 
     var existingTanggal = normalizeLaporanResponseValue_(existing[8]);
-    var newValues = [depo, kdSales, namaSales, kdAss, namaAss, brand, ec, omset, existingTanggal];
+    var tanggalBaru = (formData.tanggal !== undefined && formData.tanggal !== null && String(formData.tanggal).trim() !== "")
+      ? parseLaporanTanggalValue_(formData.tanggal)
+      : existingTanggal;
+    var newValues = [depo, kdSales, namaSales, kdAss, namaAss, brand, ec, omset, tanggalBaru];
     sheet.getRange(sheetRow, 1, 1, 9).setValues([newValues]);
 
     return {
