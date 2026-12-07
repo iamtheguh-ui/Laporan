@@ -794,12 +794,12 @@ function updateStatusPengajuan(type, sheetRow, newStatus, userDivisi) {
 
 /* ==========================================================================
    LAPORAN SALESMAN
-   Target spreadsheet: Laporan Salesman (gid 1559076989)
+   Target spreadsheet: Laporan Salesman (gid 1639352754)
    Fungsi lama tidak diubah. Blok ini hanya menambah simpan & baca laporan.
    ========================================================================== */
 
-var LAPORAN_SALESMAN_SS_ID = "1-wUSyltN8btGHxBM8ANncGWr_xgPoNAtyhJlRBRSVwo";
-var LAPORAN_SALESMAN_GID = "1559076989";
+var LAPORAN_SALESMAN_SS_ID = "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE";
+var LAPORAN_SALESMAN_GID = "1639352754";
 
 function getLaporanSalesmanSheet_() {
   var ss = SpreadsheetApp.openById(LAPORAN_SALESMAN_SS_ID);
