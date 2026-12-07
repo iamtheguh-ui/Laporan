@@ -5341,7 +5341,7 @@
 
 <!-- MODAL INPUT PLAN LOYALTI (UP & DOWN) -->
 <div class="modal fade" id="loyaltiPlanEditModal" tabindex="-1" aria-labelledby="loyaltiPlanEditModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="loyaltiPlanEditModalLabel"><i class="fas fa-pen-to-square me-2 text-danger"></i>Input Plan Loyalti</h5>
@@ -5372,6 +5372,12 @@
                             <label class="form-label fw-semibold small text-secondary">SALES</label>
                             <input type="text" id="loyaltiPlanEditSales" class="form-control bg-light" readonly>
                         </div>
+                        <div class="col-12 mt-1">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-danger-subtle text-danger-emphasis fw-semibold">Kategori PLAN (A–L)</span>
+                                <hr class="flex-grow-1 m-0">
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-secondary" id="loyaltiPlanEditPlanLabel">PLAN (juta)</label>
                             <input type="number" id="loyaltiPlanEditPlan" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 18">
@@ -5379,6 +5385,58 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-secondary" id="loyaltiPlanEditRealLabel">REAL (juta)</label>
                             <input type="number" id="loyaltiPlanEditReal" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 12">
+                        </div>
+                        <div class="col-12" id="loyaltiPlanEditUpPlanExtra">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-secondary">VOUCHER</label>
+                                    <input type="text" id="loyaltiPlanEditVoucher" class="form-control" placeholder="Kode / keterangan voucher">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-secondary">KETERANGAN</label>
+                                    <input type="text" id="loyaltiPlanEditKeterangan" class="form-control" placeholder="Keterangan tambahan">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12" id="loyaltiPlanEditStokSection">
+                            <div class="d-flex align-items-center gap-2 mt-1 mb-2">
+                                <span class="badge bg-info-subtle text-info-emphasis fw-semibold">Kategori Stok Toko (M–T)</span>
+                                <hr class="flex-grow-1 m-0">
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">WFR2K</label>
+                                    <input type="number" id="loyaltiPlanEditWfr2k" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">WFR1K</label>
+                                    <input type="number" id="loyaltiPlanEditWfr1k" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">NEXTAR 2K</label>
+                                    <input type="number" id="loyaltiPlanEditNextar2k" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">NEXTAR CHOCOPIE</label>
+                                    <input type="number" id="loyaltiPlanEditNextarChocopie" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">AHH 500</label>
+                                    <input type="number" id="loyaltiPlanEditAhh500" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">SIIP 1K</label>
+                                    <input type="number" id="loyaltiPlanEditSiip1k" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">SIIP2K</label>
+                                    <input type="number" id="loyaltiPlanEditSiip2k" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <label class="form-label fw-semibold small text-secondary">PASTA 500</label>
+                                    <input type="number" id="loyaltiPlanEditPasta500" class="form-control" min="0" step="1" inputmode="numeric" placeholder="0">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -9209,8 +9267,8 @@
         mode: 'monitoring',
         emptyTitle: 'Monitoring Loyalti belum terhubung',
         emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan monitoring program loyalti.',
-        noDataTitle: 'Belum ada data monitoring loyalti',
-        noDataMessage: 'Daftar toko dari sheet M LOYALTY belum bisa dibaca. Periksa konfigurasi sumber data di backend.'
+        noDataTitle: 'Monitoring Loyalti dikosongkan',
+        noDataMessage: 'Sumber data Monitoring Loyalti sedang dikosongkan dan akan diganti dengan link Google Sheet baru.'
       }
     };
 
@@ -9710,6 +9768,18 @@
       var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
       var planIdx = findLoyaltiHeaderIndex_(headers, ['PLAN']);
       var realIdx = findLoyaltiHeaderIndex_(headers, ['REALISASI', 'REAL']);
+      var voucherIdx = findLoyaltiHeaderIndex_(headers, ['VOUCHER']);
+      var keteranganIdx = findLoyaltiHeaderIndex_(headers, ['KETERANGAN']);
+      var stokFields = [
+        ['loyaltiPlanEditWfr2k', ['WFR2K', 'WFR 2K']],
+        ['loyaltiPlanEditWfr1k', ['WFR1K', 'WFR 1K']],
+        ['loyaltiPlanEditNextar2k', ['NEXTAR 2K', 'NEXTAR2K']],
+        ['loyaltiPlanEditNextarChocopie', ['NEXTAR CHOCOPIE', 'CHOCOPIE']],
+        ['loyaltiPlanEditAhh500', ['AHH 500', 'AHH500']],
+        ['loyaltiPlanEditSiip1k', ['SIIP 1K', 'SIIP1K']],
+        ['loyaltiPlanEditSiip2k', ['SIIP2K', 'SIIP 2K']],
+        ['loyaltiPlanEditPasta500', ['PASTA 500', 'PASTA500']]
+      ];
 
       var isUp = key === 'planUp';
       document.getElementById('loyaltiPlanEditKey').value = key;
@@ -9721,12 +9791,27 @@
       document.getElementById('loyaltiPlanEditSales').value = salesIdx >= 0 ? (cells[salesIdx] || '') : '';
       document.getElementById('loyaltiPlanEditPlan').value = planIdx >= 0 ? (cells[planIdx] || '') : '';
       document.getElementById('loyaltiPlanEditReal').value = realIdx >= 0 ? (cells[realIdx] || '') : '';
+      document.getElementById('loyaltiPlanEditVoucher').value = voucherIdx >= 0 ? (cells[voucherIdx] || '') : '';
+      document.getElementById('loyaltiPlanEditKeterangan').value = keteranganIdx >= 0 ? (cells[keteranganIdx] || '') : '';
+
+      for (var sf = 0; sf < stokFields.length; sf++) {
+        var stokEl = document.getElementById(stokFields[sf][0]);
+        var stokIdx = findLoyaltiHeaderIndex_(headers, stokFields[sf][1]);
+        if (stokEl) stokEl.value = stokIdx >= 0 ? (cells[stokIdx] === undefined || cells[stokIdx] === null ? '' : cells[stokIdx]) : '';
+      }
+
+      // Kategori PLAN (VOUCHER, KETERANGAN) dan Stok Toko hanya ada di sheet KONSEP (UP).
+      var upOnlyIds = ['loyaltiPlanEditUpPlanExtra', 'loyaltiPlanEditStokSection'];
+      for (var u = 0; u < upOnlyIds.length; u++) {
+        var upEl = document.getElementById(upOnlyIds[u]);
+        if (upEl) upEl.style.display = isUp ? '' : 'none';
+      }
 
       document.getElementById('loyaltiPlanEditModalLabel').innerHTML =
         '<i class="fas fa-pen-to-square me-2 text-danger"></i>' + (isUp ? 'Input Plan Loyalti 15jt UP' : 'Input Plan Loyalti 15jt Down');
       document.getElementById('loyaltiPlanEditRealLabel').textContent = isUp ? 'REALISASI (juta)' : 'REAL (juta)';
       document.getElementById('loyaltiPlanEditInfo').innerHTML = isUp
-        ? '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REALISASI disimpan ke kolom <strong>I</strong> dan <strong>J</strong> pada sheet <strong>KONSEP</strong>.'
+        ? '<i class="fas fa-info-circle me-1"></i>Kategori PLAN disimpan ke kolom <strong>I–L</strong>, Stok Toko ke kolom <strong>M–T</strong> sheet <strong>KONSEP</strong>.'
         : '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>G</strong> dan <strong>H</strong> pada sheet <strong>loyalty f</strong>.';
 
       var modalEl = document.getElementById('loyaltiPlanEditModal');
@@ -9748,8 +9833,31 @@
       var namaToko = String(document.getElementById('loyaltiPlanEditNamaToko').value || '').trim();
       var plan = document.getElementById('loyaltiPlanEditPlan').value;
       var real = document.getElementById('loyaltiPlanEditReal').value;
+      var voucher = document.getElementById('loyaltiPlanEditVoucher').value;
+      var keterangan = document.getElementById('loyaltiPlanEditKeterangan').value;
+      var stokExtras = {
+        wfr2k: document.getElementById('loyaltiPlanEditWfr2k').value,
+        wfr1k: document.getElementById('loyaltiPlanEditWfr1k').value,
+        nextar2k: document.getElementById('loyaltiPlanEditNextar2k').value,
+        nextarChocopie: document.getElementById('loyaltiPlanEditNextarChocopie').value,
+        ahh500: document.getElementById('loyaltiPlanEditAhh500').value,
+        siip1k: document.getElementById('loyaltiPlanEditSiip1k').value,
+        siip2k: document.getElementById('loyaltiPlanEditSiip2k').value,
+        pasta500: document.getElementById('loyaltiPlanEditPasta500').value
+      };
 
-      if (String(plan).trim() === '' && String(real).trim() === '') {
+      var isUpKey = key === 'planUp';
+      var hasStokInput = Object.keys(stokExtras).some(function(k) {
+        return String(stokExtras[k]).trim() !== '';
+      });
+
+      if (isUpKey) {
+        if (String(plan).trim() === '' && String(real).trim() === '' && !hasStokInput &&
+            String(voucher).trim() === '' && String(keterangan).trim() === '') {
+          alert('Isi minimal salah satu data PLAN, REALISASI, atau Stok Toko.');
+          return;
+        }
+      } else if (String(plan).trim() === '' && String(real).trim() === '') {
         alert('Isi minimal PLAN atau REAL/REALISASI.');
         return;
       }
@@ -9802,7 +9910,9 @@
           namaSales = currentUserSession.namaSls || '';
         }
 
-        runner.saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales);
+        stokExtras.voucher = voucher;
+        stokExtras.keterangan = keterangan;
+        runner.saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales, stokExtras);
       } else {
         if (!sheetRow) {
           hideLoader();

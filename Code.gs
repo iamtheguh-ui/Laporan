@@ -1195,12 +1195,15 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   monitoring: {
+    // Sumber lama dikosongkan sementara. Isi ssId/gid baru di sini
+    // lalu hapus baris "empty: true" ketika link Google Sheet pengganti siap.
     ssId: LOYALTI_SPREADSHEET_ID,
     gid: "639460321",
     headerRow: 3,
     storeList: LOYALTI_STORE_LIST_SOURCE,
     planMode: "all",
-    planThreshold: 15
+    planThreshold: 15,
+    empty: true
   }
 };
 
@@ -1219,7 +1222,15 @@ var LOYALTI_REPORT_HEADERS = [
   "NAMA SALES",
   "NAMA ASS",
   "VOUCHER",
-  "KETERANGAN"
+  "KETERANGAN",
+  "WFR2K",
+  "WFR1K",
+  "NEXTAR 2K",
+  "NEXTAR CHOCOPIE",
+  "AHH 500",
+  "SIIP 1K",
+  "SIIP2K",
+  "PASTA 500"
 ];
 
 function normalizeLoyaltiHeader_(value) {
@@ -1347,6 +1358,18 @@ function buildLoyaltiMergedRecord_(storeCells, storeCols, planCells, planCols) {
   var voucher = String(getLoyaltiCell_(planCells, planCols.voucher)).trim();
   var keterangan = String(getLoyaltiCell_(planCells, planCols.keterangan)).trim();
 
+  // Kategori Stok Toko (kolom M–T).
+  var stok = {
+    wfr2k: String(getLoyaltiCell_(planCells, planCols.wfr2k)).trim(),
+    wfr1k: String(getLoyaltiCell_(planCells, planCols.wfr1k)).trim(),
+    nextar2k: String(getLoyaltiCell_(planCells, planCols.nextar2k)).trim(),
+    nextarChocopie: String(getLoyaltiCell_(planCells, planCols.nextarChocopie)).trim(),
+    ahh500: String(getLoyaltiCell_(planCells, planCols.ahh500)).trim(),
+    siip1k: String(getLoyaltiCell_(planCells, planCols.siip1k)).trim(),
+    siip2k: String(getLoyaltiCell_(planCells, planCols.siip2k)).trim(),
+    pasta500: String(getLoyaltiCell_(planCells, planCols.pasta500)).trim()
+  };
+
   var planJuta = toLoyaltiJuta_(getLoyaltiCell_(planCells, planCols.plan));
   var realJuta = toLoyaltiJuta_(getLoyaltiCell_(planCells, planCols.realisasi));
   var achievement = planJuta > 0 ? (realJuta / planJuta) * 100 : 0;
@@ -1370,7 +1393,15 @@ function buildLoyaltiMergedRecord_(storeCells, storeCols, planCells, planCols) {
       namaSales,
       namaAss,
       voucher,
-      keterangan
+      keterangan,
+      stok.wfr2k,
+      stok.wfr1k,
+      stok.nextar2k,
+      stok.nextarChocopie,
+      stok.ahh500,
+      stok.siip1k,
+      stok.siip2k,
+      stok.pasta500
     ]
   };
 }
@@ -1393,7 +1424,15 @@ function getLoyaltiMergedReport_(config) {
     plan: findLoyaltiColumnIndex_(planSource.headers, ["PLAN"]),
     realisasi: findLoyaltiColumnIndex_(planSource.headers, ["REALISASI"]),
     voucher: findLoyaltiColumnIndex_(planSource.headers, ["VOUCHER"]),
-    keterangan: findLoyaltiColumnIndex_(planSource.headers, ["KETERANGAN"])
+    keterangan: findLoyaltiColumnIndex_(planSource.headers, ["KETERANGAN"]),
+    wfr2k: findLoyaltiColumnIndex_(planSource.headers, ["WFR2K"]),
+    wfr1k: findLoyaltiColumnIndex_(planSource.headers, ["WFR1K"]),
+    nextar2k: findLoyaltiColumnIndex_(planSource.headers, ["NEXTAR2K"]),
+    nextarChocopie: findLoyaltiColumnIndex_(planSource.headers, ["NEXTARCHARCOPIE", "NEXTARCHOCOPIE", "CHOCOPIE"]),
+    ahh500: findLoyaltiColumnIndex_(planSource.headers, ["AHH500"]),
+    siip1k: findLoyaltiColumnIndex_(planSource.headers, ["SIIP1K"]),
+    siip2k: findLoyaltiColumnIndex_(planSource.headers, ["SIIP2K"]),
+    pasta500: findLoyaltiColumnIndex_(planSource.headers, ["PASTA500"])
   };
 
   var storeCols = {
@@ -1541,6 +1580,28 @@ function getLoyaltiReportData(reportType) {
       };
     }
 
+    // Sumber dikosongkan sementara (mis. menunggu link Google Sheet baru).
+    if (config.empty) {
+      return {
+        success: true,
+        configured: true,
+        mode: String(config.planMode || "all"),
+        headers: [],
+        rows: [],
+        summary: {
+          totalStores: 0,
+          plannedStores: 0,
+          upStores: 0,
+          downStores: 0,
+          totalPlan: 0,
+          totalReal: 0,
+          totalTarget: 0,
+          achievement: 0
+        },
+        lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
+      };
+    }
+
     if (!config.ssId || !config.gid) {
       return {
         success: true,
@@ -1661,11 +1722,14 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
 }
 
 /**
- * Simpan PLAN (kolom I) dan REALISASI (kolom J) pada sheet KONSEP
- * untuk satu KODE TOKO. Baris baru dibuat bila toko belum ada.
- * Dipakai oleh halaman Plan Loyalti 15jt UP.
+ * Simpan data Plan Loyalti 15jt UP pada sheet KONSEP untuk satu KODE TOKO.
+ * Kategori PLAN : I PLAN, J REALISASI, K VOUCHER, L KETERANGAN.
+ * Kategori Stok : M WFR2K, N WFR1K, O NEXTAR 2K, P NEXTAR CHOCOPIE,
+ *                 Q AHH 500, R SIIP 1K, S SIIP2K, T PASTA 500.
+ * Baris baru dibuat bila toko belum ada.
  */
-function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales) {
+function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales, extras) {
+  var ex = extras || {};
   try {
     var config = LOYALTI_DATA_SOURCES.planUp;
     if (!config || !config.ssId || !config.gid) {
@@ -1689,8 +1753,37 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     if (realNum !== "" && realNum < 0) {
       return { success: false, message: "REALISASI tidak boleh negatif." };
     }
-    if (planNum === "" && realNum === "") {
-      return { success: false, message: "Isi minimal PLAN atau REALISASI." };
+
+    // Kategori Stok Toko (M–T).
+    var stokKeys = [
+      ["wfr2k", "WFR2K"],
+      ["wfr1k", "WFR1K"],
+      ["nextar2k", "NEXTAR 2K"],
+      ["nextarChocopie", "NEXTAR CHOCOPIE"],
+      ["ahh500", "AHH 500"],
+      ["siip1k", "SIIP 1K"],
+      ["siip2k", "SIIP2K"],
+      ["pasta500", "PASTA 500"]
+    ];
+    var stokValues = [];
+    var hasStok = false;
+    for (var s = 0; s < stokKeys.length; s++) {
+      var stokVal = parseLoyaltiInputNumber_(ex[stokKeys[s][0]]);
+      if (stokVal === null) {
+        return { success: false, message: "Stok " + stokKeys[s][1] + " harus berupa angka." };
+      }
+      if (stokVal !== "" && stokVal < 0) {
+        return { success: false, message: "Stok " + stokKeys[s][1] + " tidak boleh negatif." };
+      }
+      if (stokVal !== "") hasStok = true;
+      stokValues.push(stokVal);
+    }
+
+    var voucherText = String(ex.voucher === undefined || ex.voucher === null ? "" : ex.voucher).trim();
+    var keteranganText = String(ex.keterangan === undefined || ex.keterangan === null ? "" : ex.keterangan).trim();
+
+    if (planNum === "" && realNum === "" && !hasStok && !voucherText && !keteranganText) {
+      return { success: false, message: "Isi minimal salah satu data PLAN, REALISASI, atau Stok Toko." };
     }
 
     var ss = SpreadsheetApp.openById(config.ssId);
@@ -1713,13 +1806,13 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     if (!targetRow) {
       targetRow = Math.max(lastRow + 1, headerRow + 1);
       var newValues = [];
-      for (var c = 0; c < 10; c++) newValues.push("");
+      for (var c = 0; c < 20; c++) newValues.push("");
       newValues[0] = String(depo || "").trim();
       newValues[1] = String(kodeSales || "").trim();
       newValues[2] = String(namaSales || "").trim();
       newValues[6] = kode;
       newValues[7] = String(namaToko || "").trim();
-      sheet.getRange(targetRow, 1, 1, 10).setValues([newValues]);
+      sheet.getRange(targetRow, 1, 1, 20).setValues([newValues]);
     } else if (kodeSales || namaSales) {
       // Lengkapi identitas sales bila baris belum punya, supaya filter
       // "toko milik sales" pada halaman UP bekerja.
@@ -1729,14 +1822,26 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       if (!existingNama && namaSales) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
     }
 
-    var planCell = sheet.getRange(targetRow, 9);
-    var realCell = sheet.getRange(targetRow, 10);
-    if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
-    if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+    // Kolom I–T: PLAN, REALISASI, VOUCHER, KETERANGAN, lalu 8 kolom Stok Toko.
+    var writeValues = [
+      planNum,
+      realNum,
+      voucherText,
+      keteranganText,
+      stokValues[0],
+      stokValues[1],
+      stokValues[2],
+      stokValues[3],
+      stokValues[4],
+      stokValues[5],
+      stokValues[6],
+      stokValues[7]
+    ];
+    sheet.getRange(targetRow, 9, 1, writeValues.length).setValues([writeValues]);
 
     return {
       success: true,
-      message: "PLAN dan REALISASI berhasil disimpan.",
+      message: "Data Plan Loyalti UP berhasil disimpan.",
       sheetRow: targetRow,
       plan: planNum,
       real: realNum

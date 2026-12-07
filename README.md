@@ -83,15 +83,19 @@ var LOYALTI_DATA_SOURCES = {
     headerRow: 3,
     storeList: LOYALTI_STORE_LIST_SOURCE,
     planMode: "all",
-    planThreshold: 15
+    planThreshold: 15,
+    empty: true // dikosongkan sementara; isi ssId/gid baru lalu hapus baris ini
   }
 };
 ```
 
 - **Plan Loyalti 15jt UP**:
-  - Menampilkan **data yang sama dengan Monitoring Loyalti**: daftar toko **M LOYALTY** (kolom C–H: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`) digabung dengan `PLAN` dan `REALISASI` dari sheet **KONSEP** (header baris ke-3), berdasarkan **KODE TOKO**.
+  - Menampilkan daftar toko **M LOYALTY** (kolom C–H: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`) digabung dengan data sheet **KONSEP** (header baris ke-3), berdasarkan **KODE TOKO**.
   - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input.
-  - Input PLAN/REALISASI disimpan oleh `saveLoyaltiPlanUp` ke kolom **I** dan **J** sheet **KONSEP** (baris dibuat otomatis bila toko belum ada).
+  - Form input mengikuti layout sheet **KONSEP**:
+    - **Kategori PLAN (A–L)**: `DEPO`, `KODE SALESMAN`, `NAMA SALESMAN`, `TYPE SALESMAN`, `KODE ASS`, `NAMA ASS`, `KODE TOKO`, `NAMA TOKO`, `PLAN`, `REALISASI`, `VOUCHER`, `KETERANGAN`.
+    - **Kategori Stok Toko (M–T)**: `WFR2K`, `WFR1K`, `NEXTAR 2K`, `NEXTAR CHOCOPIE`, `AHH 500`, `SIIP 1K`, `SIIP2K`, `PASTA 500`.
+  - Penyimpanan dilakukan oleh `saveLoyaltiPlanUp`: PLAN/REALISASI/VOUCHER/KETERANGAN ke kolom **I–L**, stok ke kolom **M–T** (baris dibuat otomatis bila toko belum ada).
 - **Plan Loyalti 15jt Down**:
   - Sumber: sheet **loyalty f** (`gid=1306552576`), kolom **A–I**, header baris **5**.
   - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.
@@ -101,7 +105,7 @@ var LOYALTI_DATA_SOURCES = {
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.
   - **Manager/Admin**: seluruh toko dari semua depo.
-- **Monitoring Loyalti** tetap menampilkan seluruh daftar toko (M LOYALTY + KONSEP) beserta plan, realisasi, dan pencapaiannya.
+- **Monitoring Loyalti** sedang **dikosongkan** (`empty: true`). Halaman menampilkan status kosong sampai sumber Google Sheet baru dipasang; setelah link baru siap, isi `ssId`/`gid` baru di konfigurasi `monitoring` lalu hapus `empty: true`.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
 
