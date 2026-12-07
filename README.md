@@ -96,6 +96,7 @@ var LOYALTI_DATA_SOURCES = {
     - **Kategori PLAN (A–L)**: `DEPO`, `KODE SALESMAN`, `NAMA SALESMAN`, `TYPE SALESMAN`, `KODE ASS`, `NAMA ASS`, `KODE TOKO`, `NAMA TOKO`, `PLAN`, `REALISASI`, `VOUCHER`, `KETERANGAN`.
     - **Kategori Stok Toko (M–T)**: `WFR2K`, `WFR1K`, `NEXTAR 2K`, `NEXTAR CHOCOPIE`, `AHH 500`, `SIIP 1K`, `SIIP2K`, `PASTA 500`.
   - Penyimpanan dilakukan oleh `saveLoyaltiPlanUp`: PLAN/REALISASI/VOUCHER/KETERANGAN ke kolom **I–L**, stok ke kolom **M–T** (baris dibuat otomatis bila toko belum ada).
+  - **DEPO terisi otomatis**: diambil dari kolom AREA toko (M LOYALTY); bila kosong dipakai depo user yang login. Backend juga melengkapi DEPO dari AREA bila baris belum punya.
 - **Plan Loyalti 15jt Down**:
   - Sumber: sheet **loyalty f** (`gid=1306552576`), kolom **A–I**, header baris **5**.
   - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.

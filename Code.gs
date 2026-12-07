@@ -1722,6 +1722,41 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
 }
 
 /**
+ * DEPO otomatis untuk Plan UP: cari AREA toko pada sheet M LOYALTY
+ * berdasarkan KODE TOKO. Dipakai saat baris KONSEP belum punya DEPO.
+ */
+function resolveLoyaltiDepoByKode_(kodeToko) {
+  try {
+    var src = LOYALTI_STORE_LIST_SOURCE;
+    if (!src || !src.ssId || !src.gid) return "";
+    var target = String(kodeToko || "").trim().toUpperCase();
+    if (!target) return "";
+
+    var ss = SpreadsheetApp.openById(src.ssId);
+    var sheet = getSheetByGid(ss, src.gid);
+    var data = sheet.getDataRange().getDisplayValues();
+    var headerIndex = Math.max(0, (Number(src.headerRow) || 1) - 1);
+    var headers = data[headerIndex] || [];
+    var start = src.startColumn ? Number(src.startColumn) - 1 : 0;
+
+    var kodeIdx = -1;
+    for (var i = start; i < headers.length; i++) {
+      var h = String(headers[i]).toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (h === "KODEOUTLET" || h === "KODETOKO") { kodeIdx = i; break; }
+    }
+    if (kodeIdx < 0) return "";
+
+    for (var r = headerIndex + 1; r < data.length; r++) {
+      var rowKode = String((data[r] || [])[kodeIdx] === undefined ? "" : (data[r] || [])[kodeIdx]).trim().toUpperCase();
+      if (rowKode === target) {
+        return String((data[r] || [])[start] === undefined ? "" : (data[r] || [])[start]).trim();
+      }
+    }
+  } catch (err) {}
+  return "";
+}
+
+/**
  * Simpan data Plan Loyalti 15jt UP pada sheet KONSEP untuk satu KODE TOKO.
  * Kategori PLAN : I PLAN, J REALISASI, K VOUCHER, L KETERANGAN.
  * Kategori Stok : M WFR2K, N WFR1K, O NEXTAR 2K, P NEXTAR CHOCOPIE,
@@ -1740,6 +1775,10 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     if (!kode) {
       return { success: false, message: "Kode toko tidak valid." };
     }
+
+    // DEPO otomatis bila belum dikirim / kosong.
+    var depoTxt = String(depo === undefined || depo === null ? "" : depo).trim();
+    if (!depoTxt) depoTxt = resolveLoyaltiDepoByKode_(kode);
 
     var planNum = parseLoyaltiInputNumber_(plan);
     var realNum = parseLoyaltiInputNumber_(real);
@@ -1807,17 +1846,18 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       targetRow = Math.max(lastRow + 1, headerRow + 1);
       var newValues = [];
       for (var c = 0; c < 20; c++) newValues.push("");
-      newValues[0] = String(depo || "").trim();
+      newValues[0] = depoTxt;
       newValues[1] = String(kodeSales || "").trim();
       newValues[2] = String(namaSales || "").trim();
       newValues[6] = kode;
       newValues[7] = String(namaToko || "").trim();
       sheet.getRange(targetRow, 1, 1, 20).setValues([newValues]);
-    } else if (kodeSales || namaSales) {
-      // Lengkapi identitas sales bila baris belum punya, supaya filter
-      // "toko milik sales" pada halaman UP bekerja.
+    } else if (kodeSales || namaSales || depoTxt) {
+      // Lengkapi identitas yang belum ada pada baris yang sudah tersimpan.
+      var existingDepo = String(sheet.getRange(targetRow, 1).getDisplayValue() || "").trim();
       var existingKode = String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim();
       var existingNama = String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim();
+      if (!existingDepo && depoTxt) sheet.getRange(targetRow, 1).setValue(depoTxt);
       if (!existingKode && kodeSales) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
       if (!existingNama && namaSales) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
     }

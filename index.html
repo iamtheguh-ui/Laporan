@@ -9763,6 +9763,7 @@
       var headers = (report && report.headers) || [];
       var cells = row.cells || [];
       var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
       var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE TOKO', 'KODETOKO', 'KODE OUTLET']);
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA TOKO', 'NAMA OUTLET']);
       var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
@@ -9782,10 +9783,20 @@
       ];
 
       var isUp = key === 'planUp';
+      // DEPO otomatis: pakai DEPO baris, kalau kosong pakai AREA toko,
+      // terakhir pakai depo user yang sedang login.
+      var depoAuto = depoIdx >= 0 ? String(cells[depoIdx] === undefined || cells[depoIdx] === null ? '' : cells[depoIdx]).trim() : '';
+      if (!depoAuto && areaIdx >= 0) {
+        depoAuto = String(cells[areaIdx] === undefined || cells[areaIdx] === null ? '' : cells[areaIdx]).trim();
+      }
+      if (!depoAuto && currentUserSession && currentUserSession.depo) {
+        depoAuto = String(currentUserSession.depo).trim();
+      }
+
       document.getElementById('loyaltiPlanEditKey').value = key;
       document.getElementById('loyaltiPlanEditIndex').value = String(index);
       document.getElementById('loyaltiPlanEditKode').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditDepo').value = depoIdx >= 0 ? (cells[depoIdx] || '') : '';
+      document.getElementById('loyaltiPlanEditDepo').value = depoAuto;
       document.getElementById('loyaltiPlanEditKodeToko').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
       document.getElementById('loyaltiPlanEditNamaToko').value = namaIdx >= 0 ? (cells[namaIdx] || '') : '';
       document.getElementById('loyaltiPlanEditSales').value = salesIdx >= 0 ? (cells[salesIdx] || '') : '';
