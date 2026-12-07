@@ -5794,6 +5794,7 @@
             if (response && response.success) {
                 try {
                     currentUserSession = response.user;
+                    clearLoyaltiDataCaches_();
                     localStorage.setItem('dash_user_session', JSON.stringify(response.user));
                     localStorage.setItem('dash_login_date', new Date().toLocaleDateString('id-ID'));
 
@@ -5827,6 +5828,7 @@
           divisi: (userKey && userKey.toLowerCase().indexOf("admin") !== -1) ? "Admin" : "Salesman"
         };
         currentUserSession = fakeUser;
+        clearLoyaltiDataCaches_();
         localStorage.setItem('dash_user_session', JSON.stringify(fakeUser));
         localStorage.setItem('dash_login_date', new Date().toLocaleDateString('id-ID'));
 
@@ -9212,24 +9214,31 @@
       }
     };
 
+    function clearLoyaltiDataCaches_() {
+      ['planUp', 'planDown', 'monitoring'].forEach(function(k) {
+        try {
+          localStorage.removeItem('cache_loyalti_' + k + '_v2');
+          localStorage.removeItem('cache_loyalti_' + k);
+        } catch (cacheErr) {}
+        try { delete cachedLoyaltiReports[k]; } catch (e1) {}
+        try { delete loyaltiRenderedRows[k]; } catch (e2) {}
+      });
+    }
+
     function loadLoyaltiReport(key, forceRefresh) {
       var config = LOYALTI_PAGE_CONFIG[key];
       if (!config) return;
 
-      var cacheKey = 'cache_loyalti_' + key + '_v2';
-      var cached = null;
-      try { cached = localStorage.getItem(cacheKey); } catch (cacheErr) {}
-
-      if (cached && !forceRefresh) {
-        try {
-          var parsed = JSON.parse(cached);
-          if (parsed && parsed.success) {
-            cachedLoyaltiReports[key] = parsed;
-            renderLoyaltiReportUI(key, parsed);
-            return;
-          }
-        } catch (parseErr) {}
-      }
+      /*
+       * Data loyalti SELALU diambil ulang dari server.
+       * Sebelumnya ada cache localStorage yang membuat akun admin/ASS
+       * tetap melihat data lama walau salesman sudah mengisi PLAN/REAL.
+       * Cache lama juga dibersihkan agar browser pengguna tidak menyimpannya.
+       */
+      try {
+        localStorage.removeItem('cache_loyalti_' + key + '_v2');
+        localStorage.removeItem('cache_loyalti_' + key);
+      } catch (cacheErr) {}
 
       if (!hasLaporanServerFunction('getLoyaltiReportData')) {
         renderLoyaltiReportUI(key, {
@@ -9249,7 +9258,6 @@
             hideLoader();
             if (response && response.success) {
               cachedLoyaltiReports[key] = response;
-              try { localStorage.setItem(cacheKey, JSON.stringify(response)); } catch (cacheErr) {}
               renderLoyaltiReportUI(key, response);
             } else {
               renderLoyaltiReportUI(key, response || {
