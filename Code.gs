@@ -1809,6 +1809,25 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     var depoTxt = String(depo === undefined || depo === null ? "" : depo).trim();
     if (!depoTxt) depoTxt = resolveLoyaltiDepoByKode_(kode);
 
+    // TYPE SALESMAN otomatis: 5 huruf pertama nama sales.
+    var namaSalesTxt = String(namaSales === undefined || namaSales === null ? "" : namaSales).trim();
+    var typeSalesmanTxt = String(ex.typeSalesman === undefined || ex.typeSalesman === null ? "" : ex.typeSalesman).trim();
+    if (!typeSalesmanTxt && namaSalesTxt) {
+      typeSalesmanTxt = namaSalesTxt.toUpperCase().replace(/\s+/g, " ").trim().slice(0, 5).trim();
+    }
+
+    // KODE ASS & NAMA ASS otomatis dari pemetaan ASSDA bila belum dikirim.
+    var kodeSalesTxt = String(kodeSales === undefined || kodeSales === null ? "" : kodeSales).trim();
+    var kodeAssTxt = String(ex.kodeAss === undefined || ex.kodeAss === null ? "" : ex.kodeAss).trim();
+    var namaAssTxt = String(ex.namaAss === undefined || ex.namaAss === null ? "" : ex.namaAss).trim();
+    if (!namaAssTxt && (namaSalesTxt || kodeSalesTxt)) {
+      var assNameBackend = getLaporanAssNameBackend_(kodeSalesTxt, namaSalesTxt);
+      if (assNameBackend && assNameBackend !== "LAINNYA") {
+        namaAssTxt = assNameBackend;
+        if (!kodeAssTxt) kodeAssTxt = getLaporanAssKodeBackend_(assNameBackend) || "";
+      }
+    }
+
     var planNum = parseLoyaltiInputNumber_(plan);
     var realNum = parseLoyaltiInputNumber_(real);
 
@@ -1878,6 +1897,9 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       newValues[0] = depoTxt;
       newValues[1] = String(kodeSales || "").trim();
       newValues[2] = String(namaSales || "").trim();
+      newValues[3] = typeSalesmanTxt;
+      newValues[4] = kodeAssTxt;
+      newValues[5] = namaAssTxt;
       newValues[6] = kode;
       newValues[7] = String(namaToko || "").trim();
       sheet.getRange(targetRow, 1, 1, 20).setValues([newValues]);
@@ -1886,9 +1908,15 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       var existingDepo = String(sheet.getRange(targetRow, 1).getDisplayValue() || "").trim();
       var existingKode = String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim();
       var existingNama = String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim();
+      var existingType = String(sheet.getRange(targetRow, 4).getDisplayValue() || "").trim();
+      var existingKodeAss = String(sheet.getRange(targetRow, 5).getDisplayValue() || "").trim();
+      var existingNamaAss = String(sheet.getRange(targetRow, 6).getDisplayValue() || "").trim();
       if (!existingDepo && depoTxt) sheet.getRange(targetRow, 1).setValue(depoTxt);
       if (!existingKode && kodeSales) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
       if (!existingNama && namaSales) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
+      if (!existingType && typeSalesmanTxt) sheet.getRange(targetRow, 4).setValue(typeSalesmanTxt);
+      if (!existingKodeAss && kodeAssTxt) sheet.getRange(targetRow, 5).setValue(kodeAssTxt);
+      if (!existingNamaAss && namaAssTxt) sheet.getRange(targetRow, 6).setValue(namaAssTxt);
     }
 
     // Kolom I–T: PLAN, REALISASI, VOUCHER, KETERANGAN, lalu 8 kolom Stok Toko.

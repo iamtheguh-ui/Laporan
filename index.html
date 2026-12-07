@@ -5383,6 +5383,22 @@
                             <label class="form-label fw-semibold small text-secondary">SALES</label>
                             <input type="text" id="loyaltiPlanEditSales" class="form-control bg-light" readonly>
                         </div>
+                        <div class="col-12" id="loyaltiPlanEditUpIdentity">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold small text-secondary">TYPE SALESMAN</label>
+                                    <input type="text" id="loyaltiPlanEditTypeSalesman" class="form-control bg-light" readonly placeholder="Otomatis 5 huruf nama sales">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold small text-secondary">KODE ASS</label>
+                                    <input type="text" id="loyaltiPlanEditKodeAss" class="form-control bg-light" readonly placeholder="Otomatis">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold small text-secondary">NAMA ASS</label>
+                                    <input type="text" id="loyaltiPlanEditNamaAss" class="form-control bg-light" readonly placeholder="Otomatis">
+                                </div>
+                            </div>
+                        </div>
                         <div class="col-12 mt-1">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge bg-danger-subtle text-danger-emphasis fw-semibold">Kategori PLAN (A–L)</span>
@@ -9851,7 +9867,29 @@
       document.getElementById('loyaltiPlanEditDepo').value = depoAuto;
       document.getElementById('loyaltiPlanEditKodeToko').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
       document.getElementById('loyaltiPlanEditNamaToko').value = namaIdx >= 0 ? (cells[namaIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditSales').value = salesIdx >= 0 ? (cells[salesIdx] || '') : '';
+
+      // SALES bisa kosong pada baris M LOYALTY yang belum ada di KONSEP:
+      // pakai sales yang sedang login agar identitas tetap terisi.
+      var kodeSalesIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES', 'KODESALES']);
+      var salesFromRow = salesIdx >= 0 ? String(cells[salesIdx] === undefined || cells[salesIdx] === null ? '' : cells[salesIdx]).trim() : '';
+      if (!salesFromRow && currentUserSession && currentUserSession.namaSls && !canViewAllDepoLoyalti_(currentUserSession)) {
+        salesFromRow = String(currentUserSession.namaSls).trim();
+      }
+      document.getElementById('loyaltiPlanEditSales').value = salesFromRow;
+
+      // TYPE SALESMAN otomatis: 5 huruf pertama nama sales (mis. AEPDA-ADAN -> AEPDA).
+      var typeSalesman = salesFromRow ? salesFromRow.toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 5).trim() : '';
+      document.getElementById('loyaltiPlanEditTypeSalesman').value = typeSalesman;
+
+      // KODE ASS & NAMA ASS otomatis dari pemetaan ASSDA berdasarkan sales.
+      var salesCodeForAss = kodeSalesIdx >= 0 ? String(cells[kodeSalesIdx] === undefined || cells[kodeSalesIdx] === null ? '' : cells[kodeSalesIdx]).trim() : '';
+      var assNameAuto = '';
+      try { assNameAuto = getLaporanAssName(salesCodeForAss, salesFromRow) || ''; } catch (assErr) {}
+      if (assNameAuto === 'LAINNYA') assNameAuto = '';
+      var kodeAssAuto = assNameAuto ? (getLaporanAssCode(assNameAuto) || '') : '';
+      document.getElementById('loyaltiPlanEditKodeAss').value = kodeAssAuto;
+      document.getElementById('loyaltiPlanEditNamaAss').value = assNameAuto;
+
       document.getElementById('loyaltiPlanEditPlan').value = planIdx >= 0 ? (cells[planIdx] || '') : '';
       document.getElementById('loyaltiPlanEditReal').value = realIdx >= 0 ? (cells[realIdx] || '') : '';
       document.getElementById('loyaltiPlanEditVoucher').value = voucherIdx >= 0 ? (cells[voucherIdx] || '') : '';
@@ -9863,8 +9901,9 @@
         if (stokEl) stokEl.value = stokIdx >= 0 ? (cells[stokIdx] === undefined || cells[stokIdx] === null ? '' : cells[stokIdx]) : '';
       }
 
-      // Kategori PLAN (VOUCHER, KETERANGAN) dan Stok Toko hanya ada di sheet KONSEP (UP).
-      var upOnlyIds = ['loyaltiPlanEditUpPlanExtra', 'loyaltiPlanEditStokSection'];
+      // Kategori PLAN (VOUCHER, KETERANGAN), Stok Toko, dan identitas
+      // TYPE SALESMAN/KODE ASS/NAMA ASS hanya ada di sheet KONSEP (UP).
+      var upOnlyIds = ['loyaltiPlanEditUpPlanExtra', 'loyaltiPlanEditStokSection', 'loyaltiPlanEditUpIdentity'];
       for (var u = 0; u < upOnlyIds.length; u++) {
         var upEl = document.getElementById(upOnlyIds[u]);
         if (upEl) upEl.style.display = isUp ? '' : 'none';
@@ -9975,6 +10014,9 @@
 
         stokExtras.voucher = voucher;
         stokExtras.keterangan = keterangan;
+        stokExtras.typeSalesman = document.getElementById('loyaltiPlanEditTypeSalesman').value;
+        stokExtras.kodeAss = document.getElementById('loyaltiPlanEditKodeAss').value;
+        stokExtras.namaAss = document.getElementById('loyaltiPlanEditNamaAss').value;
         runner.saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales, stokExtras);
       } else {
         if (!sheetRow) {
