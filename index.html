@@ -3262,6 +3262,13 @@
             outline: 2px solid #93c5fd;
             outline-offset: -2px;
         }
+        #app-view .loyalti-store-row.is-filled td {
+            border-left: 3px solid #10b981;
+            background: #f0fdf4;
+        }
+        #app-view .loyalti-store-row.is-filled:hover td {
+            background: #dcfce7;
+        }
         #app-view .report-empty {
             padding: 42px 20px;
             text-align: center;
@@ -9406,6 +9413,7 @@
       var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE TOKO', 'KODEOUTLET']);
       var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
       if (depoIdx < 0) depoIdx = 0;
+      var planIdx = findLoyaltiHeaderIndex_(headers, ['PLAN']);
 
       var html = '<table class="report-table loyalti-store-table" id="' + tableId + '"><thead><tr>' +
         '<th>Nama Toko</th>' +
@@ -9420,12 +9428,24 @@
         var kode = String(cells[kodeIdx] === undefined || cells[kodeIdx] === null ? '' : cells[kodeIdx]).trim();
         var tooltip = [depo, kode].filter(Boolean).join(' • ');
 
-        html += '<tr class="loyalti-store-row" tabindex="0" role="button" ' +
+        // Tanda pembeda: plan sudah berisi atau belum.
+        var planRaw = planIdx >= 0 && cells[planIdx] !== undefined && cells[planIdx] !== null
+          ? String(cells[planIdx]).trim()
+          : '';
+        var planNum = planRaw !== '' ? parseLaporanNumber(planRaw) : 0;
+        var hasPlan = planRaw !== '' && planNum > 0;
+        var planBadge = hasPlan
+          ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle me-2">' +
+              '<i class="fas fa-check-circle me-1"></i>Plan ' + escapeLaporanHtml(formatLaporanNumber(planNum)) + ' jt</span>'
+          : '<span class="badge rounded-pill bg-light text-secondary border me-2">Belum diisi</span>';
+
+        html += '<tr class="loyalti-store-row' + (hasPlan ? ' is-filled' : '') + '" tabindex="0" role="button" ' +
           'title="' + escapeLaporanHtml(tooltip || nama) + '" ' +
           'onclick="openLoyaltiPlanEditModal(\'' + key + '\', ' + index + ')" ' +
           'onkeydown="handleLoyaltiStoreRowKey(event, \'' + key + '\', ' + index + ')">' +
           '<td class="loyalti-store-name">' +
           '<i class="fas fa-store me-2 text-muted"></i>' + escapeLaporanHtml(nama) +
+          planBadge +
           '<i class="fas fa-chevron-right float-end text-muted small mt-1"></i>' +
           '</td></tr>';
       });
