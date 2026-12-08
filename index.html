@@ -10341,7 +10341,17 @@
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
       var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES']);
       var outletIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
       if (namaIdx < 0) return rows;
+
+      // Monitoring Loyalti hanya untuk depo/area berikut.
+      var allowedAreas = ['LUBUK PAKAM', 'MEDAN TIMUR', 'MEDAN SELATAN', 'MEDAN UTARA'];
+      function normalizeArea(value) {
+        return String(value === undefined || value === null ? '' : value)
+          .toUpperCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
 
       var canAll = canViewAllDepoLoyalti_(currentUserSession);
       var user = currentUserSession || {};
@@ -10354,6 +10364,8 @@
         var cells = row && row.cells ? row.cells : [];
         var kodeOutlet = outletIdx >= 0 ? String(cells[outletIdx] === undefined || cells[outletIdx] === null ? '' : cells[outletIdx]).trim() : '';
         if (!kodeOutlet) return false;
+
+        if (areaIdx >= 0 && allowedAreas.indexOf(normalizeArea(cells[areaIdx])) === -1) return false;
 
         if (canAll) return true;
 
