@@ -3285,6 +3285,401 @@
             outline: 2px solid #93c5fd;
             outline-offset: -2px;
         }
+        #app-view .loyalti-monitor-row td {
+            transition: background 0.15s ease;
+        }
+
+        /* ============================================================
+           MONITORING LOYALTI — TAMPILAN PROFESIONAL
+           ============================================================ */
+        #app-view .mon-hero-ring {
+            position: relative;
+            width: 94px;
+            height: 94px;
+            flex: 0 0 auto;
+        }
+        #app-view .mon-hero-ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+            display: block;
+        }
+        #app-view .mon-hero-ring .ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.16);
+            stroke-width: 9;
+        }
+        #app-view .mon-hero-ring .ring-fg {
+            fill: none;
+            stroke: #34d399;
+            stroke-width: 9;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.7s ease, stroke 0.4s ease;
+        }
+        #app-view .mon-hero-ring-label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        #app-view .mon-hero-ring-label strong {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+        }
+        #app-view .mon-hero-ring-label span {
+            margin-top: 3px;
+            font-size: 0.5rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+        }
+        #app-view .mon-kpi {
+            padding: 18px;
+            border-radius: 16px;
+            border: 1px solid #e5eaf3;
+            box-shadow: 0 14px 34px -28px rgba(15, 23, 42, 0.55);
+        }
+        #app-view .mon-kpi-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        #app-view .mon-kpi-head .report-kpi-icon {
+            margin-bottom: 0;
+        }
+        #app-view .mon-kpi-tag {
+            font-size: 0.54rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            background: #f8fafc;
+            border: 1px solid #eef2f7;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+        #app-view .mon-kpi-track {
+            height: 5px;
+            border-radius: 999px;
+            background: #eef2f7;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        #app-view .mon-kpi-track span {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.7s ease;
+        }
+        #app-view .loyalti-monitor-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #f8fafc;
+        }
+        #app-view .loyalti-monitor-table th.mon-th-sort {
+            cursor: pointer;
+            user-select: none;
+        }
+        #app-view .loyalti-monitor-table th.mon-th-sort i {
+            font-size: 0.55rem;
+            color: #cbd5e1;
+            margin-left: 4px;
+        }
+        #app-view .loyalti-monitor-table th.is-sorted-asc i,
+        #app-view .loyalti-monitor-table th.is-sorted-desc i {
+            color: #2563eb;
+        }
+        #app-view .mon-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #0f172a;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 3px 7px;
+            border-radius: 6px;
+            letter-spacing: 0.01em;
+        }
+        #app-view .mon-store-name {
+            font-weight: 700;
+            color: #0f172a;
+            white-space: normal;
+            min-width: 190px;
+        }
+        #app-view .mon-kelas {
+            display: inline-flex;
+            min-width: 26px;
+            justify-content: center;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+        #app-view .mon-num {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        #app-view .mon-pct-cell {
+            min-width: 132px;
+        }
+        #app-view .mon-pct-top {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        #app-view .mon-pct {
+            font-weight: 800;
+            font-size: 0.68rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        #app-view .mon-pct--amazing { background: #ecfdf5; color: #047857; }
+        #app-view .mon-pct--ok { background: #fffbeb; color: #b45309; }
+        #app-view .mon-pct--low { background: #fef2f2; color: #b91c1c; }
+        #app-view .mon-pct-bar {
+            display: block;
+            height: 4px;
+            border-radius: 999px;
+            background: #eef2f7;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        #app-view .mon-pct-bar i {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+        }
+        #app-view .loyalti-monitor-row.is-achieved td:first-child {
+            box-shadow: inset 3px 0 0 #10b981;
+        }
+        #app-view .loyalti-monitor-table tfoot td {
+            background: #f8fafc;
+            font-weight: 800;
+            color: #0f172a;
+            border-top: 2px solid #e2e8f0;
+            border-bottom: 0;
+        }
+        #app-view .loyalti-monitor-table th,
+        #app-view .loyalti-monitor-table td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+        #app-view .loyalti-monitor-table .mon-store-name {
+            min-width: 150px;
+        }
+        #app-view .loyalti-monitor-table .mon-pct-cell {
+            min-width: 112px;
+        }
+        #app-view .loyalti-monitor-table .mon-code {
+            font-size: 0.62rem;
+            padding: 2px 6px;
+        }
+
+        /* Detail Monitoring Loyalti */
+        .mon-detail-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 18px 20px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%);
+            color: #ffffff;
+            margin-bottom: 16px;
+        }
+        .mon-detail-code {
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.62);
+            font-weight: 700;
+        }
+        .mon-detail-name {
+            margin: 6px 0 4px;
+            font-size: 1.18rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+        .mon-detail-sales {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.78);
+        }
+        .mon-detail-score {
+            text-align: right;
+            flex: 0 0 auto;
+        }
+        .mon-detail-score strong {
+            display: block;
+            font-size: 1.55rem;
+            font-weight: 800;
+            line-height: 1.05;
+        }
+        .mon-detail-score span {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.68);
+        }
+        .mon-detail-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .mon-detail-metric {
+            border: 1px solid #e6ebf4;
+            border-radius: 12px;
+            padding: 12px;
+            background: #fbfcfe;
+        }
+        .mon-detail-metric span {
+            display: block;
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+        .mon-detail-metric strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.92rem;
+            color: #0f172a;
+        }
+        .mon-detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .mon-detail-chip {
+            font-size: 0.65rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .mon-detail-chip b {
+            color: #0f172a;
+        }
+        .mon-detail-section {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .mon-detail-section h6 {
+            margin: 0;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .mon-detail-section small {
+            font-size: 0.62rem;
+            color: #94a3b8;
+        }
+        .mon-monthly-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.72rem;
+            border: 1px solid #e6ebf4;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .mon-monthly-table thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 9px 12px;
+            border-bottom: 1px solid #e6ebf4;
+            white-space: nowrap;
+        }
+        .mon-monthly-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+        }
+        .mon-monthly-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .mon-monthly-table tfoot td {
+            background: #f8fafc;
+            font-weight: 800;
+            color: #0f172a;
+            border-top: 2px solid #e2e8f0;
+        }
+        .mon-month-tag {
+            display: inline-flex;
+            min-width: 28px;
+            justify-content: center;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+        .mon-detail-body .mon-num {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .mon-detail-body .mon-pct-cell {
+            min-width: 132px;
+        }
+        .mon-detail-body .mon-pct-top {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .mon-detail-body .mon-pct {
+            font-weight: 800;
+            font-size: 0.68rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .mon-detail-body .mon-pct--amazing { background: #ecfdf5; color: #047857; }
+        .mon-detail-body .mon-pct--ok { background: #fffbeb; color: #b45309; }
+        .mon-detail-body .mon-pct--low { background: #fef2f2; color: #b91c1c; }
+        .mon-detail-body .mon-pct-bar {
+            display: block;
+            height: 4px;
+            border-radius: 999px;
+            background: #eef2f7;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .mon-detail-body .mon-pct-bar i {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+        }
+        @media (max-width: 575.98px) {
+            .mon-detail-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .mon-detail-hero { flex-direction: column; }
+            .mon-detail-score { text-align: left; }
+        }
         #app-view .report-empty {
             padding: 42px 20px;
             text-align: center;
@@ -3338,6 +3733,7 @@
             #app-view .report-hero { padding: 20px; }
             #app-view .report-hero-actions { width: 100%; align-items: stretch; }
             #app-view .report-hero-actions .btn { width: 100%; }
+            #app-view .mon-hero-ring { align-self: center; }
             #app-view .report-kpi-grid { grid-template-columns: 1fr; }
             #app-view .report-toolbar-actions { width: 100%; margin-left: 0; }
             #app-view .report-toolbar-actions .btn { flex: 1 1 auto; }
@@ -5262,6 +5658,16 @@
                         <p>Pantau target, real, dan pencapaian toko loyalitas. Klik toko untuk melihat detail bulanan P1–P5.</p>
                     </div>
                     <div class="report-hero-actions">
+                        <div class="mon-hero-ring" id="loyaltiMonitoringRing">
+                            <svg viewBox="0 0 120 120" aria-hidden="true">
+                                <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+                                <circle class="ring-fg" id="loyaltiMonitoringRingFg" cx="60" cy="60" r="52" stroke-dasharray="0 326.7"></circle>
+                            </svg>
+                            <div class="mon-hero-ring-label">
+                                <strong id="loyaltiMonitoringRingValue">0%</strong>
+                                <span>Capaian</span>
+                            </div>
+                        </div>
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiMonitoringUpdateDate">Menunggu data...</span></div>
                         <button class="btn btn-light btn-sm fw-semibold" onclick="loadLoyaltiReport('monitoring', true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
                     </div>
@@ -5500,7 +5906,7 @@
                 <h5 class="modal-title fw-bold" id="loyaltiMonitorDetailModalLabel"><i class="fas fa-store me-2 text-info"></i>Detail Toko</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body" id="loyaltiMonitorDetailBody"></div>
+            <div class="modal-body mon-detail-body" id="loyaltiMonitorDetailBody"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Tutup</button>
             </div>
@@ -9715,6 +10121,105 @@
       return (Math.round(pct * 100) / 100).toLocaleString('id-ID') + '%';
     }
 
+    function loyaltiPctClass_(pct) {
+      if (pct >= 100) return 'mon-pct--amazing';
+      if (pct >= 50) return 'mon-pct--ok';
+      return 'mon-pct--low';
+    }
+
+    function loyaltiPctColor_(pct) {
+      if (pct >= 100) return '#10b981';
+      if (pct >= 50) return '#f59e0b';
+      return '#ef4444';
+    }
+
+    function buildMonitoringKpi_(opts) {
+      var track = '';
+      if (opts.progress !== undefined && opts.progress !== null) {
+        var width = Math.max(0, Math.min(100, Number(opts.progress) || 0));
+        track = '<div class="mon-kpi-track"><span style="width:' + width + '%;background:' + opts.progressColor + ';"></span></div>';
+      }
+      return '<div class="report-kpi mon-kpi">' +
+        '<div class="mon-kpi-head">' +
+          '<div class="report-kpi-icon" style="background:' + opts.bg + ';color:' + opts.color + ';"><i class="' + opts.icon + '"></i></div>' +
+          (opts.tag ? '<span class="mon-kpi-tag">' + escapeLaporanHtml(opts.tag) + '</span>' : '') +
+        '</div>' +
+        '<div class="report-kpi-label">' + escapeLaporanHtml(opts.label) + '</div>' +
+        '<div class="report-kpi-value">' + opts.value + '</div>' +
+        track +
+        '<div class="report-kpi-hint">' + escapeLaporanHtml(opts.hint) + '</div>' +
+      '</div>';
+    }
+
+    function updateMonitoringRing_(summary) {
+      var fg = document.getElementById('loyaltiMonitoringRingFg');
+      var label = document.getElementById('loyaltiMonitoringRingValue');
+      if (!fg || !label) return;
+
+      var pct = 0;
+      if (summary && summary.totalTarget > 0) {
+        pct = (summary.totalReal / summary.totalTarget) * 100;
+      }
+      if (!isFinite(pct) || isNaN(pct)) pct = 0;
+
+      var capped = Math.max(0, Math.min(100, pct));
+      var circumference = 2 * Math.PI * 52;
+      fg.style.strokeDasharray = (capped / 100 * circumference).toFixed(1) + ' ' + circumference.toFixed(1);
+      fg.style.stroke = pct >= 100 ? '#34d399' : (pct >= 50 ? '#fbbf24' : '#f87171');
+      label.textContent = (Math.round(pct * 100) / 100).toLocaleString('id-ID') + '%';
+    }
+
+    function sortMonitoringTable(th, colIndex, type) {
+      if (!th) return;
+      var table = th.closest ? th.closest('table') : null;
+      if (!table || !table.tBodies || !table.tBodies.length) return;
+
+      var tbody = table.tBodies[0];
+      var rows = Array.prototype.slice.call(tbody.rows);
+      var currentCol = table.getAttribute('data-sort-col');
+      var currentDir = table.getAttribute('data-sort-dir') || 'desc';
+      var dir = (currentCol === String(colIndex) && currentDir === 'asc') ? 'desc' : 'asc';
+
+      function cellValue(row) {
+        var cell = row.cells[colIndex];
+        if (!cell) return type === 'num' ? 0 : '';
+        var raw = cell.getAttribute('data-sort-value');
+        if (type === 'num') {
+          if (raw !== null && raw !== undefined && raw !== '') {
+            var direct = parseFloat(String(raw).replace(',', '.'));
+            return isFinite(direct) ? direct : 0;
+          }
+          var normalized = String(cell.textContent || '').replace(/\./g, '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+          var n = parseFloat(normalized);
+          return isFinite(n) ? n : 0;
+        }
+        if (raw === null || raw === undefined || raw === '') raw = cell.textContent || '';
+        return String(raw).toLowerCase();
+      }
+
+      rows.sort(function(a, b) {
+        var av = cellValue(a);
+        var bv = cellValue(b);
+        if (type === 'num') return av - bv;
+        return av < bv ? -1 : (av > bv ? 1 : 0);
+      });
+      if (dir === 'desc') rows.reverse();
+      rows.forEach(function(row) { tbody.appendChild(row); });
+
+      var headers = th.parentNode ? th.parentNode.children : [];
+      for (var i = 0; i < headers.length; i++) {
+        headers[i].classList.remove('is-sorted-asc', 'is-sorted-desc');
+        var icon = headers[i].querySelector('i');
+        if (icon) icon.className = 'fas fa-sort';
+      }
+      th.classList.add(dir === 'asc' ? 'is-sorted-asc' : 'is-sorted-desc');
+      var activeIcon = th.querySelector('i');
+      if (activeIcon) activeIcon.className = 'fas ' + (dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down');
+
+      table.setAttribute('data-sort-col', String(colIndex));
+      table.setAttribute('data-sort-dir', dir);
+    }
+
     function filterMonitoringLoyaltiRows_(headers, rows) {
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
       var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES']);
@@ -9794,32 +10299,74 @@
         return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
       }
 
-      var html = '<div class="table-responsive"><table class="report-table loyalti-monitor-table" id="' + tableId + '">' +
-        '<thead><tr>' +
-        '<th>Kode Toko</th><th>Nama Toko</th><th>Kelas</th><th class="text-end">Target</th><th class="text-end">Real</th><th class="text-end">%</th>' +
-        '</tr></thead><tbody>';
+      function num(cells, idx) {
+        return parseLaporanNumber(val(cells, idx));
+      }
+
+      var totalTarget = 0;
+      var totalReal = 0;
+      var bodyHtml = '';
 
       (rows || []).forEach(function(row, index) {
         var cells = row && row.cells ? row.cells : [];
+        var target = num(cells, targetIdx);
+        var real = num(cells, realIdx);
         var pct = parseLoyaltiPercentValue_(val(cells, pctIdx));
         var achieved = pct >= 100;
-        var badge = achieved
-          ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle ms-1"><i class="fas fa-check-circle me-1"></i>100%</span>'
-          : '';
-        html += '<tr class="loyalti-monitor-row' + (achieved ? ' is-achieved' : '') + '" tabindex="0" role="button" ' +
+        var pctCls = loyaltiPctClass_(pct);
+        var pctColor = loyaltiPctColor_(pct);
+        var pctWidth = Math.max(0, Math.min(100, pct));
+
+        totalTarget += target;
+        totalReal += real;
+
+        bodyHtml += '<tr class="loyalti-monitor-row' + (achieved ? ' is-achieved' : '') + '" tabindex="0" role="button" ' +
           'onclick="openLoyaltiMonitoringDetailModal(\'' + key + '\', ' + index + ')" ' +
           'onkeydown="handleLoyaltiMonitorRowKey(event, \'' + key + '\', ' + index + ')">' +
-          '<td class="fw-semibold">' + escapeLaporanHtml(val(cells, kodeIdx) || '-') + '</td>' +
-          '<td>' + escapeLaporanHtml(val(cells, namaIdx) || '-') + '</td>' +
-          '<td class="text-center">' + escapeLaporanHtml(val(cells, kelasIdx) || '-') + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(cells, targetIdx))) + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(cells, realIdx))) + '</td>' +
-          '<td class="text-end fw-semibold">' + formatLoyaltiPercent_(val(cells, pctIdx)) + badge + '</td>' +
+          '<td><span class="mon-code">' + escapeLaporanHtml(val(cells, kodeIdx) || '-') + '</span></td>' +
+          '<td class="mon-store-name">' + escapeLaporanHtml(val(cells, namaIdx) || '-') + '</td>' +
+          '<td class="text-center"><span class="mon-kelas">' + escapeLaporanHtml(val(cells, kelasIdx) || '-') + '</span></td>' +
+          '<td class="text-end mon-num" data-sort-value="' + target + '">' + formatLaporanNumber(target) + '</td>' +
+          '<td class="text-end mon-num" data-sort-value="' + real + '">' + formatLaporanNumber(real) + '</td>' +
+          '<td class="text-end mon-pct-cell" data-sort-value="' + pct + '">' +
+            '<div class="mon-pct-top">' +
+              '<span class="mon-pct ' + pctCls + '">' +
+                (achieved ? '<i class="fas fa-check-circle me-1"></i>' : '') +
+                formatLoyaltiPercent_(val(cells, pctIdx)) +
+              '</span>' +
+            '</div>' +
+            '<span class="mon-pct-bar"><i style="width:' + pctWidth + '%;background:' + pctColor + ';"></i></span>' +
+          '</td>' +
           '</tr>';
       });
 
-      html += '</tbody></table></div>';
-      return html;
+      var overallPct = totalTarget > 0 ? (totalReal / totalTarget) * 100 : 0;
+      var overallWidth = Math.max(0, Math.min(100, overallPct));
+      var overallCls = loyaltiPctClass_(overallPct);
+      var overallColor = loyaltiPctColor_(overallPct);
+      var footerHtml = '<tfoot><tr>' +
+        '<td colspan="3">TOTAL &bull; ' + formatLaporanNumber((rows || []).length) + ' toko</td>' +
+        '<td class="text-end mon-num">' + formatLaporanNumber(totalTarget) + '</td>' +
+        '<td class="text-end mon-num">' + formatLaporanNumber(totalReal) + '</td>' +
+        '<td class="text-end mon-pct-cell">' +
+          '<div class="mon-pct-top"><span class="mon-pct ' + overallCls + '">' + formatLoyaltiPercent_(overallPct) + '</span></div>' +
+          '<span class="mon-pct-bar"><i style="width:' + overallWidth + '%;background:' + overallColor + ';"></i></span>' +
+        '</td>' +
+        '</tr></tfoot>';
+
+      return '<div class="table-responsive">' +
+        '<table class="report-table loyalti-monitor-table" id="' + tableId + '">' +
+        '<thead><tr>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 0, \'text\')">Kode Toko <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 1, \'text\')">Nama Toko <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-center" onclick="sortMonitoringTable(this, 2, \'text\')">Kelas <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-end" onclick="sortMonitoringTable(this, 3, \'num\')">Target <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-end" onclick="sortMonitoringTable(this, 4, \'num\')">Real <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-end" onclick="sortMonitoringTable(this, 5, \'num\')">% <i class="fas fa-sort"></i></th>' +
+        '</tr></thead>' +
+        '<tbody>' + bodyHtml + '</tbody>' +
+        footerHtml +
+        '</table></div>';
     }
 
     function handleLoyaltiMonitorRowKey(event, key, index) {
@@ -9867,49 +10414,95 @@
       var p1HeaderIdx = findLoyaltiHeaderIndex_(headers, ['P1']);
       var monthlyStart = p1HeaderIdx > 0 ? p1HeaderIdx - 1 : -1;
       var monthlyRows = '';
+      var monthTarget = 0;
+      var monthReal = 0;
       if (monthlyStart >= 0) {
         for (var p = 0; p < 5; p++) {
           var tIdx = monthlyStart + p * 3;
           var rIdx = tIdx + 1;
           var pcIdx = tIdx + 2;
           if (tIdx >= cells.length) break;
+          var mTarget = parseLaporanNumber(val(tIdx));
+          var mReal = parseLaporanNumber(val(rIdx));
+          var mPct = parseLoyaltiPercentValue_(val(pcIdx));
+          monthTarget += mTarget;
+          monthReal += mReal;
+          var mWidth = Math.max(0, Math.min(100, mPct));
           monthlyRows += '<tr>' +
-            '<td class="fw-semibold">P' + (p + 1) + '</td>' +
-            '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(tIdx))) + '</td>' +
-            '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(rIdx))) + '</td>' +
-            '<td class="text-end">' + formatLoyaltiPercent_(val(pcIdx)) + '</td>' +
+            '<td><span class="mon-month-tag">P' + (p + 1) + '</span></td>' +
+            '<td class="text-end mon-num">' + formatLaporanNumber(mTarget) + '</td>' +
+            '<td class="text-end mon-num">' + formatLaporanNumber(mReal) + '</td>' +
+            '<td class="text-end mon-pct-cell">' +
+              '<div class="mon-pct-top"><span class="mon-pct ' + loyaltiPctClass_(mPct) + '">' + formatLoyaltiPercent_(val(pcIdx)) + '</span></div>' +
+              '<span class="mon-pct-bar"><i style="width:' + mWidth + '%;background:' + loyaltiPctColor_(mPct) + ';"></i></span>' +
+            '</td>' +
             '</tr>';
         }
       }
 
-      var statusBadge = achieved
-        ? '<span class="badge rounded-pill bg-success text-white"><i class="fas fa-trophy me-1"></i>Capai 100%</span>'
-        : '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">' + formatLoyaltiPercent_(val(pctIdx)) + '</span>';
+      var monthOverall = monthTarget > 0 ? (monthReal / monthTarget) * 100 : 0;
+      var monthlyFoot = monthlyRows
+        ? '<tfoot><tr>' +
+            '<td>TOTAL</td>' +
+            '<td class="text-end mon-num">' + formatLaporanNumber(monthTarget) + '</td>' +
+            '<td class="text-end mon-num">' + formatLaporanNumber(monthReal) + '</td>' +
+            '<td class="text-end mon-pct-cell"><div class="mon-pct-top"><span class="mon-pct ' + loyaltiPctClass_(monthOverall) + '">' + formatLoyaltiPercent_(monthOverall) + '</span></div><span class="mon-pct-bar"><i style="width:' + Math.max(0, Math.min(100, monthOverall)) + '%;background:' + loyaltiPctColor_(monthOverall) + ';"></i></span></td>' +
+          '</tr></tfoot>'
+        : '';
+
+      var targetVal = parseLaporanNumber(val(targetIdx));
+      var realVal = parseLaporanNumber(val(realIdx));
+      var diffVal = realVal - targetVal;
+      var diffText = (diffVal >= 0 ? '+' : '-') + formatLaporanNumber(Math.abs(diffVal));
+
+      function metricHtml(label, value, accent) {
+        return '<div class="mon-detail-metric">' +
+          '<span>' + escapeLaporanHtml(label) + '</span>' +
+          '<strong' + (accent ? ' style="color:' + accent + ';"' : '') + '>' + value + '</strong>' +
+        '</div>';
+      }
+
+      function chipHtml(label, value) {
+        return '<span class="mon-detail-chip">' + escapeLaporanHtml(label) + ': <b>' + escapeLaporanHtml(value || '-') + '</b></span>';
+      }
+
+      var scoreColor = achieved ? '#34d399' : (pct >= 50 ? '#fbbf24' : '#f87171');
 
       var body = '' +
-        '<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">' +
-          '<div><div class="text-uppercase small fw-bold text-muted">' + escapeLaporanHtml(kodeToko) + '</div>' +
-          '<div class="fs-5 fw-bold text-dark">' + escapeLaporanHtml(namaToko) + '</div>' +
-          '<div class="small text-muted">' + escapeLaporanHtml(val(salesIdx) || '-') + '</div></div>' +
-          '<div>' + statusBadge + '</div>' +
+        '<div class="mon-detail-hero">' +
+          '<div>' +
+            '<div class="mon-detail-code">' + escapeLaporanHtml(kodeToko || '-') + '</div>' +
+            '<div class="mon-detail-name">' + escapeLaporanHtml(namaToko) + '</div>' +
+            '<div class="mon-detail-sales"><i class="fas fa-user-tie me-1"></i>' + escapeLaporanHtml(val(salesIdx) || '-') + '</div>' +
+          '</div>' +
+          '<div class="mon-detail-score">' +
+            '<strong style="color:' + scoreColor + ';">' + formatLoyaltiPercent_(val(pctIdx)) + '</strong>' +
+            '<span>Pencapaian</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="row g-2 mb-3">' +
-          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Kelas</div><div class="fw-bold">' + escapeLaporanHtml(val(kelasIdx) || '-') + '</div></div></div>' +
-          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Target</div><div class="fw-bold">' + formatLaporanNumber(parseLaporanNumber(val(targetIdx))) + '</div></div></div>' +
-          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Real</div><div class="fw-bold">' + formatLaporanNumber(parseLaporanNumber(val(realIdx))) + '</div></div></div>' +
-          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Pencapaian</div><div class="fw-bold">' + formatLoyaltiPercent_(val(pctIdx)) + '</div></div></div>' +
+        '<div class="mon-detail-metrics">' +
+          metricHtml('Kelas', escapeLaporanHtml(val(kelasIdx) || '-')) +
+          metricHtml('Target', formatLaporanNumber(targetVal)) +
+          metricHtml('Real', formatLaporanNumber(realVal)) +
+          metricHtml('Selisih', diffText, diffVal >= 0 ? '#047857' : '#b91c1c') +
         '</div>' +
-        '<div class="row g-2 mb-3 small text-muted">' +
-          '<div class="col-md-6">Region: <strong class="text-dark">' + escapeLaporanHtml(val(regionIdx) || '-') + '</strong></div>' +
-          '<div class="col-md-6">Area: <strong class="text-dark">' + escapeLaporanHtml(val(areaIdx) || '-') + '</strong></div>' +
-          '<div class="col-md-6">KD Dist: <strong class="text-dark">' + escapeLaporanHtml(val(kdDistIdx) || '-') + '</strong></div>' +
-          '<div class="col-md-6">Status: <strong class="text-dark">' + escapeLaporanHtml(val(statusIdx) || '-') + '</strong></div>' +
+        '<div class="mon-detail-meta">' +
+          chipHtml('Region', val(regionIdx)) +
+          chipHtml('Area', val(areaIdx)) +
+          chipHtml('KD Dist', val(kdDistIdx)) +
+          chipHtml('Status', val(statusIdx)) +
         '</div>' +
-        '<div class="fw-bold small text-secondary mb-2">Detail Bulanan (P1–P5)</div>' +
-        '<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">' +
-          '<thead><tr><th>Periode</th><th class="text-end">Target</th><th class="text-end">Real</th><th class="text-end">%</th></tr></thead>' +
-          '<tbody>' + (monthlyRows || '<tr><td colspan="4" class="text-muted text-center">Tidak ada data bulanan.</td></tr>') + '</tbody>' +
-        '</table></div>';
+        '<div class="mon-detail-section">' +
+          '<h6><i class="fas fa-calendar-days me-1 text-primary"></i>Realisasi Bulanan</h6>' +
+          '<small>Periode P1–P5</small>' +
+        '</div>' +
+        '<div class="table-responsive">' +
+          '<table class="mon-monthly-table">' +
+            '<thead><tr><th>Periode</th><th class="text-end">Target</th><th class="text-end">Real</th><th class="text-end">Pencapaian</th></tr></thead>' +
+            '<tbody>' + (monthlyRows || '<tr><td colspan="4" class="text-muted text-center">Tidak ada data bulanan.</td></tr>') + '</tbody>' +
+            monthlyFoot +
+          '</table>' +
+        '</div>';
 
       document.getElementById('loyaltiMonitorDetailBody').innerHTML = body;
       document.getElementById('loyaltiMonitorDetailModalLabel').innerHTML =
@@ -9970,16 +10563,41 @@
       }
 
       var summary = response && response.summary ? response.summary : null;
+      if (config.mode === 'monitoring') updateMonitoringRing_(summary);
 
       var kpi = document.getElementById(config.kpiGrid);
       if (kpi) {
         if (summary) {
           if (config.mode === 'monitoring') {
+            var monTotal = Number(summary.totalStores) || 0;
+            var monAchieved = Number(summary.achievedStores) || 0;
+            var monAchPct = monTotal > 0 ? (monAchieved / monTotal) * 100 : 0;
+            var monOverall = Number(summary.achievement) || 0;
             kpi.innerHTML =
-              buildReportKpi_('Toko Dimonitor', formatLaporanNumber(summary.totalStores), 'Total toko', 'fas fa-store', '#eff6ff', '#2563eb') +
-              buildReportKpi_('Capai 100%', formatLaporanNumber(summary.achievedStores || 0), 'Toko memenuhi target', 'fas fa-trophy', '#ecfdf5', '#059669') +
-              buildReportKpi_('Total Target', formatLaporanNumber(summary.totalTarget || 0) + ' jt', 'Akumulasi target', 'fas fa-bullseye', '#fff7ed', '#d97706') +
-              buildReportKpi_('Total Real', formatLaporanNumber(summary.totalReal || 0) + ' jt', 'Akumulasi real', 'fas fa-coins', '#f5f3ff', '#7c3aed');
+              buildMonitoringKpi_({
+                label: 'Toko Dimonitor', value: formatLaporanNumber(monTotal),
+                hint: formatLaporanNumber(monAchieved) + ' dari ' + formatLaporanNumber(monTotal) + ' toko capai target',
+                icon: 'fas fa-store', bg: '#eff6ff', color: '#2563eb', tag: 'Total',
+                progress: monAchPct, progressColor: '#2563eb'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Capai 100%', value: formatLaporanNumber(monAchieved),
+                hint: formatLaporanNumber(Math.round(monAchPct * 100) / 100) + '% dari total toko',
+                icon: 'fas fa-trophy', bg: '#ecfdf5', color: '#059669', tag: 'Achieved',
+                progress: monAchPct, progressColor: '#10b981'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Total Target', value: formatLaporanNumber(summary.totalTarget || 0) + ' jt',
+                hint: 'Akumulasi target toko',
+                icon: 'fas fa-bullseye', bg: '#fff7ed', color: '#d97706', tag: 'Target',
+                progress: 100, progressColor: '#f59e0b'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Total Real', value: formatLaporanNumber(summary.totalReal || 0) + ' jt',
+                hint: formatLaporanNumber(monOverall) + '% dari total target',
+                icon: 'fas fa-coins', bg: '#f5f3ff', color: '#7c3aed', tag: 'Realisasi',
+                progress: monOverall, progressColor: '#7c3aed'
+              });
           } else {
             kpi.innerHTML =
               buildReportKpi_('Toko Plan', formatLaporanNumber(summary.totalStores), 'Sesuai filter', 'fas fa-store', '#eff6ff', '#2563eb') +
@@ -9996,10 +10614,22 @@
 
           if (config.mode === 'monitoring') {
             kpi.innerHTML =
-              buildReportKpi_('Toko Dimonitor', formatLaporanNumber(rows.length), 'Total baris data', 'fas fa-store', '#eff6ff', '#2563eb') +
-              buildReportKpi_('Toko Aktif', formatLaporanNumber(activeCount), 'Status aktif', 'fas fa-circle-check', '#ecfdf5', '#059669') +
-              buildReportKpi_('Total Omset', 'Rp ' + formatLaporanNumber(totalOmset), 'Akumulasi omset', 'fas fa-coins', '#fff7ed', '#d97706') +
-              buildReportKpi_('Total Poin', formatLaporanNumber(totalPoin), 'Akumulasi poin', 'fas fa-star', '#f5f3ff', '#7c3aed');
+              buildMonitoringKpi_({
+                label: 'Toko Dimonitor', value: formatLaporanNumber(rows.length),
+                hint: 'Total baris data', icon: 'fas fa-store', bg: '#eff6ff', color: '#2563eb', tag: 'Total'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Toko Aktif', value: formatLaporanNumber(activeCount),
+                hint: 'Status aktif', icon: 'fas fa-circle-check', bg: '#ecfdf5', color: '#059669', tag: 'Aktif'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Total Omset', value: 'Rp ' + formatLaporanNumber(totalOmset),
+                hint: 'Akumulasi omset', icon: 'fas fa-coins', bg: '#fff7ed', color: '#d97706', tag: 'Omset'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Total Poin', value: formatLaporanNumber(totalPoin),
+                hint: 'Akumulasi poin', icon: 'fas fa-star', bg: '#f5f3ff', color: '#7c3aed', tag: 'Poin'
+              });
           } else {
             kpi.innerHTML =
               buildReportKpi_('Peserta Plan', formatLaporanNumber(rows.length), 'Toko terdaftar', 'fas fa-store', '#eff6ff', '#2563eb') +
