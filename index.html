@@ -6175,8 +6175,12 @@
 
       if (code === '1005') return true;
       return div.indexOf('admin') !== -1 ||
+        div.indexOf('manager') !== -1 ||
+        div.indexOf('mgr') !== -1 ||
         name.indexOf('admin') !== -1 ||
-        code.toLowerCase().indexOf('admin') !== -1;
+        name.indexOf('manager') !== -1 ||
+        code.toLowerCase().indexOf('admin') !== -1 ||
+        code.toLowerCase().indexOf('manager') !== -1;
     }
 
     function isLaporanAssAccount(user) {
@@ -9579,65 +9583,86 @@
         return;
       }
 
-      // Rekap ringkas per ASS: setiap NAMA ASS menjadi satu BARIS,
-      // kolom berisi total EC, Omset, dan jumlah baris laporan.
+      // Manager: rekap per ASS (baris = NAMA ASS) dengan rincian brand,
+      // kolom sama seperti rekap salesman saat login ASS (EC & OMSET per brand).
       var assKeys = Object.keys(assdaConfig || {});
       if (rows.some(function(row) { return row.ass === 'LAINNYA'; }) && assKeys.indexOf('LAINNYA') === -1) {
         assKeys.push('LAINNYA');
       }
 
-      var perAss = {};
-      assKeys.forEach(function(ass) {
-        perAss[ass] = { namaAss: ass, ec: 0, omset: 0, count: 0 };
-      });
+      var assMap = {};
+      var assOrder = [];
       rows.forEach(function(row) {
-        var bucket = perAss[row.ass];
-        if (!bucket) return;
-        bucket.ec += row.ec;
-        bucket.omset += row.omset;
-        bucket.count += 1;
+        if (!row.ass) return;
+        if (assKeys.indexOf(row.ass) === -1) return;
+        if (!assMap[row.ass]) {
+          assMap[row.ass] = { namaAss: row.ass, ec: {}, omset: {} };
+          assOrder.push(row.ass);
+        }
+        var bucket = assMap[row.ass];
+        if (LAPORAN_EC_BRANDS.indexOf(row.brand) !== -1) {
+          bucket.ec[row.brand] = (bucket.ec[row.brand] || 0) + row.ec;
+        }
+        if (LAPORAN_OMSET_BRANDS.indexOf(row.brand) !== -1) {
+          bucket.omset[row.brand] = (bucket.omset[row.brand] || 0) + row.omset;
+        }
       });
 
-      var assRows = assKeys
-        .map(function(ass) { return perAss[ass]; })
-        .filter(function(item) { return item.count > 0 || item.ec > 0 || item.omset > 0; });
-      if (!assRows.length) assRows = assKeys.map(function(ass) { return perAss[ass]; });
+      assOrder.sort(function(a, b) { return String(a).localeCompare(String(b)); });
 
-      assRows.sort(function(a, b) {
-        if (b.omset !== a.omset) return b.omset - a.omset;
-        if (b.ec !== a.ec) return b.ec - a.ec;
-        return String(a.namaAss).localeCompare(String(b.namaAss));
+      if (!assOrder.length) {
+        wrapper.innerHTML = '<div class="laporan-empty text-center">' +
+          '<div class="fs-2 text-muted mb-2"><i class="fas fa-folder-open"></i></div>' +
+          '<p class="text-muted mb-0">Belum ada laporan dari ASS mana pun.</p>' +
+        '</div>';
+        return;
+      }
+
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass-rows" id="laporanRecapTable"><thead>';
+      html += '<tr>' +
+        '<th rowspan="2" class="laporan-ass-fixed">NAMA ASS</th>' +
+        '<th colspan="' + LAPORAN_EC_BRANDS.length + '" class="laporan-group-ec">EC</th>' +
+        '<th colspan="' + LAPORAN_OMSET_BRANDS.length + '" class="laporan-group-omset">OMSET (jt)</th>' +
+        '</tr><tr>';
+      LAPORAN_EC_BRANDS.forEach(function(brand) {
+        html += '<th class="laporan-th-ec">' + escapeLaporanHtml(brand) + '</th>';
       });
+      LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+        html += '<th class="laporan-th-omset">' + escapeLaporanHtml(brand) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
 
-      var grandEc = 0;
-      var grandOmset = 0;
-      var grandCount = 0;
+      var totalEc = {};
+      var totalOmset = {};
 
-      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass-rows" id="laporanRecapTable"><thead><tr>' +
-        '<th>NAMA ASS</th>' +
-        '<th class="text-end">EC</th>' +
-        '<th class="text-end">OMSET (jt)</th>' +
-        '<th class="text-end">LAPORAN</th>' +
-        '</tr></thead><tbody>';
-
-      assRows.forEach(function(item) {
-        grandEc += item.ec;
-        grandOmset += item.omset;
-        grandCount += item.count;
+      assOrder.forEach(function(ass) {
+        var item = assMap[ass];
         html += '<tr>' +
-          '<td><strong>' + escapeLaporanHtml(item.namaAss) + '</strong></td>' +
-          '<td class="text-end">' + (item.ec ? formatLaporanNumber(item.ec) : '<span class="text-muted">-</span>') + '</td>' +
-          '<td class="text-end">' + (item.omset ? formatLaporanNumber(item.omset) : '<span class="text-muted">-</span>') + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(item.count) + '</td>' +
-          '</tr>';
+          '<td class="laporan-ass-fixed"><strong>' + escapeLaporanHtml(item.namaAss) + '</strong></td>';
+
+        LAPORAN_EC_BRANDS.forEach(function(brand) {
+          var val = item.ec[brand] || 0;
+          totalEc[brand] = (totalEc[brand] || 0) + val;
+          html += '<td class="text-end">' + (val ? formatLaporanNumber(val) : '<span class="text-muted">-</span>') + '</td>';
+        });
+
+        LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+          var val = item.omset[brand] || 0;
+          totalOmset[brand] = (totalOmset[brand] || 0) + val;
+          html += '<td class="text-end">' + (val ? formatLaporanNumber(val) : '<span class="text-muted">-</span>') + '</td>';
+        });
+
+        html += '</tr>';
       });
 
-      html += '</tbody><tfoot><tr>' +
-        '<td>TOTAL ' + formatLaporanNumber(assRows.length) + ' ASS</td>' +
-        '<td class="text-end fw-bold">' + formatLaporanNumber(grandEc) + '</td>' +
-        '<td class="text-end fw-bold">' + formatLaporanNumber(grandOmset) + '</td>' +
-        '<td class="text-end fw-bold">' + formatLaporanNumber(grandCount) + '</td>' +
-        '</tr></tfoot></table></div>';
+      html += '</tbody><tfoot><tr><td class="fw-bold">TOTAL</td>';
+      LAPORAN_EC_BRANDS.forEach(function(brand) {
+        html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalEc[brand] || 0) + '</td>';
+      });
+      LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+        html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalOmset[brand] || 0) + '</td>';
+      });
+      html += '</tr></tfoot></table></div>';
       wrapper.innerHTML = html;
     }
 
