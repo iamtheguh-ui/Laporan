@@ -9415,7 +9415,7 @@
         '<div class="laporan-cell-sub">' + formatLaporanNumber(omset) + ' jt</div>';
     }
 
-    function renderLaporanRecapPerSalesman(wrapper, rows, assName) {
+    function buildLaporanRecapSalesmanTableHtml(rows, assName, tableId) {
       var salesMap = {};
       var salesOrder = [];
       var activeDate = laporanRecapDateFilter || '';
@@ -9455,7 +9455,7 @@
       });
 
       if (!salesOrder.length) {
-        wrapper.innerHTML = '<div class="laporan-empty text-center">' +
+        return '<div class="laporan-empty text-center">' +
           '<div class="fs-2 text-muted mb-2"><i class="fas fa-folder-open"></i></div>' +
           '<p class="text-muted mb-0">' +
             (activeDate
@@ -9463,10 +9463,9 @@
               : 'Belum ada laporan salesman untuk ' + escapeLaporanHtml(assName || 'ASS Anda') + '.') +
           '</p>' +
         '</div>';
-        return;
       }
 
-      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass" id="laporanRecapTable"><thead>';
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass" id="' + tableId + '"><thead>';
       html += '<tr>' +
         '<th rowspan="2" class="laporan-ass-fixed">DEPO</th>' +
         '<th rowspan="2" class="laporan-ass-fixed">KODE SALES</th>' +
@@ -9516,7 +9515,19 @@
       });
       html += '</tr></tfoot></table></div>';
 
-      wrapper.innerHTML = html;
+      return html;
+    }
+
+    function renderLaporanRecapPerSalesman(wrapper, rows, assName) {
+      var tableHtml = buildLaporanRecapSalesmanTableHtml(rows, assName, 'laporanRecapTable');
+      var head = '';
+      if (tableHtml.indexOf('id="laporanRecapTable"') !== -1) {
+        head = '<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">' +
+          '<h6 class="fw-bold mb-0"><i class="fas fa-users me-2"></i>Rekap per Salesman</h6>' +
+          '<button type="button" class="btn btn-success btn-sm" onclick="shareTableToWhatsApp(\'laporanRecapTable\', \'Rekap Salesman\')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>' +
+          '</div>';
+      }
+      wrapper.innerHTML = head + tableHtml;
     }
 
     function renderLaporanSalesmanRecap() {
@@ -9663,7 +9674,23 @@
         html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalOmset[brand] || 0) + '</td>';
       });
       html += '</tr></tfoot></table></div>';
-      wrapper.innerHTML = html;
+
+      // Khusus manager: tampilkan rekap seluruh salesman di ATAS rekap per ASS.
+      var salesTableHtml = buildLaporanRecapSalesmanTableHtml(rows, null, 'laporanRecapSalesmanTable');
+      var salesHasTable = salesTableHtml.indexOf('id="laporanRecapSalesmanTable"') !== -1;
+      var salesBlock = '<div class="laporan-recap-block mb-4">' +
+        '<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">' +
+          '<h6 class="fw-bold mb-0"><i class="fas fa-user-tie me-2"></i>Rekap Seluruh Salesman</h6>' +
+          (salesHasTable ? '<button type="button" class="btn btn-success btn-sm" onclick="shareTableToWhatsApp(\'laporanRecapSalesmanTable\', \'Rekap Seluruh Salesman\')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>' : '') +
+        '</div>' + salesTableHtml + '</div>';
+
+      var assBlock = '<div class="laporan-recap-block">' +
+        '<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">' +
+          '<h6 class="fw-bold mb-0"><i class="fas fa-users-rectangle me-2"></i>Rekap Laporan per ASS</h6>' +
+          '<button type="button" class="btn btn-success btn-sm" onclick="shareTableToWhatsApp(\'laporanRecapTable\', \'Rekap Laporan per ASS\')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>' +
+        '</div>' + html + '</div>';
+
+      wrapper.innerHTML = salesBlock + assBlock;
     }
 
     function onLaporanSearchChange() {
