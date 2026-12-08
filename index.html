@@ -9555,7 +9555,9 @@
       var recapSubtitle = document.getElementById('laporanRecapSubtitle');
       if (recapSubtitle) {
         if (isAdmin) {
-          recapSubtitle.textContent = 'Total EC & Omset seluruh salesman di semua ASS.';
+          recapSubtitle.textContent = laporanRecapDateFilter
+            ? 'Total EC & Omset seluruh salesman di semua ASS pada tanggal ' + formatLaporanDateDisplay(laporanRecapDateFilter) + '.'
+            : 'Total EC & Omset seluruh salesman di semua ASS.';
         } else {
           recapSubtitle.textContent = laporanRecapDateFilter
             ? 'Total EC & Omset salesman di ASS Anda pada tanggal ' + formatLaporanDateDisplay(laporanRecapDateFilter) + '.'
@@ -9563,17 +9565,12 @@
         }
       }
 
-      // Filter tanggal hanya untuk login ASS
+      // Pilihan tanggal tersedia untuk ASS maupun manager.
       var dateWrap = document.getElementById('laporanRecapDateWrap');
       var dateInput = document.getElementById('laporanRecapDate');
       if (dateWrap) {
-        if (isAdmin) {
-          dateWrap.classList.add('d-none');
-          dateWrap.style.setProperty('display', 'none', 'important');
-        } else {
-          dateWrap.classList.remove('d-none');
-          dateWrap.style.setProperty('display', 'flex', 'important');
-        }
+        dateWrap.classList.remove('d-none');
+        dateWrap.style.setProperty('display', 'flex', 'important');
       }
       if (dateInput && String(dateInput.value || '') !== String(laporanRecapDateFilter || '')) {
         dateInput.value = laporanRecapDateFilter || '';
@@ -9603,9 +9600,11 @@
 
       var assMap = {};
       var assOrder = [];
+      var activeRecapDate = laporanRecapDateFilter || '';
       rows.forEach(function(row) {
         if (!row.ass) return;
         if (assKeys.indexOf(row.ass) === -1) return;
+        if (activeRecapDate && normalizeLaporanDateToIso(row.tanggal) !== activeRecapDate) return;
         if (!assMap[row.ass]) {
           assMap[row.ass] = { namaAss: row.ass, ec: {}, omset: {} };
           assOrder.push(row.ass);
