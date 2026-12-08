@@ -9114,6 +9114,7 @@
     function onLaporanRecapDateChange() {
       var input = document.getElementById('laporanRecapDate');
       laporanRecapDateFilter = input ? String(input.value || '') : '';
+      renderLaporanSalesmanKpi();
       renderLaporanSalesmanRecap();
     }
 
@@ -9121,6 +9122,7 @@
       laporanRecapDateFilter = '';
       var input = document.getElementById('laporanRecapDate');
       if (input) input.value = '';
+      renderLaporanSalesmanKpi();
       renderLaporanSalesmanRecap();
     }
 
@@ -9385,6 +9387,12 @@
       var loggedInAss = getLoggedInAssdaName(currentUserSession);
       if (loggedInAss) {
         rows = rows.filter(function(row) { return row.ass === loggedInAss; });
+      }
+      // TOTAL EC mengikuti tanggal yang dipilih (hanya EC KSNI).
+      if (laporanRecapDateFilter) {
+        rows = rows.filter(function(row) {
+          return normalizeLaporanDateToIso(row.tanggal) === laporanRecapDateFilter;
+        });
       }
       var totalEc = 0;
       var totalOmset = 0;
