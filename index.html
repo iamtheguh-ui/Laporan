@@ -9579,86 +9579,65 @@
         return;
       }
 
-      var assKeys;
-      var showTotalColumn = false;
-
-      if (isAdmin) {
-        assKeys = Object.keys(assdaConfig || {});
-        var hasLainnya = rows.some(function(row) { return row.ass === 'LAINNYA'; });
-        if (hasLainnya) assKeys.push('LAINNYA');
-        showTotalColumn = assKeys.length > 1;
-      } else {
-        assKeys = [loggedInAss];
+      // Rekap ringkas per ASS: setiap NAMA ASS menjadi satu BARIS,
+      // kolom berisi total EC, Omset, dan jumlah baris laporan.
+      var assKeys = Object.keys(assdaConfig || {});
+      if (rows.some(function(row) { return row.ass === 'LAINNYA'; }) && assKeys.indexOf('LAINNYA') === -1) {
+        assKeys.push('LAINNYA');
       }
 
-      var brandKeys = LAPORAN_BRANDS.slice();
-      rows.forEach(function(row) {
-        if (row.brand && brandKeys.indexOf(row.brand) === -1) brandKeys.push(row.brand);
-      });
-
-      var matrix = {};
-      brandKeys.forEach(function(brand) {
-        matrix[brand] = {};
-        assKeys.forEach(function(ass) {
-          matrix[brand][ass] = { ec: 0, omset: 0 };
-        });
-      });
-
-      rows.forEach(function(row) {
-        if (!isAdmin && row.ass !== loggedInAss) return;
-        if (!matrix[row.brand] || !matrix[row.brand][row.ass]) return;
-        matrix[row.brand][row.ass].ec += row.ec;
-        matrix[row.brand][row.ass].omset += row.omset;
-      });
-
-      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table" id="laporanRecapTable"><thead><tr>';
-      html += '<th>BRAND</th>';
+      var perAss = {};
       assKeys.forEach(function(ass) {
-        html += '<th>' + escapeLaporanHtml(ass) + '</th>';
+        perAss[ass] = { namaAss: ass, ec: 0, omset: 0, count: 0 };
       });
-      if (showTotalColumn) html += '<th>TOTAL</th>';
-      html += '</tr></thead><tbody>';
-
-      brandKeys.forEach(function(brand) {
-        var rowEc = 0;
-        var rowOmset = 0;
-        html += '<tr><td><strong>' + escapeLaporanHtml(brand) + '</strong></td>';
-
-        assKeys.forEach(function(ass) {
-          var cell = matrix[brand][ass];
-          rowEc += cell.ec;
-          rowOmset += cell.omset;
-          html += '<td>' + buildLaporanRecapCell(cell.ec, cell.omset) + '</td>';
-        });
-
-        if (showTotalColumn) {
-          html += '<td>' + buildLaporanRecapCell(rowEc, rowOmset) + '</td>';
-        }
-
-        html += '</tr>';
+      rows.forEach(function(row) {
+        var bucket = perAss[row.ass];
+        if (!bucket) return;
+        bucket.ec += row.ec;
+        bucket.omset += row.omset;
+        bucket.count += 1;
       });
 
-      html += '</tbody><tfoot><tr><td>TOTAL</td>';
+      var assRows = assKeys
+        .map(function(ass) { return perAss[ass]; })
+        .filter(function(item) { return item.count > 0 || item.ec > 0 || item.omset > 0; });
+      if (!assRows.length) assRows = assKeys.map(function(ass) { return perAss[ass]; });
+
+      assRows.sort(function(a, b) {
+        if (b.omset !== a.omset) return b.omset - a.omset;
+        if (b.ec !== a.ec) return b.ec - a.ec;
+        return String(a.namaAss).localeCompare(String(b.namaAss));
+      });
+
       var grandEc = 0;
       var grandOmset = 0;
+      var grandCount = 0;
 
-      assKeys.forEach(function(ass) {
-        var assEc = 0;
-        var assOmset = 0;
-        brandKeys.forEach(function(brand) {
-          assEc += matrix[brand][ass].ec;
-          assOmset += matrix[brand][ass].omset;
-        });
-        grandEc += assEc;
-        grandOmset += assOmset;
-        html += '<td>' + buildLaporanRecapCell(assEc, assOmset) + '</td>';
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass-rows" id="laporanRecapTable"><thead><tr>' +
+        '<th>NAMA ASS</th>' +
+        '<th class="text-end">EC</th>' +
+        '<th class="text-end">OMSET (jt)</th>' +
+        '<th class="text-end">LAPORAN</th>' +
+        '</tr></thead><tbody>';
+
+      assRows.forEach(function(item) {
+        grandEc += item.ec;
+        grandOmset += item.omset;
+        grandCount += item.count;
+        html += '<tr>' +
+          '<td><strong>' + escapeLaporanHtml(item.namaAss) + '</strong></td>' +
+          '<td class="text-end">' + (item.ec ? formatLaporanNumber(item.ec) : '<span class="text-muted">-</span>') + '</td>' +
+          '<td class="text-end">' + (item.omset ? formatLaporanNumber(item.omset) : '<span class="text-muted">-</span>') + '</td>' +
+          '<td class="text-end">' + formatLaporanNumber(item.count) + '</td>' +
+          '</tr>';
       });
 
-      if (showTotalColumn) {
-        html += '<td>' + buildLaporanRecapCell(grandEc, grandOmset) + '</td>';
-      }
-
-      html += '</tr></tfoot></table></div>';
+      html += '</tbody><tfoot><tr>' +
+        '<td>TOTAL ' + formatLaporanNumber(assRows.length) + ' ASS</td>' +
+        '<td class="text-end fw-bold">' + formatLaporanNumber(grandEc) + '</td>' +
+        '<td class="text-end fw-bold">' + formatLaporanNumber(grandOmset) + '</td>' +
+        '<td class="text-end fw-bold">' + formatLaporanNumber(grandCount) + '</td>' +
+        '</tr></tfoot></table></div>';
       wrapper.innerHTML = html;
     }
 
