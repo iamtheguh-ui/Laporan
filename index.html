@@ -3488,6 +3488,59 @@
             padding: 2px 6px;
         }
 
+        /* Pagination Monitoring Loyalti */
+        #app-view .mon-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        #app-view .mon-pager-info {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+        #app-view .mon-pager-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #app-view .mon-pager-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        #app-view .mon-pager-btn:hover:not(:disabled) {
+            border-color: #2563eb;
+            color: #2563eb;
+            background: #eff6ff;
+        }
+        #app-view .mon-pager-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        #app-view .mon-pager-page {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #0f172a;
+            min-width: 46px;
+            text-align: center;
+        }
+
         /* Detail Monitoring Loyalti */
         .mon-detail-hero {
             display: flex;
@@ -5940,6 +5993,9 @@
     var laporanBackendWarningShown = false;
     var cachedLoyaltiReports = {};
     var loyaltiRenderedRows = {};
+    // Pagination tabel Monitoring Loyalti: 10 baris per halaman.
+    var MONITORING_PAGE_SIZE = 10;
+    var monitoringPagingState = {};
 
     var LAPORAN_BRANDS = ["KSNI", "SIMBA", "MEIJI", "NXC-E02K", "CSD-E02K", "WFR-E02K", "NXT-E02K", "WFR-E05K", "CALL", "EC", "IPT", "NOO", "IPT WAFER 2k"];
     var LAPORAN_EC_BRANDS = ["KSNI", "SIMBA", "MEIJI", "NXC-E02K", "CSD-E02K", "WFR-E02K", "NXT-E02K", "WFR-E05K", "CALL", "EC", "IPT", "NOO", "IPT WAFER 2k"];
@@ -10236,6 +10292,11 @@
 
       table.setAttribute('data-sort-col', String(colIndex));
       table.setAttribute('data-sort-dir', dir);
+
+      if (table.id && document.getElementById(table.id + 'Pager')) {
+        monitoringPagingState[table.id] = { page: 0 };
+        applyMonitoringPagination(table.id);
+      }
     }
 
     function filterMonitoringLoyaltiRows_(headers, rows) {
@@ -10339,6 +10400,7 @@
         totalReal += real;
 
         bodyHtml += '<tr class="loyalti-monitor-row' + (achieved ? ' is-achieved' : '') + '" tabindex="0" role="button" ' +
+          'data-mon-index="' + index + '" ' +
           'onclick="openLoyaltiMonitoringDetailModal(\'' + key + '\', ' + index + ')" ' +
           'onkeydown="handleLoyaltiMonitorRowKey(event, \'' + key + '\', ' + index + ')">' +
           '<td><span class="mon-code">' + escapeLaporanHtml(val(cells, kodeIdx) || '-') + '</span></td>' +
@@ -10384,7 +10446,78 @@
         '</tr></thead>' +
         '<tbody>' + bodyHtml + '</tbody>' +
         footerHtml +
-        '</table></div>';
+        '</table></div>' +
+        '<div class="mon-pager" id="' + tableId + 'Pager" style="display:none;">' +
+          '<div class="mon-pager-info" id="' + tableId + 'PagerInfo"></div>' +
+          '<div class="mon-pager-btns">' +
+            '<button type="button" class="mon-pager-btn" id="' + tableId + 'Prev" onclick="changeMonitoringPage(\'' + tableId + '\', -1)"><i class="fas fa-chevron-left me-1"></i>Prev</button>' +
+            '<span class="mon-pager-page" id="' + tableId + 'Page"></span>' +
+            '<button type="button" class="mon-pager-btn" id="' + tableId + 'Next" onclick="changeMonitoringPage(\'' + tableId + '\', 1)">Next<i class="fas fa-chevron-right ms-1"></i></button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function applyMonitoringPagination(tableId, forcedQuery) {
+      var table = document.getElementById(tableId);
+      if (!table || !table.tBodies || !table.tBodies.length) return;
+
+      var bodyRows = Array.prototype.slice.call(table.tBodies[0].rows);
+      var query = forcedQuery;
+      if (query === undefined || query === null) {
+        var input = document.getElementById('loyaltiMonitoringSearch');
+        query = input ? String(input.value || '') : '';
+      }
+      query = String(query).trim().toLowerCase();
+
+      var matched = bodyRows.filter(function(row) {
+        if (!query) return true;
+        return String(row.textContent || '').toLowerCase().indexOf(query) !== -1;
+      });
+
+      var state = monitoringPagingState[tableId];
+      if (!state) {
+        state = { page: 0 };
+        monitoringPagingState[tableId] = state;
+      }
+
+      var size = MONITORING_PAGE_SIZE;
+      var totalPages = Math.max(1, Math.ceil(matched.length / size));
+      if (state.page > totalPages - 1) state.page = totalPages - 1;
+      if (state.page < 0) state.page = 0;
+
+      var start = state.page * size;
+      var end = Math.min(start + size, matched.length);
+
+      bodyRows.forEach(function(row) { row.style.display = 'none'; });
+      matched.forEach(function(row, i) {
+        row.style.display = i >= start && i < end ? '' : 'none';
+      });
+
+      var pager = document.getElementById(tableId + 'Pager');
+      var info = document.getElementById(tableId + 'PagerInfo');
+      var pageLabel = document.getElementById(tableId + 'Page');
+      var prev = document.getElementById(tableId + 'Prev');
+      var next = document.getElementById(tableId + 'Next');
+
+      if (pager) pager.style.display = matched.length > size ? '' : 'none';
+      if (info) {
+        info.textContent = matched.length
+          ? ('Menampilkan ' + (start + 1) + '–' + end + ' dari ' + matched.length + ' toko')
+          : 'Tidak ada toko yang cocok';
+      }
+      if (pageLabel) pageLabel.textContent = state.page + 1 + ' / ' + totalPages;
+      if (prev) prev.disabled = state.page <= 0;
+      if (next) next.disabled = state.page >= totalPages - 1;
+    }
+
+    function changeMonitoringPage(tableId, delta) {
+      var state = monitoringPagingState[tableId];
+      if (!state) {
+        state = { page: 0 };
+        monitoringPagingState[tableId] = state;
+      }
+      state.page = (state.page || 0) + Number(delta || 0);
+      applyMonitoringPagination(tableId);
     }
 
     function handleLoyaltiMonitorRowKey(event, key, index) {
@@ -10705,6 +10838,8 @@
         wrapper.innerHTML = buildLoyaltiStoreListTable_(headers, rows, config.tableId, key);
       } else if (key === 'monitoring') {
         wrapper.innerHTML = buildMonitoringLoyaltiTable_(headers, rows, config.tableId, key);
+        monitoringPagingState[config.tableId] = { page: 0 };
+        applyMonitoringPagination(config.tableId);
       } else {
         wrapper.innerHTML = buildLoyaltiTable_(headers, rows, config.tableId);
       }
@@ -12000,6 +12135,14 @@
       var query = document.getElementById(inputId).value.toLowerCase();
       var table = document.getElementById(tableId);
       if (!table) return;
+
+      // Tabel dengan pagination (mis. Monitoring Loyalti) difilter per halaman.
+      if (document.getElementById(tableId + 'Pager')) {
+        monitoringPagingState[tableId] = { page: 0 };
+        applyMonitoringPagination(tableId, query);
+        return;
+      }
+
       var trs = table.getElementsByTagName('tr');
 
       for (var i = 1; i < trs.length; i++) {
