@@ -78,13 +78,11 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   monitoring: {
-    ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321",
+    ssId: "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE",
+    gid: "1825139891",
     headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
     planMode: "all",
-    planThreshold: 15,
-    empty: true // dikosongkan sementara; isi ssId/gid baru lalu hapus baris ini
+    planThreshold: 15
   }
 };
 ```
@@ -107,7 +105,12 @@ var LOYALTI_DATA_SOURCES = {
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.
   - **Manager/Admin**: seluruh toko dari semua depo.
-- **Monitoring Loyalti** sedang **dikosongkan** (`empty: true`). Halaman menampilkan status kosong sampai sumber Google Sheet baru dipasang; setelah link baru siap, isi `ssId`/`gid` baru di konfigurasi `monitoring` lalu hapus `empty: true`.
+- **Monitoring Loyalti**:
+  - Sumber: spreadsheet `1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE`, `gid=1825139891`, header baris **3**.
+  - Daftar toko menampilkan kolom **KD OUTLET, NAMA OUTLET, KELAS, TARGET, REAL, %**.
+  - **Filter sesuai user login** memakai kolom **AB (Nama sales)**: salesman hanya melihat toko miliknya (cocok nama/kode sales), ASS melihat sales binaannya, manager/admin melihat semua depo.
+  - Klik baris toko membuka popup **detail** (region, area, dist, status, target, real, % dan rincian bulanan **P1–P5**).
+  - Toko dengan pencapaian **≥ 100%** diberi tanda centang hijau **100%** dan baris disorot.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
 

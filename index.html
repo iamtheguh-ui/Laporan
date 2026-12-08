@@ -3269,6 +3269,22 @@
         #app-view .loyalti-store-row.is-filled:hover td {
             background: #dcfce7;
         }
+        #app-view .loyalti-monitor-row {
+            cursor: pointer;
+        }
+        #app-view .loyalti-monitor-row:hover td {
+            background: #eef6ff;
+        }
+        #app-view .loyalti-monitor-row.is-achieved td {
+            background: #f0fdf4;
+        }
+        #app-view .loyalti-monitor-row.is-achieved:hover td {
+            background: #dcfce7;
+        }
+        #app-view .loyalti-monitor-row:focus {
+            outline: 2px solid #93c5fd;
+            outline-offset: -2px;
+        }
         #app-view .report-empty {
             padding: 42px 20px;
             text-align: center;
@@ -5243,7 +5259,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-chart-pie"></i> Monitoring Program</span>
                         <h2>Monitoring Loyalti</h2>
-                        <p>Pantau performa program loyalti, aktivitas toko, poin, dan pencapaian secara menyeluruh.</p>
+                        <p>Pantau target, real, dan pencapaian toko loyalitas. Klik toko untuk melihat detail bulanan P1–P5.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiMonitoringUpdateDate">Menunggu data...</span></div>
@@ -5472,6 +5488,22 @@
                     <button type="submit" class="btn btn-danger"><i class="fas fa-save me-1"></i>Simpan Plan</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETAIL MONITORING LOYALTI -->
+<div class="modal fade" id="loyaltiMonitorDetailModal" tabindex="-1" aria-labelledby="loyaltiMonitorDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="loyaltiMonitorDetailModalLabel"><i class="fas fa-store me-2 text-info"></i>Detail Toko</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body" id="loyaltiMonitorDetailBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Tutup</button>
+            </div>
         </div>
     </div>
 </div>
@@ -9322,8 +9354,8 @@
         mode: 'monitoring',
         emptyTitle: 'Monitoring Loyalti belum terhubung',
         emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan monitoring program loyalti.',
-        noDataTitle: 'Monitoring Loyalti dikosongkan',
-        noDataMessage: 'Sumber data Monitoring Loyalti sedang dikosongkan dan akan diganti dengan link Google Sheet baru.'
+        noDataTitle: 'Belum ada data monitoring loyalti',
+        noDataMessage: 'Belum ada toko untuk sales Anda pada sheet Monitoring Loyalti.'
       }
     };
 
@@ -9666,6 +9698,232 @@
       });
     }
 
+    function parseLoyaltiPercentValue_(value) {
+      var raw = String(value === undefined || value === null ? '' : value).trim();
+      if (!raw) return 0;
+      var hasPercentSign = raw.indexOf('%') !== -1;
+      var num = parseLaporanNumber(raw);
+      if (!isFinite(num) || isNaN(num)) return 0;
+      if (hasPercentSign) return num;
+      // Nilai 0,23 = 23%; nilai 23,5 = 23,5% (sudah skala persen).
+      if (num > 1.5) return num;
+      return num * 100;
+    }
+
+    function formatLoyaltiPercent_(value) {
+      var pct = parseLoyaltiPercentValue_(value);
+      return (Math.round(pct * 100) / 100).toLocaleString('id-ID') + '%';
+    }
+
+    function filterMonitoringLoyaltiRows_(headers, rows) {
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES']);
+      var outletIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      if (namaIdx < 0) return rows;
+
+      var canAll = canViewAllDepoLoyalti_(currentUserSession);
+      var user = currentUserSession || {};
+      var assName = getLoggedInAssdaName(user);
+      var salesList = (assName && assdaConfig[assName]) ? (assdaConfig[assName].salesman || []) : null;
+      var userNorm = loyaltiNormalizeText_(user.namaSls);
+      var userKd = loyaltiNormalizeText_(user.kdSls);
+
+      return (rows || []).filter(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        var kodeOutlet = outletIdx >= 0 ? String(cells[outletIdx] === undefined || cells[outletIdx] === null ? '' : cells[outletIdx]).trim() : '';
+        if (!kodeOutlet) return false;
+
+        if (canAll) return true;
+
+        var nama = String(cells[namaIdx] === undefined || cells[namaIdx] === null ? '' : cells[namaIdx]).trim();
+        var kode = kodeIdx >= 0 ? String(cells[kodeIdx] === undefined || cells[kodeIdx] === null ? '' : cells[kodeIdx]).trim() : '';
+
+        // ASS/supervisor: semua sales binaannya.
+        if (salesList && salesList.length) {
+          var norm = loyaltiNormalizeText_(nama);
+          for (var i = 0; i < salesList.length; i++) {
+            if (loyaltiNormalizeText_(salesList[i]) === norm) return true;
+          }
+          return false;
+        }
+
+        // Salesman: cocokkan nama/kode sales (kolom AB).
+        if (nama && userNorm) {
+          var normNama = loyaltiNormalizeText_(nama);
+          if (normNama === userNorm || normNama.indexOf(userNorm) !== -1 || userNorm.indexOf(normNama) !== -1) return true;
+        }
+        if (kode && userKd && loyaltiNormalizeText_(kode) === userKd) return true;
+        return false;
+      });
+    }
+
+    function buildMonitoringLoyaltiSummary_(headers, rows) {
+      var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
+      var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
+      var pctIdx = findLoyaltiHeaderIndex_(headers, ['%']);
+
+      var totalTarget = 0;
+      var totalReal = 0;
+      var achieved = 0;
+
+      (rows || []).forEach(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        totalTarget += toLoyaltiJutaValue_(cells[targetIdx]);
+        totalReal += toLoyaltiJutaValue_(cells[realIdx]);
+        if (parseLoyaltiPercentValue_(cells[pctIdx]) >= 100) achieved++;
+      });
+
+      return {
+        totalStores: (rows || []).length,
+        achievedStores: achieved,
+        totalTarget: Math.round(totalTarget * 100) / 100,
+        totalReal: Math.round(totalReal * 100) / 100,
+        achievement: totalTarget > 0 ? Math.round((totalReal / totalTarget) * 10000) / 100 : 0
+      };
+    }
+
+    function buildMonitoringLoyaltiTable_(headers, rows, tableId, key) {
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA OUTLET', 'NAMA TOKO']);
+      var kelasIdx = findLoyaltiHeaderIndex_(headers, ['KELAS']);
+      var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
+      var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
+      var pctIdx = findLoyaltiHeaderIndex_(headers, ['%']);
+
+      function val(cells, idx) {
+        return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
+      }
+
+      var html = '<div class="table-responsive"><table class="report-table loyalti-monitor-table" id="' + tableId + '">' +
+        '<thead><tr>' +
+        '<th>Kode Toko</th><th>Nama Toko</th><th>Kelas</th><th class="text-end">Target</th><th class="text-end">Real</th><th class="text-end">%</th>' +
+        '</tr></thead><tbody>';
+
+      (rows || []).forEach(function(row, index) {
+        var cells = row && row.cells ? row.cells : [];
+        var pct = parseLoyaltiPercentValue_(val(cells, pctIdx));
+        var achieved = pct >= 100;
+        var badge = achieved
+          ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle ms-1"><i class="fas fa-check-circle me-1"></i>100%</span>'
+          : '';
+        html += '<tr class="loyalti-monitor-row' + (achieved ? ' is-achieved' : '') + '" tabindex="0" role="button" ' +
+          'onclick="openLoyaltiMonitoringDetailModal(\'' + key + '\', ' + index + ')" ' +
+          'onkeydown="handleLoyaltiMonitorRowKey(event, \'' + key + '\', ' + index + ')">' +
+          '<td class="fw-semibold">' + escapeLaporanHtml(val(cells, kodeIdx) || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(val(cells, namaIdx) || '-') + '</td>' +
+          '<td class="text-center">' + escapeLaporanHtml(val(cells, kelasIdx) || '-') + '</td>' +
+          '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(cells, targetIdx))) + '</td>' +
+          '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(cells, realIdx))) + '</td>' +
+          '<td class="text-end fw-semibold">' + formatLoyaltiPercent_(val(cells, pctIdx)) + badge + '</td>' +
+          '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      return html;
+    }
+
+    function handleLoyaltiMonitorRowKey(event, key, index) {
+      if (!event) return;
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+        if (event.preventDefault) event.preventDefault();
+        openLoyaltiMonitoringDetailModal(key, index);
+      }
+    }
+
+    function openLoyaltiMonitoringDetailModal(key, index) {
+      var report = cachedLoyaltiReports[key] || null;
+      var rows = loyaltiRenderedRows[key] || (report && report.rows) || [];
+      var row = rows[Number(index)];
+      if (!row) {
+        alert('Data toko tidak ditemukan. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      var headers = (report && report.headers) || [];
+      var cells = row.cells || [];
+      var kodeSalesIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES']);
+      var regionIdx = findLoyaltiHeaderIndex_(headers, ['REGION']);
+      var kdDistIdx = findLoyaltiHeaderIndex_(headers, ['KD DIST']);
+      var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA OUTLET', 'NAMA TOKO']);
+      var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
+      var statusIdx = findLoyaltiHeaderIndex_(headers, ['STATUS']);
+      var kelasIdx = findLoyaltiHeaderIndex_(headers, ['KELAS']);
+      var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
+      var pctIdx = findLoyaltiHeaderIndex_(headers, ['%']);
+      var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
+
+      function val(idx) {
+        return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
+      }
+
+      var pct = parseLoyaltiPercentValue_(val(pctIdx));
+      var achieved = pct >= 100;
+      var namaToko = val(namaIdx) || 'Detail Toko';
+      var kodeToko = val(kodeIdx);
+
+      // Detail bulanan P1–P5: target, real, % (mulai 2 kolom sebelum header "P1").
+      var p1HeaderIdx = findLoyaltiHeaderIndex_(headers, ['P1']);
+      var monthlyStart = p1HeaderIdx > 0 ? p1HeaderIdx - 1 : -1;
+      var monthlyRows = '';
+      if (monthlyStart >= 0) {
+        for (var p = 0; p < 5; p++) {
+          var tIdx = monthlyStart + p * 3;
+          var rIdx = tIdx + 1;
+          var pcIdx = tIdx + 2;
+          if (tIdx >= cells.length) break;
+          monthlyRows += '<tr>' +
+            '<td class="fw-semibold">P' + (p + 1) + '</td>' +
+            '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(tIdx))) + '</td>' +
+            '<td class="text-end">' + formatLaporanNumber(parseLaporanNumber(val(rIdx))) + '</td>' +
+            '<td class="text-end">' + formatLoyaltiPercent_(val(pcIdx)) + '</td>' +
+            '</tr>';
+        }
+      }
+
+      var statusBadge = achieved
+        ? '<span class="badge rounded-pill bg-success text-white"><i class="fas fa-trophy me-1"></i>Capai 100%</span>'
+        : '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">' + formatLoyaltiPercent_(val(pctIdx)) + '</span>';
+
+      var body = '' +
+        '<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">' +
+          '<div><div class="text-uppercase small fw-bold text-muted">' + escapeLaporanHtml(kodeToko) + '</div>' +
+          '<div class="fs-5 fw-bold text-dark">' + escapeLaporanHtml(namaToko) + '</div>' +
+          '<div class="small text-muted">' + escapeLaporanHtml(val(salesIdx) || '-') + '</div></div>' +
+          '<div>' + statusBadge + '</div>' +
+        '</div>' +
+        '<div class="row g-2 mb-3">' +
+          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Kelas</div><div class="fw-bold">' + escapeLaporanHtml(val(kelasIdx) || '-') + '</div></div></div>' +
+          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Target</div><div class="fw-bold">' + formatLaporanNumber(parseLaporanNumber(val(targetIdx))) + '</div></div></div>' +
+          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Real</div><div class="fw-bold">' + formatLaporanNumber(parseLaporanNumber(val(realIdx))) + '</div></div></div>' +
+          '<div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Pencapaian</div><div class="fw-bold">' + formatLoyaltiPercent_(val(pctIdx)) + '</div></div></div>' +
+        '</div>' +
+        '<div class="row g-2 mb-3 small text-muted">' +
+          '<div class="col-md-6">Region: <strong class="text-dark">' + escapeLaporanHtml(val(regionIdx) || '-') + '</strong></div>' +
+          '<div class="col-md-6">Area: <strong class="text-dark">' + escapeLaporanHtml(val(areaIdx) || '-') + '</strong></div>' +
+          '<div class="col-md-6">KD Dist: <strong class="text-dark">' + escapeLaporanHtml(val(kdDistIdx) || '-') + '</strong></div>' +
+          '<div class="col-md-6">Status: <strong class="text-dark">' + escapeLaporanHtml(val(statusIdx) || '-') + '</strong></div>' +
+        '</div>' +
+        '<div class="fw-bold small text-secondary mb-2">Detail Bulanan (P1–P5)</div>' +
+        '<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">' +
+          '<thead><tr><th>Periode</th><th class="text-end">Target</th><th class="text-end">Real</th><th class="text-end">%</th></tr></thead>' +
+          '<tbody>' + (monthlyRows || '<tr><td colspan="4" class="text-muted text-center">Tidak ada data bulanan.</td></tr>') + '</tbody>' +
+        '</table></div>';
+
+      document.getElementById('loyaltiMonitorDetailBody').innerHTML = body;
+      document.getElementById('loyaltiMonitorDetailModalLabel').innerHTML =
+        '<i class="fas fa-store me-2 text-info"></i>Detail Toko' + (kodeToko ? ' - ' + escapeLaporanHtml(kodeToko) : '');
+
+      var modalEl = document.getElementById('loyaltiMonitorDetailModal');
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        modalEl.style.display = 'block';
+        modalEl.classList.add('show');
+      }
+    }
+
     function renderLoyaltiReportUI(key, response) {
       var config = LOYALTI_PAGE_CONFIG[key];
       if (!config) return;
@@ -9675,10 +9933,12 @@
       var configured = !!(response && response.configured);
       var success = !!(response && response.success);
 
-      // Plan Loyalti UP & Down: sembunyikan baris tanpa DEPO dan batasi data
-      // sesuai user login (salesman = toko miliknya, ASS = depo-nya, manager = semua).
-      if ((key === 'planUp' || key === 'planDown') && rows.length) {
-        rows = filterLoyaltiRowsByUser_(headers, rows);
+      // Plan UP/Down & Monitoring: batasi data sesuai user login
+      // (salesman = toko miliknya, ASS = sales binaannya, manager = semua).
+      if ((key === 'planUp' || key === 'planDown' || key === 'monitoring') && rows.length) {
+        rows = key === 'monitoring'
+          ? filterMonitoringLoyaltiRows_(headers, rows)
+          : filterLoyaltiRowsByUser_(headers, rows);
         var filteredResponse = {};
         for (var respKey in response) {
           if (Object.prototype.hasOwnProperty.call(response, respKey)) {
@@ -9686,7 +9946,9 @@
           }
         }
         filteredResponse.rows = rows;
-        filteredResponse.summary = buildLoyaltiSummaryFromRows_(headers, rows);
+        filteredResponse.summary = key === 'monitoring'
+          ? buildMonitoringLoyaltiSummary_(headers, rows)
+          : buildLoyaltiSummaryFromRows_(headers, rows);
         response = filteredResponse;
       }
       loyaltiRenderedRows[key] = rows;
@@ -9715,9 +9977,9 @@
           if (config.mode === 'monitoring') {
             kpi.innerHTML =
               buildReportKpi_('Toko Dimonitor', formatLaporanNumber(summary.totalStores), 'Total toko', 'fas fa-store', '#eff6ff', '#2563eb') +
-              buildReportKpi_('Plan &ge; 15jt', formatLaporanNumber(summary.upStores), 'Toko UP', 'fas fa-arrow-trend-up', '#ecfdf5', '#059669') +
-              buildReportKpi_('Total Plan', formatLaporanNumber(summary.totalPlan) + ' jt', 'Akumulasi plan', 'fas fa-bullseye', '#fff7ed', '#d97706') +
-              buildReportKpi_('Total Realisasi', formatLaporanNumber(summary.totalReal) + ' jt', 'Akumulasi realisasi', 'fas fa-coins', '#f5f3ff', '#7c3aed');
+              buildReportKpi_('Capai 100%', formatLaporanNumber(summary.achievedStores || 0), 'Toko memenuhi target', 'fas fa-trophy', '#ecfdf5', '#059669') +
+              buildReportKpi_('Total Target', formatLaporanNumber(summary.totalTarget || 0) + ' jt', 'Akumulasi target', 'fas fa-bullseye', '#fff7ed', '#d97706') +
+              buildReportKpi_('Total Real', formatLaporanNumber(summary.totalReal || 0) + ' jt', 'Akumulasi real', 'fas fa-coins', '#f5f3ff', '#7c3aed');
           } else {
             kpi.innerHTML =
               buildReportKpi_('Toko Plan', formatLaporanNumber(summary.totalStores), 'Sesuai filter', 'fas fa-store', '#eff6ff', '#2563eb') +
@@ -9760,7 +10022,7 @@
             : (isAssLoyaltiUser_(currentUserSession)
               ? ('depo ' + (currentUserSession && currentUserSession.depo ? currentUserSession.depo : '-'))
               : 'toko sales ' + (currentUserSession && currentUserSession.namaSls ? currentUserSession.namaSls : '-'));
-          subtitle.textContent = (key === 'planDown' || key === 'planUp' ? 'Menampilkan ' + rows.length + ' toko (' + scopeText + ')' : 'Menampilkan ' + rows.length + ' toko') +
+          subtitle.textContent = (key === 'planDown' || key === 'planUp' || key === 'monitoring' ? 'Menampilkan ' + rows.length + ' toko (' + scopeText + ')' : 'Menampilkan ' + rows.length + ' toko') +
             (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';
         }
       }
@@ -9793,6 +10055,8 @@
 
       if (key === 'planUp' || key === 'planDown') {
         wrapper.innerHTML = buildLoyaltiStoreListTable_(headers, rows, config.tableId, key);
+      } else if (key === 'monitoring') {
+        wrapper.innerHTML = buildMonitoringLoyaltiTable_(headers, rows, config.tableId, key);
       } else {
         wrapper.innerHTML = buildLoyaltiTable_(headers, rows, config.tableId);
       }

@@ -1224,15 +1224,14 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   monitoring: {
-    // Sumber lama dikosongkan sementara. Isi ssId/gid baru di sini
-    // lalu hapus baris "empty: true" ketika link Google Sheet pengganti siap.
-    ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321",
+    // Monitoring Loyalti — sheet baru (gid 1825139891), header baris 3.
+    // Kolom: E KD OUTLET, F NAMA OUTLET, G TARGET, I KELAS, J REAL, K %,
+    //        AB Nama sales. Detail bulanan P1–P5 ada di L–AA.
+    ssId: "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE",
+    gid: "1825139891",
     headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
     planMode: "all",
-    planThreshold: 15,
-    empty: true
+    planThreshold: 15
   }
 };
 
