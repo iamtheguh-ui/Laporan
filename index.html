@@ -10116,6 +10116,19 @@
       return num * 100;
     }
 
+    // Kolom REAL di sheet Monitoring sebagian berformat persen
+    // (mis. "329985000.00%" = 3.299.850). Nilai seperti ini harus dibagi 100
+    // agar Total Real & Capaian tidak membengkak 100x.
+    function parseLoyaltiRealValue_(value) {
+      if (typeof value === 'number') return isFinite(value) ? value : 0;
+      var raw = String(value === undefined || value === null ? '' : value).trim();
+      if (!raw) return 0;
+      var num = parseLaporanNumber(raw);
+      if (!isFinite(num) || isNaN(num)) return 0;
+      if (raw.indexOf('%') !== -1) return num / 100;
+      return num;
+    }
+
     function formatLoyaltiPercent_(value) {
       var pct = parseLoyaltiPercentValue_(value);
       return (Math.round(pct * 100) / 100).toLocaleString('id-ID') + '%';
@@ -10274,7 +10287,7 @@
       (rows || []).forEach(function(row) {
         var cells = row && row.cells ? row.cells : [];
         totalTarget += toLoyaltiJutaValue_(cells[targetIdx]);
-        totalReal += toLoyaltiJutaValue_(cells[realIdx]);
+        totalReal += toLoyaltiJutaValue_(parseLoyaltiRealValue_(cells[realIdx]));
         if (parseLoyaltiPercentValue_(cells[pctIdx]) >= 100) achieved++;
       });
 
@@ -10310,7 +10323,7 @@
       (rows || []).forEach(function(row, index) {
         var cells = row && row.cells ? row.cells : [];
         var target = num(cells, targetIdx);
-        var real = num(cells, realIdx);
+        var real = parseLoyaltiRealValue_(val(cells, realIdx));
         var pct = parseLoyaltiPercentValue_(val(cells, pctIdx));
         var achieved = pct >= 100;
         var pctCls = loyaltiPctClass_(pct);
@@ -10423,7 +10436,7 @@
           var pcIdx = tIdx + 2;
           if (tIdx >= cells.length) break;
           var mTarget = parseLaporanNumber(val(tIdx));
-          var mReal = parseLaporanNumber(val(rIdx));
+          var mReal = parseLoyaltiRealValue_(val(rIdx));
           var mPct = parseLoyaltiPercentValue_(val(pcIdx));
           monthTarget += mTarget;
           monthReal += mReal;
@@ -10451,7 +10464,7 @@
         : '';
 
       var targetVal = parseLaporanNumber(val(targetIdx));
-      var realVal = parseLaporanNumber(val(realIdx));
+      var realVal = parseLoyaltiRealValue_(val(realIdx));
       var diffVal = realVal - targetVal;
       var diffText = (diffVal >= 0 ? '+' : '-') + formatLaporanNumber(Math.abs(diffVal));
 
@@ -10576,25 +10589,25 @@
             kpi.innerHTML =
               buildMonitoringKpi_({
                 label: 'Toko Dimonitor', value: formatLaporanNumber(monTotal),
-                hint: formatLaporanNumber(monAchieved) + ' dari ' + formatLaporanNumber(monTotal) + ' toko capai target',
+                hint: formatLaporanNumber(monAchieved) + ' dari ' + formatLaporanNumber(monTotal) + ' toko sales capai target',
                 icon: 'fas fa-store', bg: '#eff6ff', color: '#2563eb', tag: 'Total',
                 progress: monAchPct, progressColor: '#2563eb'
               }) +
               buildMonitoringKpi_({
                 label: 'Capai 100%', value: formatLaporanNumber(monAchieved),
-                hint: formatLaporanNumber(Math.round(monAchPct * 100) / 100) + '% dari total toko',
+                hint: formatLaporanNumber(Math.round(monAchPct * 100) / 100) + '% dari toko sales',
                 icon: 'fas fa-trophy', bg: '#ecfdf5', color: '#059669', tag: 'Achieved',
                 progress: monAchPct, progressColor: '#10b981'
               }) +
               buildMonitoringKpi_({
                 label: 'Total Target', value: formatLaporanNumber(summary.totalTarget || 0) + ' jt',
-                hint: 'Akumulasi target toko',
+                hint: 'Akumulasi target toko sales',
                 icon: 'fas fa-bullseye', bg: '#fff7ed', color: '#d97706', tag: 'Target',
                 progress: 100, progressColor: '#f59e0b'
               }) +
               buildMonitoringKpi_({
                 label: 'Total Real', value: formatLaporanNumber(summary.totalReal || 0) + ' jt',
-                hint: formatLaporanNumber(monOverall) + '% dari total target',
+                hint: formatLaporanNumber(monOverall) + '% dari target sales',
                 icon: 'fas fa-coins', bg: '#f5f3ff', color: '#7c3aed', tag: 'Realisasi',
                 progress: monOverall, progressColor: '#7c3aed'
               });
