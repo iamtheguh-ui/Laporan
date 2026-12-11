@@ -10428,8 +10428,10 @@
 
       (rows || []).forEach(function(row) {
         var cells = row && row.cells ? row.cells : [];
-        totalTarget += toLoyaltiJutaValue_(cells[targetIdx]);
-        totalReal += toLoyaltiJutaValue_(parseLoyaltiRealValue_(cells[realIdx]));
+        // TARGET/REAL Monitoring tersimpan dalam rupiah penuh, jadi langsung
+        // dibagi 1.000.000 (jangan pakai heuristik ribuan/juta).
+        totalTarget += parseLaporanNumber(cells[targetIdx]) / 1000000;
+        totalReal += parseLoyaltiRealValue_(cells[realIdx]) / 1000000;
         if (parseLoyaltiPercentValue_(cells[pctIdx]) >= 100) achieved++;
       });
 
