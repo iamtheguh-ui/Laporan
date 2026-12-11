@@ -87,6 +87,15 @@ var LOYALTI_DATA_SOURCES = {
     ],
     planMode: "all",
     planThreshold: 15
+  },
+  loginSalesman: {
+    ssId: "1WuZDbU_gUS-PhS-H_A1iIXEeFqEnQYeT56DiinZQa8Q",
+    gid: "806111467",
+    headerRow: 2,
+    startColumn: 1, // kolom A
+    endColumn: 37,  // kolom AK
+    planMode: "all",
+    planThreshold: 15
   }
 };
 ```
@@ -117,6 +126,13 @@ var LOYALTI_DATA_SOURCES = {
   - **Filter sesuai user login** memakai kolom **A/B (KODE SALES / NAMA SALES)**: salesman hanya melihat toko miliknya, ASS melihat sales binaannya, manager/admin melihat semua area.
   - Klik baris toko membuka popup **detail** (region, area, dist, status, target, real, % dan rincian bulanan **P1–P5**).
   - Toko dengan pencapaian **≥ 100%** diberi tanda centang hijau **100%** dan baris disorot.
+- **Monitoring Login Salesman** (hanya untuk ASS & Manager):
+  - Sumber: spreadsheet `1WuZDbU_gUS-PhS-H_A1iIXEeFqEnQYeT56DiinZQa8Q`, `gid=806111467`, header baris **2**.
+  - Kolom A–AK: `DEPO`, `KD_SLS`, `NAMA_SLS`, `PASWORD`, `DIVISI`, `TOTAL LOGIN`, lalu jam login harian `1-Dec` s/d `31-Dec`.
+  - Tabel menampilkan depo, kode sales, nama sales, divisi, total login, jam login hari ini, dan status login hari ini.
+  - Klik baris membuka popup rincian jam login tanggal 1–31.
+  - **ASS hanya melihat salesman binaannya**, Manager melihat semua depo.
+  - Menu disembunyikan untuk akun salesman.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
 

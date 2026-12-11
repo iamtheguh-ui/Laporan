@@ -1239,6 +1239,18 @@ var LOYALTI_DATA_SOURCES = {
     skipBlankFirstColumn: true, // buang baris subheader (Target/Real/%) & baris tanpa sales
     planMode: "all",
     planThreshold: 15
+  },
+  loginSalesman: {
+    // Monitoring Login Salesman — header baris 2.
+    // Kolom A–AK: DEPO, KD_SLS, NAMA_SLS, PASWORD, DIVISI, TOTAL LOGIN,
+    // lalu jam login harian 1-Dec s/d 31-Dec.
+    ssId: "1WuZDbU_gUS-PhS-H_A1iIXEeFqEnQYeT56DiinZQa8Q",
+    gid: "806111467",
+    headerRow: 2,
+    startColumn: 1,  // kolom A
+    endColumn: 37,   // kolom AK
+    planMode: "all",
+    planThreshold: 15
   }
 };
 

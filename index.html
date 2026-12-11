@@ -3541,6 +3541,25 @@
             text-align: center;
         }
 
+        /* Status login salesman */
+        #app-view .login-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        #app-view .login-status--in { color: #047857; background: #ecfdf5; }
+        #app-view .login-status--out { color: #b91c1c; background: #fef2f2; }
+        #app-view .login-time {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+        #app-view .login-time--empty { color: #94a3b8; }
+
         /* Detail Monitoring Loyalti */
         .mon-detail-hero {
             display: flex;
@@ -3966,6 +3985,9 @@
                         </a>
                         <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-monitoring-loyalti', this)">
                             <i class="fas fa-chart-pie me-1"></i>Monitoring Loyalti
+                        </a>
+                        <a class="nav-link py-1 px-2 small" href="#" id="navMonitoringLoginSalesman" style="display: none;" onclick="switchTab('laporan-monitoring-login', this)">
+                            <i class="fas fa-user-clock me-1"></i>Monitoring Login Salesman
                         </a>
                     </div>
                 </li>
@@ -5759,6 +5781,48 @@
                 </div>
             </div>
 
+            <!-- MENU MONITORING LOGIN SALESMAN -->
+            <div id="pane-laporan-monitoring-login" class="content-pane" style="display: none;">
+                <div class="report-hero report-hero--violet">
+                    <div class="report-hero-copy">
+                        <span class="report-eyebrow"><i class="fas fa-user-clock"></i> Monitoring Program</span>
+                        <h2>Monitoring Login Salesman</h2>
+                        <p>Pantau aktivitas login harian salesman. Klik baris untuk melihat rincian jam login tanggal 1–31.</p>
+                    </div>
+                    <div class="report-hero-actions">
+                        <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loginSalesmanUpdateDate">Menunggu data...</span></div>
+                        <button class="btn btn-light btn-sm fw-semibold" onclick="loadLoyaltiReport('loginSalesman', true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="report-kpi-grid" id="loginSalesmanKpiGrid"></div>
+
+                <div class="report-toolbar">
+                    <div class="report-field" style="flex: 1 1 260px;">
+                        <label for="loginSalesmanSearch">Pencarian</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="loginSalesmanSearch" class="form-control" placeholder="Cari depo, kode, atau nama sales..." oninput="filterTable('loginSalesmanTable', 'loginSalesmanSearch')">
+                        </div>
+                    </div>
+                    <div class="report-toolbar-actions">
+                        <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('loginSalesmanTable', 'Monitoring_Login_Salesman')"><i class="fas fa-download me-1"></i>PNG</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('loginSalesmanTable', 'Monitoring_Login_Salesman')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-card-head">
+                        <div>
+                            <h5><i class="fas fa-user-clock me-2 text-primary"></i>Monitoring Login Salesman</h5>
+                            <small id="loginSalesmanSubtitle">Menunggu sumber data login salesman.</small>
+                        </div>
+                        <span class="report-badge report-badge--wait" id="loginSalesmanStatus"><i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Terhubung</span>
+                    </div>
+                    <div class="report-table-wrap" id="loginSalesmanTableWrapper"></div>
+                </div>
+            </div>
+
         </main>
     </div>
 </div>
@@ -5965,6 +6029,22 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body mon-detail-body" id="loyaltiMonitorDetailBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETAIL MONITORING LOGIN SALESMAN -->
+<div class="modal fade" id="loginSalesmanDetailModal" tabindex="-1" aria-labelledby="loginSalesmanDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="loginSalesmanDetailModalLabel"><i class="fas fa-user-clock me-2 text-info"></i>Detail Login Salesman</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body mon-detail-body" id="loginSalesmanDetailBody"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Tutup</button>
             </div>
@@ -6513,6 +6593,7 @@
       try { updateAutoFieldsAllForms(); } catch (e) { console.error('updateAutoFieldsAllForms error:', e); }
       try { updateLaporanFormVisibility(user); } catch (e) { console.error('updateLaporanFormVisibility error:', e); }
       try { updateLaporanRecapVisibility(user); } catch (e) { console.error('updateLaporanRecapVisibility error:', e); }
+      try { updateMonitoringLoginMenuVisibility(user); } catch (e) { console.error('updateMonitoringLoginMenuVisibility error:', e); }
       if (cachedLaporanSalesman) {
         try { renderLaporanSalesmanUI(); } catch (e) { console.error('renderLaporanSalesmanUI error:', e); }
       }
@@ -6554,9 +6635,31 @@
       }, 5000);
     }
 
+    function showInfoToast(message) {
+      var toastContainer = document.getElementById('toast-container');
+      if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.style.cssText = 'position: fixed; top: 25px; right: 25px; z-index: 999999;';
+        document.body.appendChild(toastContainer);
+      }
+      var toastEl = document.createElement('div');
+      toastEl.className = 'toast align-items-center text-white bg-warning border-0 shadow-lg show';
+      toastEl.style.cssText = 'min-width: 300px; border-radius: 12px; overflow: hidden;';
+      toastEl.innerHTML =
+        '<div class="d-flex p-3 align-items-center">' +
+          '<div class="fs-4 me-3"><i class="fas fa-circle-info"></i></div>' +
+          '<div class="flex-grow-1 small fw-semibold">' + escapeQuotes(message) + '</div>' +
+          '<button type="button" class="btn-close btn-close-white ms-2 m-auto" onclick="this.closest(\'.toast\').remove()"></button>' +
+        '</div>';
+      toastContainer.appendChild(toastEl);
+      setTimeout(function() { if (toastEl && toastEl.parentNode) toastEl.remove(); }, 5000);
+    }
+
     function handleLogout() {
       currentUserSession = null;
       laporanRecapDateFilter = '';
+      try { updateMonitoringLoginMenuVisibility(null); } catch (menuErr) {}
       var recapDateInput = document.getElementById('laporanRecapDate');
       if (recapDateInput) recapDateInput.value = '';
       localStorage.removeItem('dash_user_session');
@@ -6594,6 +6697,14 @@
       else if (tabName === 'laporan-loyalti-up') loadLoyaltiReport('planUp');
       else if (tabName === 'laporan-loyalti-down') loadLoyaltiReport('planDown');
       else if (tabName === 'laporan-monitoring-loyalti') loadLoyaltiReport('monitoring');
+      else if (tabName === 'laporan-monitoring-login') {
+        if (!canAccessMonitoringLogin_(currentUserSession)) {
+          showToast('Monitoring Login Salesman hanya untuk ASS dan Manager.', 'warning');
+          switchTab('laporan-salesman');
+          return;
+        }
+        loadLoyaltiReport('loginSalesman');
+      }
     }
 
     // --- OMSET REALTIME LOGIC ---
@@ -9374,6 +9485,7 @@
       if (updateLabel) updateLabel.innerText = 'Update: ' + (cachedLaporanSalesman.lastUpdate || '-');
 
       try { updateLaporanFormVisibility(currentUserSession); } catch (formErr) {}
+      try { updateMonitoringLoginMenuVisibility(currentUserSession); } catch (menuErr) {}
       renderLaporanSalesmanKpi();
       renderLaporanSalesmanRecap();
       renderLaporanSalesmanDetail();
@@ -9871,11 +9983,25 @@
         emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan monitoring program loyalti.',
         noDataTitle: 'Belum ada data monitoring loyalti',
         noDataMessage: 'Belum ada toko untuk sales Anda pada sheet Monitoring Loyalti.'
+      },
+      loginSalesman: {
+        title: 'Monitoring Login Salesman',
+        kpiGrid: 'loginSalesmanKpiGrid',
+        wrapper: 'loginSalesmanTableWrapper',
+        update: 'loginSalesmanUpdateDate',
+        subtitle: 'loginSalesmanSubtitle',
+        status: 'loginSalesmanStatus',
+        tableId: 'loginSalesmanTable',
+        mode: 'login',
+        emptyTitle: 'Monitoring Login Salesman belum terhubung',
+        emptyMessage: 'Hubungkan spreadsheet login salesman pada konfigurasi backend untuk menampilkan monitoring login.',
+        noDataTitle: 'Belum ada data login salesman',
+        noDataMessage: 'Belum ada salesman binaan Anda pada sheet Monitoring Login Salesman.'
       }
     };
 
     function clearLoyaltiDataCaches_() {
-      ['planUp', 'planDown', 'monitoring'].forEach(function(k) {
+      ['planUp', 'planDown', 'monitoring', 'loginSalesman'].forEach(function(k) {
         try {
           localStorage.removeItem('cache_loyalti_' + k + '_v2');
           localStorage.removeItem('cache_loyalti_' + k);
@@ -10542,7 +10668,7 @@
       var bodyRows = Array.prototype.slice.call(table.tBodies[0].rows);
       var query = forcedQuery;
       if (query === undefined || query === null) {
-        var input = document.getElementById('loyaltiMonitoringSearch');
+        var input = document.getElementById(tableId === 'loginSalesmanTable' ? 'loginSalesmanSearch' : 'loyaltiMonitoringSearch');
         query = input ? String(input.value || '') : '';
       }
       query = String(query).trim().toLowerCase();
@@ -10579,9 +10705,10 @@
 
       if (pager) pager.style.display = matched.length > size ? '' : 'none';
       if (info) {
+        var rowUnit = tableId === 'loginSalesmanTable' ? 'salesman' : 'toko';
         info.textContent = matched.length
-          ? ('Menampilkan ' + (start + 1) + '–' + end + ' dari ' + matched.length + ' toko')
-          : 'Tidak ada toko yang cocok';
+          ? ('Menampilkan ' + (start + 1) + '–' + end + ' dari ' + matched.length + ' ' + rowUnit)
+          : 'Tidak ada ' + rowUnit + ' yang cocok';
       }
       if (pageLabel) pageLabel.textContent = state.page + 1 + ' / ' + totalPages;
       if (prev) prev.disabled = state.page <= 0;
@@ -10602,7 +10729,8 @@
       if (!event) return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
         if (event.preventDefault) event.preventDefault();
-        openLoyaltiMonitoringDetailModal(key, index);
+        if (key === 'loginSalesman') openLoginSalesmanDetailModal(index);
+        else openLoyaltiMonitoringDetailModal(key, index);
       }
     }
 
@@ -10756,6 +10884,252 @@
       }
     }
 
+    /* ===== Monitoring Login Salesman ===== */
+    function canAccessMonitoringLogin_(user) {
+      if (!user) return false;
+      return isLaporanAdminUser(user) || isAssLoyaltiUser_(user) || !!getLoggedInAssdaName(user);
+    }
+
+    function updateMonitoringLoginMenuVisibility(user) {
+      var nav = document.getElementById('navMonitoringLoginSalesman');
+      if (!nav) return;
+      nav.style.display = canAccessMonitoringLogin_(user) ? '' : 'none';
+    }
+
+    function getLoginDayFields_(headers) {
+      var fields = [];
+      (headers || []).forEach(function(header, idx) {
+        var label = String(header === undefined || header === null ? '' : header).trim();
+        if (/^\d{1,2}-[A-Za-z]{3,}/.test(label)) fields.push({ idx: idx, label: label });
+      });
+      return fields;
+    }
+
+    function findLoginTodayField_(headers) {
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var now = new Date();
+      var target = now.getDate() + '-' + months[now.getMonth()];
+      var fields = getLoginDayFields_(headers);
+      for (var i = 0; i < fields.length; i++) {
+        if (fields[i].label.toLowerCase() === target.toLowerCase()) return fields[i];
+      }
+      return null;
+    }
+
+    function filterLoginSalesmanRows_(headers, rows) {
+      var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA_SLS', 'NAMA SALES']);
+      if (namaIdx < 0) return rows;
+
+      var canAll = canViewAllDepoLoyalti_(currentUserSession);
+      var assName = getLoggedInAssdaName(currentUserSession);
+      var salesList = (assName && assdaConfig[assName]) ? (assdaConfig[assName].salesman || []) : null;
+      var userDepo = normalizeDepoName_(currentUserSession && currentUserSession.depo);
+
+      return (rows || []).filter(function(row) {
+        if (canAll) return true;
+        var cells = row && row.cells ? row.cells : [];
+        var nama = String(cells[namaIdx] === undefined || cells[namaIdx] === null ? '' : cells[namaIdx]).trim();
+        var depo = depoIdx >= 0 ? String(cells[depoIdx] === undefined || cells[depoIdx] === null ? '' : cells[depoIdx]).trim() : '';
+
+        // ASS: hanya salesman binaannya.
+        if (salesList && salesList.length) {
+          var norm = loyaltiNormalizeText_(nama);
+          for (var i = 0; i < salesList.length; i++) {
+            if (loyaltiNormalizeText_(salesList[i]) === norm) return true;
+          }
+          return false;
+        }
+
+        // Fallback: depo user.
+        if (userDepo && normalizeDepoName_(depo) === userDepo) return true;
+        return false;
+      });
+    }
+
+    function buildLoginSalesmanSummary_(headers, rows) {
+      var todayField = findLoginTodayField_(headers);
+      var totalIdx = findLoyaltiHeaderIndex_(headers, ['TOTAL LOGIN']);
+      var totalLogin = 0;
+      var todayLogged = 0;
+
+      (rows || []).forEach(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        totalLogin += parseLaporanNumber(totalIdx >= 0 ? cells[totalIdx] : 0);
+        if (todayField) {
+          var value = cells[todayField.idx];
+          if (String(value === undefined || value === null ? '' : value).trim() !== '') todayLogged++;
+        }
+      });
+
+      var total = (rows || []).length;
+      return {
+        totalSales: total,
+        totalLogin: totalLogin,
+        todayLogged: todayLogged,
+        todayMissing: Math.max(0, total - todayLogged),
+        todayLabel: todayField ? todayField.label : '-'
+      };
+    }
+
+    function buildLoginSalesmanTable_(headers, rows, tableId) {
+      var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD_SLS', 'KODE SALES']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA_SLS', 'NAMA SALES']);
+      var divIdx = findLoyaltiHeaderIndex_(headers, ['DIVISI']);
+      var totalIdx = findLoyaltiHeaderIndex_(headers, ['TOTAL LOGIN']);
+      var todayField = findLoginTodayField_(headers);
+
+      function val(cells, idx) {
+        return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
+      }
+
+      var bodyHtml = '';
+      var totalLogin = 0;
+      var todayLogged = 0;
+
+      (rows || []).forEach(function(row, index) {
+        var cells = row && row.cells ? row.cells : [];
+        var total = parseLaporanNumber(totalIdx >= 0 ? cells[totalIdx] : 0);
+        var todayVal = todayField ? val(cells, todayField.idx) : '';
+        var logged = todayVal !== '';
+        totalLogin += total;
+        if (logged) todayLogged++;
+
+        bodyHtml += '<tr class="loyalti-monitor-row' + (logged ? ' is-achieved' : '') + '" tabindex="0" role="button" ' +
+          'data-mon-index="' + index + '" data-sort-value="' + (logged ? 1 : 0) + '" ' +
+          'onclick="openLoginSalesmanDetailModal(' + index + ')" ' +
+          'onkeydown="handleLoyaltiMonitorRowKey(event, \'loginSalesman\', ' + index + ')">' +
+          '<td><span class="mon-code">' + escapeLaporanHtml(val(cells, depoIdx) || '-') + '</span></td>' +
+          '<td>' + escapeLaporanHtml(val(cells, kodeIdx) || '-') + '</td>' +
+          '<td class="mon-store-name">' + escapeLaporanHtml(val(cells, namaIdx) || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(val(cells, divIdx) || '-') + '</td>' +
+          '<td class="text-end mon-num" data-sort-value="' + total + '">' + formatLaporanNumber(total) + '</td>' +
+          '<td class="text-center"><span class="login-time' + (logged ? '' : ' login-time--empty') + '">' + escapeLaporanHtml(todayVal || '-') + '</span></td>' +
+          '<td class="text-center" data-sort-value="' + (logged ? 1 : 0) + '">' +            (logged
+              ? '<span class="login-status login-status--in"><i class="fas fa-check-circle"></i>Sudah login</span>'
+              : '<span class="login-status login-status--out"><i class="fas fa-clock"></i>Belum login</span>') +
+          '</td>' +
+          '</tr>';
+      });
+
+      var todayLabel = todayField ? todayField.label : 'hari ini';
+      var footerHtml = '<tfoot><tr>' +
+        '<td colspan="4">TOTAL &bull; ' + formatLaporanNumber((rows || []).length) + ' salesman</td>' +
+        '<td class="text-end mon-num">' + formatLaporanNumber(totalLogin) + '</td>' +
+        '<td class="text-center">' + formatLaporanNumber(todayLogged) + ' login</td>' +
+        '<td class="text-center">' + escapeLaporanHtml(todayLabel) + '</td>' +
+        '</tr></tfoot>';
+
+      return '<div class="table-responsive">' +
+        '<table class="report-table loyalti-monitor-table" id="' + tableId + '">' +
+        '<thead><tr>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 0, \'text\')">Depo <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 1, \'text\')">Kode Sales <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 2, \'text\')">Nama Sales <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort" onclick="sortMonitoringTable(this, 3, \'text\')">Divisi <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-end" onclick="sortMonitoringTable(this, 4, \'num\')">Total Login <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-center" onclick="sortMonitoringTable(this, 5, \'text\')">Login ' + escapeLaporanHtml(todayLabel) + ' <i class="fas fa-sort"></i></th>' +
+          '<th class="mon-th-sort text-center" onclick="sortMonitoringTable(this, 6, \'num\')">Status <i class="fas fa-sort"></i></th>' +
+        '</tr></thead>' +
+        '<tbody>' + bodyHtml + '</tbody>' +
+        footerHtml +
+        '</table></div>' +
+        '<div class="mon-pager" id="' + tableId + 'Pager" style="display:none;">' +
+          '<div class="mon-pager-info" id="' + tableId + 'PagerInfo"></div>' +
+          '<div class="mon-pager-btns">' +
+            '<button type="button" class="mon-pager-btn" id="' + tableId + 'Prev" onclick="changeMonitoringPage(\'' + tableId + '\', -1)"><i class="fas fa-chevron-left me-1"></i>Prev</button>' +
+            '<span class="mon-pager-page" id="' + tableId + 'Page"></span>' +
+            '<button type="button" class="mon-pager-btn" id="' + tableId + 'Next" onclick="changeMonitoringPage(\'' + tableId + '\', 1)">Next<i class="fas fa-chevron-right ms-1"></i></button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function openLoginSalesmanDetailModal(index) {
+      var report = cachedLoyaltiReports.loginSalesman || null;
+      var rows = loyaltiRenderedRows.loginSalesman || (report && report.rows) || [];
+      var row = rows[Number(index)];
+      if (!row) {
+        alert('Data salesman tidak ditemukan. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      var headers = (report && report.headers) || [];
+      var cells = row.cells || [];
+      var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD_SLS', 'KODE SALES']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA_SLS', 'NAMA SALES']);
+      var divIdx = findLoyaltiHeaderIndex_(headers, ['DIVISI']);
+      var passIdx = findLoyaltiHeaderIndex_(headers, ['PASWORD', 'PASSWORD']);
+      var totalIdx = findLoyaltiHeaderIndex_(headers, ['TOTAL LOGIN']);
+
+      function val(idx) {
+        return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
+      }
+
+      var nama = val(namaIdx) || 'Detail Salesman';
+      var kode = val(kodeIdx);
+      var dayFields = getLoginDayFields_(headers);
+      var dayRows = '';
+      var loggedDays = 0;
+
+      dayFields.forEach(function(field) {
+        var time = val(field.idx);
+        var logged = time !== '';
+        if (logged) loggedDays++;
+        dayRows += '<tr>' +
+          '<td>' + escapeLaporanHtml(field.label) + '</td>' +
+          '<td class="text-end"><span class="login-time' + (logged ? '' : ' login-time--empty') + '">' + escapeLaporanHtml(time || '-') + '</span></td>' +
+          '<td class="text-center">' + (logged ? '<span class="login-status login-status--in">Login</span>' : '<span class="login-status login-status--out">Tidak login</span>') + '</td>' +
+          '</tr>';
+      });
+
+      function chipHtml(label, value) {
+        return '<span class="mon-detail-chip">' + escapeLaporanHtml(label) + ': <b>' + escapeLaporanHtml(value || '-') + '</b></span>';
+      }
+
+      var body = '' +
+        '<div class="mon-detail-hero">' +
+          '<div>' +
+            '<div class="mon-detail-code">' + escapeLaporanHtml(kode || '-') + '</div>' +
+            '<div class="mon-detail-name">' + escapeLaporanHtml(nama) + '</div>' +
+            '<div class="mon-detail-sales"><i class="fas fa-building me-1"></i>' + escapeLaporanHtml(val(depoIdx) || '-') + '</div>' +
+          '</div>' +
+          '<div class="mon-detail-score">' +
+            '<strong style="color:#34d399;">' + formatLaporanNumber(loggedDays) + '</strong>' +
+            '<span>Hari login</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mon-detail-meta">' +
+          chipHtml('Depo', val(depoIdx)) +
+          chipHtml('Divisi', val(divIdx)) +
+          chipHtml('Password', val(passIdx)) +
+          chipHtml('Total Login', val(totalIdx)) +
+        '</div>' +
+        '<div class="mon-detail-section">' +
+          '<h6><i class="fas fa-calendar-days me-1 text-primary"></i>Rincian Login Harian</h6>' +
+          '<small>Tanggal 1–31</small>' +
+        '</div>' +
+        '<div class="table-responsive">' +
+          '<table class="mon-monthly-table">' +
+            '<thead><tr><th>Tanggal</th><th class="text-end">Jam Login</th><th class="text-center">Status</th></tr></thead>' +
+            '<tbody>' + (dayRows || '<tr><td colspan="3" class="text-muted text-center">Tidak ada kolom tanggal.</td></tr>') + '</tbody>' +
+          '</table>' +
+        '</div>';
+
+      document.getElementById('loginSalesmanDetailBody').innerHTML = body;
+      document.getElementById('loginSalesmanDetailModalLabel').innerHTML =
+        '<i class="fas fa-user-clock me-2 text-info"></i>Detail Login' + (kode ? ' - ' + escapeLaporanHtml(kode) : '');
+
+      var modalEl = document.getElementById('loginSalesmanDetailModal');
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        modalEl.style.display = 'block';
+        modalEl.classList.add('show');
+      }
+    }
+
     function renderLoyaltiReportUI(key, response) {
       var config = LOYALTI_PAGE_CONFIG[key];
       if (!config) return;
@@ -10765,12 +11139,15 @@
       var configured = !!(response && response.configured);
       var success = !!(response && response.success);
 
-      // Plan UP/Down & Monitoring: batasi data sesuai user login
-      // (salesman = toko miliknya, ASS = sales binaannya, manager = semua).
-      if ((key === 'planUp' || key === 'planDown' || key === 'monitoring') && rows.length) {
+      // Plan UP/Down, Monitoring Loyalti, dan Monitoring Login:
+      // batasi data sesuai user login (salesman = miliknya, ASS = sales binaannya,
+      // manager = semua).
+      if ((key === 'planUp' || key === 'planDown' || key === 'monitoring' || key === 'loginSalesman') && rows.length) {
         rows = key === 'monitoring'
           ? filterMonitoringLoyaltiRows_(headers, rows)
-          : filterLoyaltiRowsByUser_(headers, rows);
+          : (key === 'loginSalesman'
+            ? filterLoginSalesmanRows_(headers, rows)
+            : filterLoyaltiRowsByUser_(headers, rows));
         var filteredResponse = {};
         for (var respKey in response) {
           if (Object.prototype.hasOwnProperty.call(response, respKey)) {
@@ -10780,7 +11157,9 @@
         filteredResponse.rows = rows;
         filteredResponse.summary = key === 'monitoring'
           ? buildMonitoringLoyaltiSummary_(headers, rows)
-          : buildLoyaltiSummaryFromRows_(headers, rows);
+          : (key === 'loginSalesman'
+            ? buildLoginSalesmanSummary_(headers, rows)
+            : buildLoyaltiSummaryFromRows_(headers, rows));
         response = filteredResponse;
       }
       loyaltiRenderedRows[key] = rows;
@@ -10807,7 +11186,35 @@
       var kpi = document.getElementById(config.kpiGrid);
       if (kpi) {
         if (summary) {
-          if (config.mode === 'monitoring') {
+          if (config.mode === 'login') {
+            var loginTotal = Number(summary.totalSales) || 0;
+            var loginToday = Number(summary.todayLogged) || 0;
+            var loginMissing = Number(summary.todayMissing) || 0;
+            var loginPct = loginTotal > 0 ? (loginToday / loginTotal) * 100 : 0;
+            kpi.innerHTML =
+              buildMonitoringKpi_({
+                label: 'Salesman Dimonitor', value: formatLaporanNumber(loginTotal),
+                hint: 'Sesuai cakupan akun Anda',
+                icon: 'fas fa-users', bg: '#eff6ff', color: '#2563eb', tag: 'Total'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Total Login', value: formatLaporanNumber(summary.totalLogin || 0),
+                hint: 'Akumulasi seluruh tanggal',
+                icon: 'fas fa-right-to-bracket', bg: '#f5f3ff', color: '#7c3aed', tag: 'Login'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Login ' + summary.todayLabel, value: formatLaporanNumber(loginToday),
+                hint: formatLaporanNumber(Math.round(loginPct * 100) / 100) + '% dari salesman',
+                icon: 'fas fa-circle-check', bg: '#ecfdf5', color: '#059669', tag: 'Hari ini',
+                progress: loginPct, progressColor: '#10b981'
+              }) +
+              buildMonitoringKpi_({
+                label: 'Belum Login', value: formatLaporanNumber(loginMissing),
+                hint: 'Belum login ' + summary.todayLabel,
+                icon: 'fas fa-clock', bg: '#fef2f2', color: '#dc2626', tag: 'Belum',
+                progress: Math.max(0, 100 - loginPct), progressColor: '#ef4444'
+              });
+          } else if (config.mode === 'monitoring') {
             var monTotal = Number(summary.totalStores) || 0;
             var monAchieved = Number(summary.achievedStores) || 0;
             var monAchPct = monTotal > 0 ? (monAchieved / monTotal) * 100 : 0;
@@ -10889,9 +11296,17 @@
           var scopeText = canViewAllDepoLoyalti_(currentUserSession)
             ? 'semua depo'
             : (isAssLoyaltiUser_(currentUserSession)
-              ? ('depo ' + (currentUserSession && currentUserSession.depo ? currentUserSession.depo : '-'))
+              ? 'depo ' + (currentUserSession && currentUserSession.depo ? currentUserSession.depo : '-')
               : 'toko sales ' + (currentUserSession && currentUserSession.namaSls ? currentUserSession.namaSls : '-'));
-          subtitle.textContent = (key === 'planDown' || key === 'planUp' || key === 'monitoring' ? 'Menampilkan ' + rows.length + ' toko (' + scopeText + ')' : 'Menampilkan ' + rows.length + ' toko') +
+          if (key === 'loginSalesman') {
+            scopeText = canViewAllDepoLoyalti_(currentUserSession)
+              ? 'semua depo'
+              : ('sales binaan ' + (currentUserSession && currentUserSession.namaSls ? currentUserSession.namaSls : '-'));
+          }
+          var rowUnit = key === 'loginSalesman' ? 'salesman' : 'toko';
+          subtitle.textContent = (key === 'planDown' || key === 'planUp' || key === 'monitoring' || key === 'loginSalesman'
+            ? 'Menampilkan ' + rows.length + ' ' + rowUnit + ' (' + scopeText + ')'
+            : 'Menampilkan ' + rows.length + ' ' + rowUnit) +
             (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';
         }
       }
@@ -10924,6 +11339,10 @@
 
       if (key === 'planUp' || key === 'planDown') {
         wrapper.innerHTML = buildLoyaltiStoreListTable_(headers, rows, config.tableId, key);
+      } else if (key === 'loginSalesman') {
+        wrapper.innerHTML = buildLoginSalesmanTable_(headers, rows, config.tableId);
+        monitoringPagingState[config.tableId] = { page: 0 };
+        applyMonitoringPagination(config.tableId, '');
       } else if (key === 'monitoring') {
         wrapper.innerHTML = buildMonitoringLoyaltiTable_(headers, rows, config.tableId, key);
         monitoringPagingState[config.tableId] = { page: 0 };
