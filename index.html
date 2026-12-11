@@ -9004,7 +9004,17 @@
         str = str.replace(/\./g, '').replace(/,/g, '.');
       } else if (hasComma) {
         var commaCount = (str.match(/,/g) || []).length;
-        str = commaCount > 1 ? str.replace(/,/g, '') : str.replace(/,/g, '.');
+        if (commaCount > 1) {
+          str = str.replace(/,/g, '');
+        } else {
+          var commaParts = str.split(',');
+          // "636,780" -> pemisah ribuan; "12,5" / "12,50" -> desimal koma.
+          if (commaParts[1] && commaParts[1].length === 3 && commaParts[0].length <= 3) {
+            str = commaParts[0] + commaParts[1];
+          } else {
+            str = str.replace(/,/g, '.');
+          }
+        }
       } else if (hasDot) {
         var dotCount = (str.match(/\./g) || []).length;
         if (dotCount > 1) {
