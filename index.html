@@ -10246,6 +10246,15 @@
       return '#ef4444';
     }
 
+    // Format nilai REAL Monitoring: pemisah ribuan koma, desimal titik.
+    function formatMonitoringReal_(value) {
+      var num = parseLaporanNumber(value);
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+    }
+
     function buildMonitoringKpi_(opts) {
       var track = '';
       if (opts.progress !== undefined && opts.progress !== null) {
@@ -10464,7 +10473,7 @@
           '<td class="mon-store-name">' + escapeLaporanHtml(val(cells, namaIdx) || '-') + '</td>' +
           '<td class="text-center"><span class="mon-kelas">' + escapeLaporanHtml(val(cells, kelasIdx) || '-') + '</span></td>' +
           '<td class="text-end mon-num" data-sort-value="' + target + '">' + formatLaporanNumber(target) + '</td>' +
-          '<td class="text-end mon-num" data-sort-value="' + real + '">' + formatLaporanNumber(real) + '</td>' +
+          '<td class="text-end mon-num" data-sort-value="' + real + '">' + formatMonitoringReal_(real) + '</td>' +
           '<td class="text-end mon-pct-cell" data-sort-value="' + pct + '">' +
             '<div class="mon-pct-top">' +
               '<span class="mon-pct ' + pctCls + '">' +
@@ -10484,7 +10493,7 @@
       var footerHtml = '<tfoot><tr>' +
         '<td colspan="3">TOTAL &bull; ' + formatLaporanNumber((rows || []).length) + ' toko</td>' +
         '<td class="text-end mon-num">' + formatLaporanNumber(totalTarget) + '</td>' +
-        '<td class="text-end mon-num">' + formatLaporanNumber(totalReal) + '</td>' +
+        '<td class="text-end mon-num">' + formatMonitoringReal_(totalReal) + '</td>' +
         '<td class="text-end mon-pct-cell">' +
           '<div class="mon-pct-top"><span class="mon-pct ' + overallCls + '">' + formatLoyaltiPercent_(overallPct) + '</span></div>' +
           '<span class="mon-pct-bar"><i style="width:' + overallWidth + '%;background:' + overallColor + ';"></i></span>' +
@@ -10608,6 +10617,8 @@
       var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
       var pctIdx = findLoyaltiHeaderIndex_(headers, ['%']);
       var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
+      var soDoH1Idx = findLoyaltiHeaderIndex_(headers, ['SO DO H+1']);
+      var soDoH0Idx = findLoyaltiHeaderIndex_(headers, ['SO DO H+0']);
 
       function val(idx) {
         return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
@@ -10645,7 +10656,7 @@
           monthlyRows += '<tr>' +
             '<td><span class="mon-month-tag">P' + (p + 1) + '</span></td>' +
             '<td class="text-end mon-num">' + formatLaporanNumber(mTarget) + '</td>' +
-            '<td class="text-end mon-num">' + formatLaporanNumber(mReal) + '</td>' +
+            '<td class="text-end mon-num">' + formatMonitoringReal_(mReal) + '</td>' +
             '<td class="text-end mon-pct-cell">' +
               '<div class="mon-pct-top"><span class="mon-pct ' + loyaltiPctClass_(mPct) + '">' + formatLoyaltiPercent_(val(pcIdx)) + '</span></div>' +
               '<span class="mon-pct-bar"><i style="width:' + mWidth + '%;background:' + loyaltiPctColor_(mPct) + ';"></i></span>' +
@@ -10659,7 +10670,7 @@
         ? '<tfoot><tr>' +
             '<td>TOTAL</td>' +
             '<td class="text-end mon-num">' + formatLaporanNumber(monthTarget) + '</td>' +
-            '<td class="text-end mon-num">' + formatLaporanNumber(monthReal) + '</td>' +
+            '<td class="text-end mon-num">' + formatMonitoringReal_(monthReal) + '</td>' +
             '<td class="text-end mon-pct-cell"><div class="mon-pct-top"><span class="mon-pct ' + loyaltiPctClass_(monthOverall) + '">' + formatLoyaltiPercent_(monthOverall) + '</span></div><span class="mon-pct-bar"><i style="width:' + Math.max(0, Math.min(100, monthOverall)) + '%;background:' + loyaltiPctColor_(monthOverall) + ';"></i></span></td>' +
           '</tr></tfoot>'
         : '';
@@ -10667,7 +10678,7 @@
       var targetVal = parseLaporanNumber(val(targetIdx));
       var realVal = parseLoyaltiRealValue_(val(realIdx));
       var diffVal = realVal - targetVal;
-      var diffText = (diffVal >= 0 ? '+' : '-') + formatLaporanNumber(Math.abs(diffVal));
+      var diffText = (diffVal >= 0 ? '+' : '-') + formatMonitoringReal_(Math.abs(diffVal));
 
       function metricHtml(label, value, accent) {
         return '<div class="mon-detail-metric">' +
@@ -10697,7 +10708,7 @@
         '<div class="mon-detail-metrics">' +
           metricHtml('Kelas', escapeLaporanHtml(val(kelasIdx) || '-')) +
           metricHtml('Target', formatLaporanNumber(targetVal)) +
-          metricHtml('Real', formatLaporanNumber(realVal)) +
+          metricHtml('Real', formatMonitoringReal_(realVal)) +
           metricHtml('Selisih', diffText, diffVal >= 0 ? '#047857' : '#b91c1c') +
         '</div>' +
         '<div class="mon-detail-meta">' +
@@ -10705,6 +10716,8 @@
           chipHtml('Area', val(areaIdx)) +
           chipHtml('KD Dist', val(kdDistIdx)) +
           chipHtml('Status', val(statusIdx)) +
+          chipHtml('SO DO H+1', val(soDoH1Idx) === '' ? '' : formatMonitoringReal_(val(soDoH1Idx))) +
+          chipHtml('SO DO H+0', val(soDoH0Idx) === '' ? '' : formatMonitoringReal_(val(soDoH0Idx))) +
         '</div>' +
         '<div class="mon-detail-section">' +
           '<h6><i class="fas fa-calendar-days me-1 text-primary"></i>Realisasi Bulanan</h6>' +
@@ -10807,7 +10820,7 @@
                 progress: 100, progressColor: '#f59e0b'
               }) +
               buildMonitoringKpi_({
-                label: 'Total Real', value: formatLaporanNumber(summary.totalReal || 0) + ' jt',
+                label: 'Total Real', value: formatMonitoringReal_(summary.totalReal || 0) + ' jt',
                 hint: formatLaporanNumber(monOverall) + '% dari target sales',
                 icon: 'fas fa-coins', bg: '#f5f3ff', color: '#7c3aed', tag: 'Realisasi',
                 progress: monOverall, progressColor: '#7c3aed'
