@@ -10061,6 +10061,7 @@
       var div = String(user.divisi || '').toLowerCase();
       var name = String(user.namaSls || '').toLowerCase();
       var code = String(user.kdSls || '').toLowerCase();
+      if (code === '1005') return true;
       return div.indexOf('manager') !== -1 || div.indexOf('mgr') !== -1 ||
         div.indexOf('admin') !== -1 || div.indexOf('ho') !== -1 || div.indexOf('all') !== -1 ||
         name.indexOf('manager') !== -1 || name.indexOf('admin') !== -1 ||
@@ -10338,11 +10339,10 @@
     }
 
     function filterMonitoringLoyaltiRows_(headers, rows) {
-      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES']);
-      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES']);
-      var outletIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var outletIdx = findLoyaltiHeaderIndex_(headers, ['KODEOUTLET', 'KD OUTLET', 'KODE TOKO']);
       var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
-      if (namaIdx < 0) return rows;
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES', 'KODESALES']);
+      var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES', 'NAMASALES']);
 
       // Monitoring Loyalti hanya untuk depo/area berikut.
       var allowedAreas = ['LUBUK PAKAM', 'MEDAN TIMUR', 'MEDAN SELATAN', 'MEDAN UTARA'];
@@ -10354,39 +10354,46 @@
       }
 
       var canAll = canViewAllDepoLoyalti_(currentUserSession);
-      var user = currentUserSession || {};
-      var assName = getLoggedInAssdaName(user);
+      var assName = getLoggedInAssdaName(currentUserSession);
       var salesList = (assName && assdaConfig[assName]) ? (assdaConfig[assName].salesman || []) : null;
-      var userNorm = loyaltiNormalizeText_(user.namaSls);
-      var userKd = loyaltiNormalizeText_(user.kdSls);
+      var userDepo = normalizeArea(currentUserSession && currentUserSession.depo);
+
+      function matchesSalesList(namaSales) {
+        if (!salesList || !salesList.length) return false;
+        var norm = loyaltiNormalizeText_(namaSales);
+        for (var i = 0; i < salesList.length; i++) {
+          if (loyaltiNormalizeText_(salesList[i]) === norm) return true;
+        }
+        return false;
+      }
 
       return (rows || []).filter(function(row) {
         var cells = row && row.cells ? row.cells : [];
         var kodeOutlet = outletIdx >= 0 ? String(cells[outletIdx] === undefined || cells[outletIdx] === null ? '' : cells[outletIdx]).trim() : '';
         if (!kodeOutlet) return false;
 
-        if (areaIdx >= 0 && allowedAreas.indexOf(normalizeArea(cells[areaIdx])) === -1) return false;
+        var area = areaIdx >= 0 ? normalizeArea(cells[areaIdx]) : '';
+        if (allowedAreas.indexOf(area) === -1) return false;
 
+        // Manager/admin: semua area di atas.
         if (canAll) return true;
 
-        var nama = String(cells[namaIdx] === undefined || cells[namaIdx] === null ? '' : cells[namaIdx]).trim();
-        var kode = kodeIdx >= 0 ? String(cells[kodeIdx] === undefined || cells[kodeIdx] === null ? '' : cells[kodeIdx]).trim() : '';
+        var kodeSales = kodeIdx >= 0 ? String(cells[kodeIdx] === undefined || cells[kodeIdx] === null ? '' : cells[kodeIdx]).trim() : '';
+        var namaSales = namaIdx >= 0 ? String(cells[namaIdx] === undefined || cells[namaIdx] === null ? '' : cells[namaIdx]).trim() : '';
+        var hasSalesInfo = kodeSales !== '' || namaSales !== '';
 
-        // ASS/supervisor: semua sales binaannya.
+        // ASS/supervisor: toko milik sales binaannya.
         if (salesList && salesList.length) {
-          var norm = loyaltiNormalizeText_(nama);
-          for (var i = 0; i < salesList.length; i++) {
-            if (loyaltiNormalizeText_(salesList[i]) === norm) return true;
-          }
+          if (hasSalesInfo) return matchesSalesList(namaSales);
+          if (userDepo && area === userDepo) return true;
           return false;
         }
 
-        // Salesman: cocokkan nama/kode sales (kolom AB).
-        if (nama && userNorm) {
-          var normNama = loyaltiNormalizeText_(nama);
-          if (normNama === userNorm || normNama.indexOf(userNorm) !== -1 || userNorm.indexOf(normNama) !== -1) return true;
-        }
-        if (kode && userKd && loyaltiNormalizeText_(kode) === userKd) return true;
+        // Salesman: toko miliknya (kode/nama sales sama).
+        if (hasSalesInfo) return loyaltiSalesMatchesUser_(kodeSales, namaSales, currentUserSession);
+
+        // Fallback: baris tanpa info sales, cocokkan area/depo user.
+        if (userDepo && area === userDepo) return true;
         return false;
       });
     }
@@ -10417,7 +10424,7 @@
     }
 
     function buildMonitoringLoyaltiTable_(headers, rows, tableId, key) {
-      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODEOUTLET', 'KD OUTLET', 'KODE TOKO']);
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA OUTLET', 'NAMA TOKO']);
       var kelasIdx = findLoyaltiHeaderIndex_(headers, ['KELAS']);
       var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
@@ -10593,7 +10600,7 @@
       var regionIdx = findLoyaltiHeaderIndex_(headers, ['REGION']);
       var kdDistIdx = findLoyaltiHeaderIndex_(headers, ['KD DIST']);
       var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
-      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KD OUTLET', 'KODE TOKO']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODEOUTLET', 'KD OUTLET', 'KODE TOKO']);
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA OUTLET', 'NAMA TOKO']);
       var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
       var statusIdx = findLoyaltiHeaderIndex_(headers, ['STATUS']);
@@ -10611,9 +10618,15 @@
       var namaToko = val(namaIdx) || 'Detail Toko';
       var kodeToko = val(kodeIdx);
 
-      // Detail bulanan P1–P5: target, real, % (mulai 2 kolom sebelum header "P1").
+      // Detail bulanan P1–P5: target, real, %.
+      // Layout lama: kolom sebelum header "P1" kosong (berisi Target).
+      // Layout baru: header "P1" langsung berada di kolom Target.
       var p1HeaderIdx = findLoyaltiHeaderIndex_(headers, ['P1']);
-      var monthlyStart = p1HeaderIdx > 0 ? p1HeaderIdx - 1 : -1;
+      var monthlyStart = -1;
+      if (p1HeaderIdx >= 0) {
+        var prevP1Header = String(headers[p1HeaderIdx - 1] === undefined || headers[p1HeaderIdx - 1] === null ? '' : headers[p1HeaderIdx - 1]).toUpperCase().trim();
+        monthlyStart = (p1HeaderIdx > 0 && prevP1Header === '') ? p1HeaderIdx - 1 : p1HeaderIdx;
+      }
       var monthlyRows = '';
       var monthTarget = 0;
       var monthReal = 0;

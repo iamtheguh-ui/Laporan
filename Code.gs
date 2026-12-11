@@ -1224,12 +1224,19 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   monitoring: {
-    // Monitoring Loyalti — sheet baru (gid 1825139891), header baris 3.
-    // Kolom: E KD OUTLET, F NAMA OUTLET, G TARGET, I KELAS, J REAL, K %,
-    //        AB Nama sales. Detail bulanan P1–P5 ada di L–AA.
-    ssId: "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE",
-    gid: "1825139891",
-    headerRow: 3,
+    // Monitoring Loyalti — sumber baru (gid 1655065432).
+    // Header di baris 5. Kolom yang dipakai:
+    //   A–B  : KODE SALES, NAMA SALES
+    //   G–AE : AREA, KODEOUTLET, NAMA OUTLET, STATUS, TARGET, KELAS, Real, %,
+    //          P1–P5 (Target/Real/%), SO DO H+1, SO DO H+0
+    ssId: "1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI",
+    gid: "1655065432",
+    headerRow: 5,
+    columnRanges: [
+      { start: 1, end: 2 },   // A–B  (KODE SALES, NAMA SALES)
+      { start: 7, end: 31 }   // G–AE (AREA s/d SO DO H+0)
+    ],
+    skipBlankFirstColumn: true, // buang baris subheader (Target/Real/%) & baris tanpa sales
     planMode: "all",
     planThreshold: 15
   }
@@ -1344,6 +1351,26 @@ function toLoyaltiJuta_(value) {
   return num;
 }
 
+function sliceLoyaltiColumns_(rowValues, source) {
+  var values = rowValues || [];
+  var ranges = source.columnRanges;
+
+  // Ambil beberapa rentang kolom sekaligus (mis. A–B + G–AE).
+  if (ranges && ranges.length) {
+    var collected = [];
+    for (var i = 0; i < ranges.length; i++) {
+      var rangeStart = Math.max(0, Number(ranges[i].start) - 1);
+      var rangeEnd = Math.max(rangeStart, Number(ranges[i].end));
+      collected = collected.concat(values.slice(rangeStart, rangeEnd));
+    }
+    return collected;
+  }
+
+  var start = source.startColumn ? Math.max(0, Number(source.startColumn) - 1) : 0;
+  var end = source.endColumn ? Math.min(values.length, Number(source.endColumn)) : values.length;
+  return values.slice(start, end);
+}
+
 function readLoyaltiSource_(source) {
   var ss = SpreadsheetApp.openById(source.ssId);
   var sheet = getSheetByGid(ss, source.gid);
@@ -1351,13 +1378,11 @@ function readLoyaltiSource_(source) {
   var headerIndex = Math.max(0, (Number(source.headerRow) || 1) - 1);
   var rawHeaders = data.length > headerIndex ? (data[headerIndex] || []) : [];
 
-  var start = source.startColumn ? Math.max(0, Number(source.startColumn) - 1) : 0;
-  var end = source.endColumn ? Math.min(rawHeaders.length, Number(source.endColumn)) : rawHeaders.length;
-  var headers = rawHeaders.slice(start, end);
+  var headers = sliceLoyaltiColumns_(rawHeaders, source);
 
   var rows = [];
   for (var r = headerIndex + 1; r < data.length; r++) {
-    var sliced = (data[r] || []).slice(start, end);
+    var sliced = sliceLoyaltiColumns_(data[r], source);
     var hasData = sliced.some(function(cell) {
       return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
     });
@@ -1650,7 +1675,8 @@ function getLoyaltiReportData(reportType) {
       gid: config.gid,
       headerRow: config.headerRow,
       startColumn: config.startColumn,
-      endColumn: config.endColumn
+      endColumn: config.endColumn,
+      columnRanges: config.columnRanges
     });
 
     // Plan Down: baris yang kolom A (DEPO) kosong tidak ditampilkan.

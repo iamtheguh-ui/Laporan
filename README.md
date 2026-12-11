@@ -78,9 +78,13 @@ var LOYALTI_DATA_SOURCES = {
     planThreshold: 15
   },
   monitoring: {
-    ssId: "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE",
-    gid: "1825139891",
-    headerRow: 3,
+    ssId: "1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI",
+    gid: "1655065432",
+    headerRow: 5,
+    columnRanges: [
+      { start: 1, end: 2 }, // A–B: KODE SALES, NAMA SALES
+      { start: 7, end: 31 } // G–AE: AREA s/d SO DO H+0
+    ],
     planMode: "all",
     planThreshold: 15
   }
@@ -106,9 +110,11 @@ var LOYALTI_DATA_SOURCES = {
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.
   - **Manager/Admin**: seluruh toko dari semua depo.
 - **Monitoring Loyalti**:
-  - Sumber: spreadsheet `1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE`, `gid=1825139891`, header baris **3**.
-  - Daftar toko menampilkan kolom **KD OUTLET, NAMA OUTLET, KELAS, TARGET, REAL, %**.
-  - **Filter sesuai user login** memakai kolom **AB (Nama sales)**: salesman hanya melihat toko miliknya (cocok nama/kode sales), ASS melihat sales binaannya, manager/admin melihat semua depo.
+  - Sumber: spreadsheet `1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI`, `gid=1655065432`, header baris **5**.
+  - Kolom yang dibaca: **A–B** (`KODE SALES`, `NAMA SALES`) dan **G–AE** (`AREA` s/d `SO DO H+0`, termasuk `TARGET`, `KELAS`, `Real`, `%`, dan rincian **P1–P5**).
+  - Hanya menampilkan area **LUBUK PAKAM, MEDAN TIMUR, MEDAN SELATAN, MEDAN UTARA**.
+  - Daftar toko menampilkan kolom **KODE TOKO, NAMA TOKO, KELAS, TARGET, REAL, %**.
+  - **Filter sesuai user login** memakai kolom **A/B (KODE SALES / NAMA SALES)**: salesman hanya melihat toko miliknya, ASS melihat sales binaannya, manager/admin melihat semua area.
   - Klik baris toko membuka popup **detail** (region, area, dist, status, target, real, % dan rincian bulanan **P1–P5**).
   - Toko dengan pencapaian **≥ 100%** diberi tanda centang hijau **100%** dan baris disorot.
 
