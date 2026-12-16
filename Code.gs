@@ -1200,6 +1200,13 @@ var LOYALTI_STORE_LIST_SOURCE = {
   endColumn: 8      // kolom H
 };
 
+var LOYALTI_KONSEP_MIRROR = {
+  ssId: LOYALTI_SPREADSHEET_ID,
+  gid: "639460321", // KONSEP
+  headerRow: 3,
+  dataStartRow: 4
+};
+
 var LOYALTI_DATA_SOURCES = {
   planUp: {
     // Plan Loyalti 15jt UP — kolom B–W, header baris 5, subheader baris 7, data baris 9.
@@ -1214,6 +1221,7 @@ var LOYALTI_DATA_SOURCES = {
     startColumn: 2,  // kolom B
     endColumn: 23,   // kolom W
     skipBlankFirstColumn: true,
+    mirror: LOYALTI_KONSEP_MIRROR,
     planMode: "all",
     planThreshold: 15
   },
@@ -2009,14 +2017,93 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
     }
 
+    // Salin otomatis ke sheet KONSEP (gid 639460321) — dicocokkan via KODE TOKO.
+    var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
+    try {
+      mirrorResult = mirrorLoyaltiPlanUpToKonsep_(config.mirror, {
+        depo: depoTxt,
+        kodeSales: String(kodeSales || "").trim(),
+        namaSales: namaSalesTxt,
+        typeSalesman: typeSalesmanTxt,
+        kodeAss: kodeAssTxt,
+        namaAss: namaAssTxt,
+        kode: kode,
+        namaToko: String(namaToko || "").trim(),
+        plan: planNum === "" ? "" : planNum,
+        real: realNum === "" ? "" : realNum,
+        voucher: voucherText,
+        keterangan: keteranganText,
+        stok: stokValues
+      });
+    } catch (mirrorErr) {
+      mirrorResult = { success: false, message: mirrorErr.message };
+    }
+
     return {
       success: true,
-      message: "Data Plan Loyalti UP berhasil disimpan.",
+      message: "Data Plan Loyalti UP berhasil disimpan." +
+        (mirrorResult.success ? " Tersinkron ke KONSEP." : " Sinkron KONSEP gagal: " + mirrorResult.message),
       sheetRow: targetRow,
       plan: planNum,
-      real: realNum
+      real: realNum,
+      konsepUpdated: !!mirrorResult.success,
+      konsepRow: mirrorResult.sheetRow || 0
     };
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Plan UP: " + err.message };
   }
+}
+
+/**
+ * Salin data Plan UP ke sheet KONSEP (gid 639460321), dicocokkan lewat KODE TOKO (kolom G).
+ * Kolom A–T: DEPO, KODE SALESMAN, NAMA SALESMAN, TYPE SALESMAN, KODE ASS, NAMA ASS,
+ *            KODE TOKO, NAMA TOKO, PLAN, REALISASI, VOUCHER, KETERANGAN, 8 kolom Stok.
+ */
+function mirrorLoyaltiPlanUpToKonsep_(mirror, data) {
+  if (!mirror || !mirror.ssId || !mirror.gid) {
+    return { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
+  }
+  var kode = String(data && data.kode ? data.kode : "").trim();
+  if (!kode) return { success: false, message: "Kode toko kosong." };
+
+  var ss = SpreadsheetApp.openById(mirror.ssId);
+  var sheet = getSheetByGid(ss, mirror.gid);
+  var firstRow = Number(mirror.dataStartRow) || ((Number(mirror.headerRow) || 1) + 1);
+  var lastRow = sheet.getLastRow();
+  var targetRow = 0;
+
+  if (lastRow >= firstRow) {
+    // KODE TOKO ada di kolom G (7).
+    var kodeCol = sheet.getRange(firstRow, 7, lastRow - firstRow + 1, 1).getDisplayValues();
+    for (var i = 0; i < kodeCol.length; i++) {
+      var rowKode = String(kodeCol[i][0] === undefined || kodeCol[i][0] === null ? "" : kodeCol[i][0]).trim();
+      if (rowKode.toUpperCase() === kode.toUpperCase()) {
+        targetRow = firstRow + i;
+        break;
+      }
+    }
+  }
+
+  var values = [
+    data.depo || "",
+    data.kodeSales || "",
+    data.namaSales || "",
+    data.typeSalesman || "",
+    data.kodeAss || "",
+    data.namaAss || "",
+    kode,
+    data.namaToko || "",
+    data.plan === undefined ? "" : data.plan,
+    data.real === undefined ? "" : data.real,
+    data.voucher || "",
+    data.keterangan || ""
+  ];
+  var stok = data.stok || [];
+  for (var s = 0; s < 8; s++) values.push(stok[s] === undefined ? "" : stok[s]);
+
+  if (!targetRow) {
+    targetRow = Math.max(lastRow + 1, firstRow);
+  }
+  sheet.getRange(targetRow, 1, 1, 20).setValues([values]);
+  return { success: true, sheetRow: targetRow };
 }
