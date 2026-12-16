@@ -131,6 +131,11 @@ var LOYALTI_DATA_SOURCES = {
   - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN/REAL (`saveLoyaltiPlanDown`).
   - Baris tanpa **KODE SALES** (mis. baris rumus kosong) tidak ditampilkan.
   - **Filter rayon hari ini**: hanya toko yang kolom **AF (RAYON)**-nya sesuai hari ini yang ditampilkan. Pemetaan diambil dari sheet **TARGET LOYALTY F** (`gid=1492936332`), kolom **E (KODEOUTLET)** dan **AF (RAYON)**, dicocokkan dengan **KODE OUTLET** di sheet Plan DOWN. Aturan hari: **Senin=R01, Selasa=R02, Rabu=R03, Kamis=R04, Jumat=R05, Sabtu=R06** (Minggu tanpa filter). Badge rayon hari ini tampil di header kartu.
+- **Reset otomatis saat berganti hari (WIB)**:
+  - Dicek otomatis saat data loyalti dimuat atau saat Plan UP/DOWN disimpan (sekali per hari, disimpan di Script Properties `LOYALTI_LAST_ACTIVE_DATE`).
+  - Saat tanggal berubah: input di **Plan UP** (`J:K` PLAN/REAL, `O` KETERANGAN, `P:W` Stok) dan **Plan DOWN** (`J:K` PLAN/REAL, `O` KETERANGAN) dikosongkan; sheet **KONSEP** ikut ditulis ulang menjadi kosong.
+  - **Sel yang berisi rumus tidak dihapus** (dicek per sel dengan `getFormulas()`); kolom rumus `VOUCHER` (L), `TOTAL` (M), `%` (N) serta baris ringkasan di bawah daftar toko juga tidak disentuh.
+  - Pemanggilan pertama setelah fitur dipasang hanya mencatat tanggal, tidak menghapus data hari itu; reset mulai berlaku pada pergantian hari berikutnya.
 - **Filter data UP & Down sesuai user login**:
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.

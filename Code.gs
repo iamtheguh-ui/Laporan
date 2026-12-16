@@ -1474,6 +1474,172 @@ function getLoyaltiRayonHariIni_() {
   return { day: day, nama: namaHari[day], rayon: rayon };
 }
 
+var LOYALTI_LAST_ACTIVE_DATE_PROP = "LOYALTI_LAST_ACTIVE_DATE";
+var _loyaltiDailyResetDoneFor = "";
+
+/** Tanggal hari ini (WIB) format yyyy-MM-dd. */
+function getLoyaltiTodayKey_() {
+  try {
+    return Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
+  } catch (e) {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = ("0" + (d.getMonth() + 1)).slice(-2);
+    var day = ("0" + d.getDate()).slice(-2);
+    return y + "-" + m + "-" + day;
+  }
+}
+
+/**
+ * Kosongkan kolom input (PLAN, REAL, KETERANGAN, Stok) pada baris toko
+ * (baris yang KODE SALES & KODE OUTLET-nya terisi). Baris ringkasan/formula
+ * di bawah daftar toko tidak disentuh; kolom rumus VOUCHER/TOTAL/% tidak disentuh.
+ */
+function clearLoyaltiInputColumns_(config, columnRanges) {
+  var ss = SpreadsheetApp.openById(config.ssId);
+  var sheet = getSheetByGid(ss, config.gid);
+  var firstRow = Number(config.dataStartRow) || ((Number(config.headerRow) || 1) + 1);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < firstRow) return 0;
+
+  var count = lastRow - firstRow + 1;
+  var kodeSalesVals = sheet.getRange(firstRow, 2, count, 1).getDisplayValues(); // B KODE SALES
+  var kodeOutletVals = sheet.getRange(firstRow, 6, count, 1).getDisplayValues(); // F KODE OUTLET
+  var flags = [];
+  var totalStores = 0;
+  for (var i = 0; i < count; i++) {
+    var ks = String(kodeSalesVals[i][0] === undefined || kodeSalesVals[i][0] === null ? "" : kodeSalesVals[i][0]).trim();
+    var ko = String(kodeOutletVals[i][0] === undefined || kodeOutletVals[i][0] === null ? "" : kodeOutletVals[i][0]).trim();
+    var isStore = ks !== "" && ko !== "";
+    flags.push(isStore);
+    if (isStore) totalStores++;
+  }
+
+  // Kelompokkan baris toko menjadi segmen berurutan agar clearContent hemat panggilan.
+  var segments = [];
+  var segStart = -1;
+  for (var r = 0; r <= count; r++) {
+    var active = r < count && flags[r];
+    if (active && segStart < 0) segStart = r;
+    if (!active && segStart >= 0) {
+      segments.push({ start: firstRow + segStart, length: r - segStart });
+      segStart = -1;
+    }
+  }
+
+  for (var s = 0; s < segments.length; s++) {
+    for (var k = 0; k < columnRanges.length; k++) {
+      var startCol = columnRanges[k][0];
+      var endCol = columnRanges[k][1];
+      var range = sheet.getRange(segments[s].start, startCol, segments[s].length, endCol - startCol + 1);
+      var formulas = [];
+      if (typeof range.getFormulas === "function") {
+        formulas = range.getFormulas() || [];
+      }
+      var hasFormula = false;
+      var fi, fj;
+      for (fi = 0; fi < formulas.length; fi++) {
+        for (fj = 0; fj < (formulas[fi] || []).length; fj++) {
+          if (String(formulas[fi][fj] === undefined || formulas[fi][fj] === null ? "" : formulas[fi][fj]).trim() !== "") {
+            hasFormula = true;
+            break;
+          }
+        }
+        if (hasFormula) break;
+      }
+      if (!hasFormula) {
+        range.clearContent();
+      } else {
+        // Pertahankan sel yang berisi rumus; kosongkan hanya sel input biasa.
+        var outValues = [];
+        for (fi = 0; fi < segments[s].length; fi++) {
+          var outRow = [];
+          for (fj = 0; fj < (endCol - startCol + 1); fj++) {
+            var f = formulas[fi] && formulas[fi][fj] !== undefined && formulas[fi][fj] !== null ? String(formulas[fi][fj]).trim() : "";
+            outRow.push(f !== "" ? f : "");
+          }
+          outValues.push(outRow);
+        }
+        range.setValues(outValues);
+      }
+    }
+  }
+  return totalStores;
+}
+
+/** Kosongkan input Plan UP & Plan DOWN, lalu tulis ulang KONSEP (menjadi kosong). */
+function resetLoyaltiPlanInputsForToday_() {
+  var result = { planUpStores: 0, planDownStores: 0, konsepRowCount: 0 };
+  var upCfg = LOYALTI_DATA_SOURCES.planUp;
+  var downCfg = LOYALTI_DATA_SOURCES.planDown;
+
+  // Plan UP: J:K (PLAN, REAL), O (KETERANGAN), P:W (Stok). L/M/N rumus dibiarkan.
+  result.planUpStores = clearLoyaltiInputColumns_(upCfg, [[10, 11], [15, 15], [16, 23]]);
+  // Plan DOWN: J:K (PLAN, REAL), O (KETERANGAN). L/M/N rumus dibiarkan.
+  result.planDownStores = clearLoyaltiInputColumns_(downCfg, [[10, 11], [15, 15]]);
+
+  try {
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+  } catch (flushErr) {}
+
+  // KONSEP diisi ulang dari Plan UP (sekarang kosong -> data KONSEP ikut kosong).
+  if (upCfg && upCfg.mirror) {
+    try {
+      var mirrorResult = rebuildLoyaltiKonsepFromPlanUp_(upCfg.mirror);
+      if (mirrorResult && mirrorResult.success) result.konsepRowCount = mirrorResult.rowCount || 0;
+    } catch (mirrorErr) {}
+  }
+  return result;
+}
+
+/**
+ * Cek pergantian hari (WIB). Saat tanggal berubah, semua input Plan UP & Plan DOWN
+ * dikosongkan otomatis (sekali per hari). Pemanggilan pertama setelah fitur ini
+ * dipasang hanya mencatat tanggal (tidak menghapus data hari itu).
+ */
+function ensureLoyaltiDailyReset_() {
+  var today = getLoyaltiTodayKey_();
+  if (_loyaltiDailyResetDoneFor === today) {
+    return { success: true, date: today, reset: false, skipped: true };
+  }
+
+  var props = null;
+  try { props = PropertiesService.getScriptProperties(); } catch (e) { props = null; }
+  var lastDate = "";
+  if (props) {
+    try { lastDate = String(props.getProperty(LOYALTI_LAST_ACTIVE_DATE_PROP) || ""); } catch (e2) { lastDate = ""; }
+  }
+
+  if (!lastDate) {
+    // Inisialisasi pertama kali: jangan hapus data yang sudah terisi hari ini.
+    if (props) {
+      try { props.setProperty(LOYALTI_LAST_ACTIVE_DATE_PROP, today); } catch (e3) {}
+    }
+    _loyaltiDailyResetDoneFor = today;
+    return { success: true, date: today, reset: false, initialized: true };
+  }
+
+  if (lastDate === today) {
+    _loyaltiDailyResetDoneFor = today;
+    return { success: true, date: today, reset: false };
+  }
+
+  var resetInfo = resetLoyaltiPlanInputsForToday_();
+  if (props) {
+    try { props.setProperty(LOYALTI_LAST_ACTIVE_DATE_PROP, today); } catch (e4) {}
+  }
+  _loyaltiDailyResetDoneFor = today;
+  return {
+    success: true,
+    date: today,
+    previousDate: lastDate,
+    reset: true,
+    planUpStores: resetInfo.planUpStores,
+    planDownStores: resetInfo.planDownStores,
+    konsepRowCount: resetInfo.konsepRowCount
+  };
+}
+
 /**
  * Baca pemetaan KODE OUTLET (kolom E) -> RAYON (kolom AF) dari sheet TARGET LOYALTY F.
  * Hanya membaca 2 kolom mulai baris data agar ringan.
@@ -1743,6 +1909,9 @@ function getLoyaltiReportData(reportType) {
       };
     }
 
+    // Reset otomatis input Plan UP/DOWN bila tanggal (WIB) sudah berganti.
+    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+
     // Sumber dikosongkan sementara (mis. menunggu link Google Sheet baru).
     if (config.empty) {
       return {
@@ -1872,6 +2041,7 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
     if (!config || !config.ssId || !config.gid) {
       return { success: false, message: "Sumber Plan Down belum dikonfigurasi." };
     }
+    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
 
     var rowNum = Number(sheetRow);
     var firstDataRow = Number(config.dataStartRow) || ((Number(config.headerRow) || 1) + 1);
@@ -1974,6 +2144,7 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     if (!config || !config.ssId || !config.gid) {
       return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
     }
+    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
 
     var kode = String(kodeToko || "").trim();
     if (!kode) {
