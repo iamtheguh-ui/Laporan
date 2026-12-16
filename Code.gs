@@ -1202,23 +1202,32 @@ var LOYALTI_STORE_LIST_SOURCE = {
 
 var LOYALTI_DATA_SOURCES = {
   planUp: {
-    // Menampilkan data yang sama dengan Monitoring Loyalti:
-    // daftar toko M LOYALTY digabung dengan PLAN/REALISASI dari sheet KONSEP.
+    // Plan Loyalti 15jt UP — kolom B–W, header baris 5, subheader baris 7, data baris 9.
+    // B KODE SALES, C NAMA SALES, D KODE ASS, E AREA, F KODE OUTLET, G NAMA OUTLET,
+    // H TARGET, I KELAS, J PLAN, K REAL, L VOUCHER, M TOTAL, N %, O KETERANGAN,
+    // P–W Stok Toko (WFR2K s/d PASTA 500).
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321", // KONSEP
-    headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
+    gid: "218046208",
+    headerRow: 5,
+    subHeaderRow: 7,
+    dataStartRow: 9,
+    startColumn: 2,  // kolom B
+    endColumn: 23,   // kolom W
+    skipBlankFirstColumn: true,
     planMode: "all",
     planThreshold: 15
   },
   planDown: {
-    // Sheet "loyalty f" — kolom A-I, header di baris 5.
-    // Kolom G (PLAN) dan H (REAL) diisi manual oleh sales.
+    // Plan Loyalti 15jt DOWN — kolom B–O, header baris 5, subheader baris 7, data baris 9.
+    // B KODE SALES, C NAMA SALES, D KODE ASS, E AREA, F KODE OUTLET, G NAMA OUTLET,
+    // H TARGET, I KELAS, J PLAN, K REAL, L VOUCHER, M TOTAL, N %, O KETERANGAN.
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "1306552576",
+    gid: "214133200",
     headerRow: 5,
-    startColumn: 1, // kolom A
-    endColumn: 9,   // kolom I
+    subHeaderRow: 7,
+    dataStartRow: 9,
+    startColumn: 2,  // kolom B
+    endColumn: 15,   // kolom O
     skipBlankFirstColumn: true,
     planMode: "all",
     planThreshold: 15
@@ -1392,8 +1401,28 @@ function readLoyaltiSource_(source) {
 
   var headers = sliceLoyaltiColumns_(rawHeaders, source);
 
+  // Beberapa sheet punya baris subheader (mis. VOUCHER, WFR2K, ...).
+  // Gabungkan: header utama dipakai bila ada; bila kosong / "STOCK" pakai subheader.
+  if (source.subHeaderRow) {
+    var subIndex = Math.max(0, (Number(source.subHeaderRow) || 2) - 1);
+    var subRaw = data.length > subIndex ? (data[subIndex] || []) : [];
+    var subHeaders = sliceLoyaltiColumns_(subRaw, source);
+    headers = headers.map(function(header, i) {
+      var main = String(header === undefined || header === null ? "" : header).trim();
+      var sub = String(subHeaders[i] === undefined || subHeaders[i] === null ? "" : subHeaders[i]).trim();
+      var mainUpper = main.toUpperCase();
+      if (!main || mainUpper === "STOCK" || mainUpper === "STOK") return sub || main;
+      return main;
+    });
+  }
+
+  var firstDataIndex = headerIndex + 1;
+  if (source.dataStartRow) {
+    firstDataIndex = Math.max(firstDataIndex, (Number(source.dataStartRow) || 1) - 1);
+  }
+
   var rows = [];
-  for (var r = headerIndex + 1; r < data.length; r++) {
+  for (var r = firstDataIndex; r < data.length; r++) {
     var sliced = sliceLoyaltiColumns_(data[r], source);
     var hasData = sliced.some(function(cell) {
       return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
@@ -1686,12 +1715,14 @@ function getLoyaltiReportData(reportType) {
       ssId: config.ssId,
       gid: config.gid,
       headerRow: config.headerRow,
+      subHeaderRow: config.subHeaderRow,
+      dataStartRow: config.dataStartRow,
       startColumn: config.startColumn,
       endColumn: config.endColumn,
       columnRanges: config.columnRanges
     });
 
-    // Plan Down: baris yang kolom A (DEPO) kosong tidak ditampilkan.
+    // Buang baris tanpa isi pada kolom pertama (mis. baris rumus kosong).
     if (config.skipBlankFirstColumn) {
       source.rows = source.rows.filter(function(row) {
         var first = row && row.cells ? row.cells[0] : "";
@@ -1728,7 +1759,8 @@ function parseLoyaltiInputNumber_(value) {
 }
 
 /**
- * Simpan PLAN (kolom G) dan REAL (kolom H) untuk satu baris di sheet loyalty f.
+ * Simpan PLAN (kolom J) dan REAL (kolom K) untuk satu baris sheet Plan DOWN
+ * (gid 214133200, kolom B–O, data mulai baris 9).
  * Hanya dipakai oleh halaman Plan Loyalti 15jt Down.
  */
 function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
@@ -1739,7 +1771,7 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
     }
 
     var rowNum = Number(sheetRow);
-    var firstDataRow = (Number(config.headerRow) || 1) + 1;
+    var firstDataRow = Number(config.dataStartRow) || ((Number(config.headerRow) || 1) + 1);
     if (!rowNum || rowNum < firstDataRow) {
       return { success: false, message: "Baris data tidak valid." };
     }
@@ -1764,14 +1796,16 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
     var sheet = getSheetByGid(ss, config.gid);
 
     if (kodeToko) {
-      var rowKode = String(sheet.getRange(rowNum, 2).getDisplayValue() || "").trim();
+      // KODE OUTLET ada di kolom F (6).
+      var rowKode = String(sheet.getRange(rowNum, 6).getDisplayValue() || "").trim();
       if (rowKode && rowKode.toUpperCase() !== String(kodeToko).trim().toUpperCase()) {
         return { success: false, message: "Kode toko tidak cocok dengan baris yang dipilih." };
       }
     }
 
-    var planCell = sheet.getRange(rowNum, 7);
-    var realCell = sheet.getRange(rowNum, 8);
+    // PLAN di kolom J (10), REAL di kolom K (11).
+    var planCell = sheet.getRange(rowNum, 10);
+    var realCell = sheet.getRange(rowNum, 11);
     if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
     if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
 
@@ -1823,10 +1857,11 @@ function resolveLoyaltiDepoByKode_(kodeToko) {
 }
 
 /**
- * Simpan data Plan Loyalti 15jt UP pada sheet KONSEP untuk satu KODE TOKO.
- * Kategori PLAN : I PLAN, J REALISASI, K VOUCHER, L KETERANGAN.
- * Kategori Stok : M WFR2K, N WFR1K, O NEXTAR 2K, P NEXTAR CHOCOPIE,
- *                 Q AHH 500, R SIIP 1K, S SIIP2K, T PASTA 500.
+ * Simpan data Plan Loyalti 15jt UP pada sheet Plan UP (gid 218046208), kolom B–W.
+ * Layout: B KODE SALES, C NAMA SALES, D KODE ASS, E AREA, F KODE OUTLET,
+ *         G NAMA OUTLET, H TARGET, I KELAS, J PLAN, K REAL, L VOUCHER,
+ *         M TOTAL, N %, O KETERANGAN, P–W Stok Toko
+ *         (WFR2K, WFR1K, NEXTAR 2K, NEXTAR CHOCOPIE, AHH 500, SIIP 1K, SIIP2K, PASTA 500).
  * Baris baru dibuat bila toko belum ada.
  */
 function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales, extras) {
@@ -1913,65 +1948,66 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     var ss = SpreadsheetApp.openById(config.ssId);
     var sheet = getSheetByGid(ss, config.gid);
     var headerRow = Number(config.headerRow) || 1;
+    var firstDataRow = Number(config.dataStartRow) || (headerRow + 1);
     var lastRow = sheet.getLastRow();
     var targetRow = 0;
 
-    if (lastRow > headerRow) {
-      var kodeColumn = sheet.getRange(headerRow + 1, 7, lastRow - headerRow, 1).getDisplayValues();
+    if (lastRow >= firstDataRow) {
+      // KODE OUTLET ada di kolom F (6).
+      var kodeColumn = sheet.getRange(firstDataRow, 6, lastRow - firstDataRow + 1, 1).getDisplayValues();
       for (var i = 0; i < kodeColumn.length; i++) {
         var rowKode = String(kodeColumn[i][0] === undefined || kodeColumn[i][0] === null ? "" : kodeColumn[i][0]).trim();
         if (rowKode.toUpperCase() === kode.toUpperCase()) {
-          targetRow = headerRow + 1 + i;
+          targetRow = firstDataRow + i;
           break;
         }
       }
     }
 
     if (!targetRow) {
-      targetRow = Math.max(lastRow + 1, headerRow + 1);
+      // Baris baru: tulis blok B–W (kolom 2–23).
+      targetRow = Math.max(lastRow + 1, firstDataRow);
       var newValues = [];
-      for (var c = 0; c < 20; c++) newValues.push("");
-      newValues[0] = depoTxt;
-      newValues[1] = String(kodeSales || "").trim();
-      newValues[2] = String(namaSales || "").trim();
-      newValues[3] = typeSalesmanTxt;
-      newValues[4] = kodeAssTxt;
-      newValues[5] = namaAssTxt;
-      newValues[6] = kode;
-      newValues[7] = String(namaToko || "").trim();
-      sheet.getRange(targetRow, 1, 1, 20).setValues([newValues]);
-    } else if (kodeSales || namaSales || depoTxt) {
+      for (var c = 0; c < 22; c++) newValues.push("");
+      newValues[0] = String(kodeSales || "").trim();   // B KODE SALES
+      newValues[1] = String(namaSales || "").trim();   // C NAMA SALES
+      newValues[2] = kodeAssTxt;                       // D KODE ASS
+      newValues[3] = depoTxt;                          // E AREA
+      newValues[4] = kode;                             // F KODE OUTLET
+      newValues[5] = String(namaToko || "").trim();    // G NAMA OUTLET
+      newValues[8] = planNum;                          // J PLAN
+      newValues[9] = realNum;                          // K REAL
+      newValues[10] = voucherText;                     // L VOUCHER
+      newValues[13] = keteranganText;                  // O KETERANGAN
+      for (var st = 0; st < 8; st++) newValues[14 + st] = stokValues[st]; // P–W Stok
+      sheet.getRange(targetRow, 2, 1, 22).setValues([newValues]);
+    } else {
       // Lengkapi identitas yang belum ada pada baris yang sudah tersimpan.
-      var existingDepo = String(sheet.getRange(targetRow, 1).getDisplayValue() || "").trim();
-      var existingKode = String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim();
-      var existingNama = String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim();
-      var existingType = String(sheet.getRange(targetRow, 4).getDisplayValue() || "").trim();
-      var existingKodeAss = String(sheet.getRange(targetRow, 5).getDisplayValue() || "").trim();
-      var existingNamaAss = String(sheet.getRange(targetRow, 6).getDisplayValue() || "").trim();
-      if (!existingDepo && depoTxt) sheet.getRange(targetRow, 1).setValue(depoTxt);
-      if (!existingKode && kodeSales) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
-      if (!existingNama && namaSales) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
-      if (!existingType && typeSalesmanTxt) sheet.getRange(targetRow, 4).setValue(typeSalesmanTxt);
-      if (!existingKodeAss && kodeAssTxt) sheet.getRange(targetRow, 5).setValue(kodeAssTxt);
-      if (!existingNamaAss && namaAssTxt) sheet.getRange(targetRow, 6).setValue(namaAssTxt);
-    }
+      if (kodeSales) {
+        if (!String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
+      }
+      if (namaSales) {
+        if (!String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
+      }
+      if (kodeAssTxt) {
+        if (!String(sheet.getRange(targetRow, 4).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 4).setValue(kodeAssTxt);
+      }
+      if (depoTxt) {
+        if (!String(sheet.getRange(targetRow, 5).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 5).setValue(depoTxt);
+      }
+      if (namaToko) {
+        if (!String(sheet.getRange(targetRow, 7).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 7).setValue(String(namaToko).trim());
+      }
 
-    // Kolom I–T: PLAN, REALISASI, VOUCHER, KETERANGAN, lalu 8 kolom Stok Toko.
-    var writeValues = [
-      planNum,
-      realNum,
-      voucherText,
-      keteranganText,
-      stokValues[0],
-      stokValues[1],
-      stokValues[2],
-      stokValues[3],
-      stokValues[4],
-      stokValues[5],
-      stokValues[6],
-      stokValues[7]
-    ];
-    sheet.getRange(targetRow, 9, 1, writeValues.length).setValues([writeValues]);
+      // J PLAN, K REAL, L VOUCHER, O KETERANGAN (M TOTAL & N % dibiarkan).
+      sheet.getRange(targetRow, 10).setValue(planNum === "" ? "" : planNum);
+      sheet.getRange(targetRow, 11).setValue(realNum === "" ? "" : realNum);
+      sheet.getRange(targetRow, 12).setValue(voucherText);
+      sheet.getRange(targetRow, 15).setValue(keteranganText);
+
+      // P–W Stok Toko (8 kolom).
+      sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
+    }
 
     return {
       success: true,

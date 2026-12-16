@@ -62,18 +62,25 @@ var LOYALTI_STORE_LIST_SOURCE = {
 var LOYALTI_DATA_SOURCES = {
   planUp: {
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "639460321", // KONSEP
-    headerRow: 3,
-    storeList: LOYALTI_STORE_LIST_SOURCE,
+    gid: "218046208", // Plan UP
+    headerRow: 5,
+    subHeaderRow: 7,
+    dataStartRow: 9,
+    startColumn: 2,  // kolom B
+    endColumn: 23,   // kolom W
+    skipBlankFirstColumn: true,
     planMode: "all",
     planThreshold: 15
   },
   planDown: {
     ssId: LOYALTI_SPREADSHEET_ID,
-    gid: "1306552576", // loyalty f
+    gid: "214133200", // Plan DOWN
     headerRow: 5,
-    startColumn: 1, // kolom A
-    endColumn: 9,   // kolom I
+    subHeaderRow: 7,
+    dataStartRow: 9,
+    startColumn: 2,  // kolom B
+    endColumn: 15,   // kolom O
+    skipBlankFirstColumn: true,
     planMode: "all",
     planThreshold: 15
   },
@@ -101,19 +108,18 @@ var LOYALTI_DATA_SOURCES = {
 ```
 
 - **Plan Loyalti 15jt UP**:
-  - Menampilkan daftar toko **M LOYALTY** (kolom C–H: `AREA`, `KODEOUTLET`, `NAMA OUTLET`, `STATUS`, `TARGET`, `KELAS`) digabung dengan data sheet **KONSEP** (header baris ke-3), berdasarkan **KODE TOKO**.
-  - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input.
-  - Form input mengikuti layout sheet **KONSEP**:
-    - **Kategori PLAN (A–L)**: `DEPO`, `KODE SALESMAN`, `NAMA SALESMAN`, `TYPE SALESMAN`, `KODE ASS`, `NAMA ASS`, `KODE TOKO`, `NAMA TOKO`, `PLAN`, `REALISASI`, `VOUCHER`, `KETERANGAN`.
-    - **Kategori Stok Toko (M–T)**: `WFR2K`, `WFR1K`, `NEXTAR 2K`, `NEXTAR CHOCOPIE`, `AHH 500`, `SIIP 1K`, `SIIP2K`, `PASTA 500`.
-  - Penyimpanan dilakukan oleh `saveLoyaltiPlanUp`: PLAN/REALISASI/VOUCHER/KETERANGAN ke kolom **I–L**, stok ke kolom **M–T** (baris dibuat otomatis bila toko belum ada).
-  - **DEPO terisi otomatis**: diambil dari kolom AREA toko (M LOYALTY); bila kosong dipakai depo user yang login. Backend juga melengkapi DEPO dari AREA bila baris belum punya.
-  - **TYPE SALESMAN, KODE ASS, NAMA ASS terisi otomatis**: TYPE SALESMAN = 5 huruf pertama NAMA SALES (mis. `AEPDA-ADAN SAPUTRA` → `AEPDA`); KODE ASS & NAMA ASS diambil dari pemetaan ASSDA berdasarkan sales. Tersimpan ke kolom D, E, F pada sheet KONSEP.
+  - Sumber: sheet **Plan UP** (`gid=218046208`) pada spreadsheet `1yqTKJqDPMP_g2U-ZrneOjTWgSTiN5XyJcxC6WZxHb2k`, kolom **B–W**, header baris **5**, subheader baris **7**, data mulai baris **9**.
+  - Layout: `KODE SALES`, `NAMA SALES`, `KODE ASS`, `AREA`, `KODE OUTLET`, `NAMA OUTLET`, `TARGET`, `KELAS`, `PLAN` (J), `REAL` (K), `VOUCHER` (L), `TOTAL` (M), `%` (N), `KETERANGAN` (O), lalu Stok Toko (P–W): `WFR2K`, `WFR1K`, `NEXTAR 2K`, `NEXTAR CHOCOPIE`, `AHH 500`, `SIIP 1K`, `SIIP2K`, `PASTA 500`.
+  - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN, REAL, VOUCHER, KETERANGAN, dan Stok Toko.
+  - Penyimpanan dilakukan oleh `saveLoyaltiPlanUp`: PLAN/REAL/VOUCHER/KETERANGAN ke kolom **J, K, L, O**; stok ke kolom **P–W** (baris baru dibuat bila toko belum ada).
+  - **AREA/DEPO terisi otomatis** dari kolom AREA toko; bila kosong dipakai depo user yang login.
+  - **KODE ASS / NAMA ASS terisi otomatis** dari pemetaan ASSDA berdasarkan sales (kolom D).
 - **Plan Loyalti 15jt Down**:
-  - Sumber: sheet **loyalty f** (`gid=1306552576`), kolom **A–I**, header baris **5**.
-  - Kolom **G (PLAN)** dan **H (REAL)** diisi manual oleh sales.
+  - Sumber: sheet **Plan DOWN** (`gid=214133200`) pada spreadsheet yang sama, kolom **B–O**, header baris **5**, subheader baris **7**, data mulai baris **9**.
+  - Layout: `KODE SALES`, `NAMA SALES`, `KODE ASS`, `AREA`, `KODE OUTLET`, `NAMA OUTLET`, `TARGET`, `KELAS`, `PLAN` (J), `REAL` (K), `VOUCHER` (L), `TOTAL` (M), `%` (N), `KETERANGAN` (O).
+  - Kolom **J (PLAN)** dan **K (REAL)** diisi manual oleh sales.
   - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN/REAL (`saveLoyaltiPlanDown`).
-  - Baris dengan **kolom A (DEPO) kosong** tidak ditampilkan.
+  - Baris tanpa **KODE SALES** (mis. baris rumus kosong) tidak ditampilkan.
 - **Filter data UP & Down sesuai user login**:
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.

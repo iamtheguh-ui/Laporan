@@ -9952,11 +9952,11 @@
         subtitle: 'loyaltiUpSubtitle',
         status: 'loyaltiUpStatus',
         tableId: 'loyaltiUpTable',
-        mode: 'monitoring',
+        mode: 'plan',
         emptyTitle: 'Plan Loyalti 15jt UP belum terhubung',
         emptyMessage: 'Hubungkan spreadsheet sumber loyalti pada konfigurasi backend untuk menampilkan daftar toko loyalti.',
         noDataTitle: 'Belum ada data loyalti',
-        noDataMessage: 'Daftar toko dari sheet M LOYALTY belum bisa dibaca. Periksa konfigurasi sumber data di backend.'
+        noDataMessage: 'Daftar toko sheet Plan UP (kolom B–W) belum bisa dibaca. Periksa konfigurasi sumber data di backend.'
       },
       planDown: {
         title: 'Plan Loyalti 15jt Down',
@@ -9968,9 +9968,9 @@
         tableId: 'loyaltiDownTable',
         mode: 'plan',
         emptyTitle: 'Plan Loyalti 15jt Down belum terhubung',
-        emptyMessage: 'Hubungkan sheet loyalty f pada konfigurasi backend untuk menampilkan daftar Plan Loyalti 15jt Down.',
+        emptyMessage: 'Hubungkan sheet Plan DOWN pada konfigurasi backend untuk menampilkan daftar Plan Loyalti 15jt Down.',
         noDataTitle: 'Belum ada data Plan Loyalti 15jt Down',
-        noDataMessage: 'Sheet loyalty f belum memiliki baris data pada kolom A-I mulai baris 5.'
+        noDataMessage: 'Sheet Plan DOWN belum memiliki baris data pada kolom B–O mulai baris 9.'
       },
       monitoring: {
         title: 'Monitoring Loyalti',
@@ -10133,8 +10133,9 @@
     function buildLoyaltiStoreListTable_(headers, rows, tableId, key) {
       var namaIdx = findLoyaltiHeaderIndex_(headers, ['NAMA TOKO', 'NAMA OUTLET']);
       if (namaIdx < 0) namaIdx = 2;
-      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE TOKO', 'KODEOUTLET']);
+      var kodeIdx = findLoyaltiHeaderIndex_(headers, ['KODE TOKO', 'KODEOUTLET', 'KODE OUTLET']);
       var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      if (depoIdx < 0) depoIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
       if (depoIdx < 0) depoIdx = 0;
       var planIdx = findLoyaltiHeaderIndex_(headers, ['PLAN']);
 
@@ -10301,7 +10302,9 @@
     }
 
     function filterLoyaltiRowsByUser_(headers, rows) {
+      // Sheet Plan UP/Down memakai kolom AREA sebagai depo.
       var depoIdx = findLoyaltiHeaderIndex_(headers, ['DEPO']);
+      if (depoIdx < 0) depoIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
       if (depoIdx < 0) depoIdx = 0;
       var kodeSalesIdx = findLoyaltiHeaderIndex_(headers, ['KODE SALES', 'KODESALES']);
       var namaSalesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES', 'NAMASALES']);
@@ -10313,11 +10316,8 @@
       return (rows || []).filter(function(row) {
         var cells = row && row.cells ? row.cells : [];
         var depo = String(cells[depoIdx] === undefined || cells[depoIdx] === null ? '' : cells[depoIdx]).trim();
-        // Untuk data UP (gabungan M LOYALTY + KONSEP), kolom DEPO bisa kosong
-        // karena hanya terisi saat toko ada di KONSEP. Pakai AREA (kolom pertama).
-        if (!depo) depo = String(cells[0] === undefined || cells[0] === null ? '' : cells[0]).trim();
 
-        // Baris tanpa DEPO (kolom A kosong) tidak ditampilkan.
+        // Baris tanpa DEPO/AREA tidak ditampilkan.
         if (!depo) return false;
 
         // Manager/admin melihat semua depo.
@@ -11467,10 +11467,10 @@
 
       document.getElementById('loyaltiPlanEditModalLabel').innerHTML =
         '<i class="fas fa-pen-to-square me-2 text-danger"></i>' + (isUp ? 'Input Plan Loyalti 15jt UP' : 'Input Plan Loyalti 15jt Down');
-      document.getElementById('loyaltiPlanEditRealLabel').textContent = isUp ? 'REALISASI (juta)' : 'REAL (juta)';
+      document.getElementById('loyaltiPlanEditRealLabel').textContent = 'REAL (juta)';
       document.getElementById('loyaltiPlanEditInfo').innerHTML = isUp
-        ? '<i class="fas fa-info-circle me-1"></i>Kategori PLAN disimpan ke kolom <strong>I–L</strong>, Stok Toko ke kolom <strong>M–T</strong> sheet <strong>KONSEP</strong>.'
-        : '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>G</strong> dan <strong>H</strong> pada sheet <strong>loyalty f</strong>.';
+        ? '<i class="fas fa-info-circle me-1"></i>PLAN/REAL/VOUCHER/KETERANGAN disimpan ke kolom <strong>J, K, L, O</strong>; Stok Toko ke kolom <strong>P–W</strong> sheet <strong>Plan UP</strong>.'
+        : '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>J</strong> dan <strong>K</strong> sheet <strong>Plan DOWN</strong>.';
 
       var modalEl = document.getElementById('loyaltiPlanEditModal');
       if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
