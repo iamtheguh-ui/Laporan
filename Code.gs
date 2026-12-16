@@ -1237,8 +1237,20 @@ var LOYALTI_DATA_SOURCES = {
     startColumn: 2,  // kolom B
     endColumn: 15,   // kolom O
     skipBlankFirstColumn: true,
+    filterRayonHariIni: true, // hanya toko dengan RAYON sesuai hari ini
     planMode: "all",
     planThreshold: 15
+  },
+  // Sumber pemetaan KODE OUTLET -> RAYON untuk Plan Loyalti 15jt Down
+  // (sheet TARGET LOYALTY F, gid 1492936332, header baris 3, data mulai baris 5).
+  // Kolom E = KODEOUTLET, kolom AF = RAYON (R01–R06).
+  rayonDown: {
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "1492936332",
+    headerRow: 3,
+    dataStartRow: 5,
+    kodeColumn: 5,   // kolom E (KODEOUTLET)
+    rayonColumn: 32  // kolom AF (RAYON)
   },
   monitoring: {
     // Monitoring Loyalti — sumber baru (gid 1655065432).
@@ -1441,6 +1453,55 @@ function readLoyaltiSource_(source) {
   }
 
   return { headers: headers, rows: rows };
+}
+
+/**
+ * Hari & rayon untuk hari ini (zona waktu GMT+7 / WIB).
+ * Pemetaan: Senin=R01, Selasa=R02, Rabu=R03, Kamis=R04, Jumat=R05, Sabtu=R06.
+ * Minggu tidak memiliki rayon (rayon = "").
+ */
+function getLoyaltiRayonHariIni_() {
+  var namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  var day;
+  try {
+    // Apps Script: "u" = 1 (Senin) ... 7 (Minggu)
+    var iso = Number(Utilities.formatDate(new Date(), "GMT+7", "u"));
+    day = iso === 7 ? 0 : iso;
+  } catch (e) {
+    day = new Date().getDay();
+  }
+  var rayon = (day >= 1 && day <= 6) ? ("R0" + day) : "";
+  return { day: day, nama: namaHari[day], rayon: rayon };
+}
+
+/**
+ * Baca pemetaan KODE OUTLET (kolom E) -> RAYON (kolom AF) dari sheet TARGET LOYALTY F.
+ * Hanya membaca 2 kolom mulai baris data agar ringan.
+ */
+function getLoyaltiRayonMap_() {
+  var config = LOYALTI_DATA_SOURCES.rayonDown;
+  if (!config || !config.ssId || !config.gid) return null;
+  var ss = SpreadsheetApp.openById(config.ssId);
+  var sheet = getSheetByGid(ss, config.gid);
+  var firstRow = Number(config.dataStartRow) || 5;
+  var lastRow = sheet.getLastRow();
+  if (lastRow < firstRow) return {};
+
+  var kodeCol = Number(config.kodeColumn) || 5;
+  var rayonCol = Number(config.rayonColumn) || 32;
+  var rowCount = lastRow - firstRow + 1;
+  var kodeValues = sheet.getRange(firstRow, kodeCol, rowCount, 1).getDisplayValues();
+  var rayonValues = sheet.getRange(firstRow, rayonCol, rowCount, 1).getDisplayValues();
+
+  var map = {};
+  for (var i = 0; i < rowCount; i++) {
+    var kode = String(kodeValues[i][0] === undefined || kodeValues[i][0] === null ? "" : kodeValues[i][0]).trim().toUpperCase();
+    var rayon = String(rayonValues[i][0] === undefined || rayonValues[i][0] === null ? "" : rayonValues[i][0]).trim().toUpperCase();
+    if (!kode || !rayon) continue;
+    if (rayon.indexOf("R") !== 0) continue; // lewati baris header / teks lain
+    map[kode] = rayon;
+  }
+  return map;
 }
 
 function buildLoyaltiMergedRecord_(storeCells, storeCols, planCells, planCols) {
@@ -1738,7 +1799,39 @@ function getLoyaltiReportData(reportType) {
       });
     }
 
-    return {
+    // Plan Down: tampilkan hanya toko yang RAYON-nya sesuai hari ini.
+    var rayonInfo = null;
+    if (config.filterRayonHariIni) {
+      var hariIni = getLoyaltiRayonHariIni_();
+      rayonInfo = {
+        hari: hariIni.nama,
+        rayon: hariIni.rayon,
+        totalSebelumFilter: source.rows.length,
+        totalSesudahFilter: source.rows.length,
+        terfilter: false
+      };
+      if (hariIni.rayon) {
+        try {
+          var rayonMap = getLoyaltiRayonMap_();
+          var outletIdx = findLoyaltiColumnIndex_(source.headers, ["KODE OUTLET", "KODEOUTLET", "KD OUTLET", "KODE TOKO"]);
+          if (rayonMap && outletIdx >= 0) {
+            var targetRayon = hariIni.rayon.toUpperCase();
+            source.rows = source.rows.filter(function(row) {
+              var cells = row && row.cells ? row.cells : [];
+              var kode = String(getLoyaltiCell_(cells, outletIdx)).trim().toUpperCase();
+              var rayon = kode && rayonMap[kode] ? String(rayonMap[kode]).toUpperCase() : "";
+              return rayon === targetRayon;
+            });
+            rayonInfo.terfilter = true;
+            rayonInfo.totalSesudahFilter = source.rows.length;
+          }
+        } catch (rayonErr) {
+          rayonInfo.error = rayonErr.message;
+        }
+      }
+    }
+
+    var result = {
       success: true,
       configured: true,
       mode: String(config.planMode || "all"),
@@ -1747,6 +1840,8 @@ function getLoyaltiReportData(reportType) {
       summary: buildLoyaltiSummary_(source.headers, source.rows, config),
       lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
     };
+    if (rayonInfo) result.rayonInfo = rayonInfo;
+    return result;
   } catch (err) {
     return {
       success: false,

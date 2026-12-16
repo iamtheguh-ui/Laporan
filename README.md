@@ -81,8 +81,17 @@ var LOYALTI_DATA_SOURCES = {
     startColumn: 2,  // kolom B
     endColumn: 15,   // kolom O
     skipBlankFirstColumn: true,
+    filterRayonHariIni: true,
     planMode: "all",
     planThreshold: 15
+  },
+  rayonDown: {
+    ssId: LOYALTI_SPREADSHEET_ID,
+    gid: "1492936332", // TARGET LOYALTY F
+    headerRow: 3,
+    dataStartRow: 5,
+    kodeColumn: 5,   // kolom E (KODEOUTLET)
+    rayonColumn: 32  // kolom AF (RAYON)
   },
   monitoring: {
     ssId: "1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI",
@@ -121,6 +130,7 @@ var LOYALTI_DATA_SOURCES = {
   - Kolom **J (PLAN)** dan **K (REAL)** diisi manual oleh sales.
   - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN/REAL (`saveLoyaltiPlanDown`).
   - Baris tanpa **KODE SALES** (mis. baris rumus kosong) tidak ditampilkan.
+  - **Filter rayon hari ini**: hanya toko yang kolom **AF (RAYON)**-nya sesuai hari ini yang ditampilkan. Pemetaan diambil dari sheet **TARGET LOYALTY F** (`gid=1492936332`), kolom **E (KODEOUTLET)** dan **AF (RAYON)**, dicocokkan dengan **KODE OUTLET** di sheet Plan DOWN. Aturan hari: **Senin=R01, Selasa=R02, Rabu=R03, Kamis=R04, Jumat=R05, Sabtu=R06** (Minggu tanpa filter). Badge rayon hari ini tampil di header kartu.
 - **Filter data UP & Down sesuai user login**:
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.

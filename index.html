@@ -5695,7 +5695,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-arrow-trend-down"></i> Program Loyalti</span>
                         <h2>Plan Loyalti 15jt Down</h2>
-                        <p>Daftar toko Plan Loyalti 15jt Down. Klik <strong>nama toko</strong> untuk membuka form input PLAN dan REAL.</p>
+                        <p>Daftar toko Plan Loyalti 15jt Down yang <strong>sesuai rayon hari ini</strong> (kolom AF RAYON). Klik <strong>nama toko</strong> untuk membuka form input PLAN dan REAL.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="loyaltiDownUpdateDate">Menunggu data...</span></div>
@@ -5725,7 +5725,10 @@
                             <h5><i class="fas fa-arrow-trend-down me-2 text-danger"></i>Daftar Plan Loyalti 15jt Down</h5>
                             <small id="loyaltiDownSubtitle">Menunggu sumber data loyalti.</small>
                         </div>
-                        <span class="report-badge report-badge--wait" id="loyaltiDownStatus"><i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Terhubung</span>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="report-badge report-badge--wait" id="loyaltiDownStatus"><i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Terhubung</span>
+                            <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle d-none" id="loyaltiDownRayonBadge"></span>
+                        </div>
                     </div>
                     <div class="report-table-wrap" id="loyaltiDownTableWrapper"></div>
                 </div>
@@ -11182,6 +11185,21 @@
         }
       }
 
+      // Badge rayon hari ini untuk Plan Loyalti 15jt Down.
+      var rayonBadge = document.getElementById('loyaltiDownRayonBadge');
+      if (rayonBadge) {
+        if (key === 'planDown' && response && response.rayonInfo && response.rayonInfo.rayon) {
+          rayonBadge.textContent = 'Rayon ' + response.rayonInfo.rayon + ' • ' + response.rayonInfo.hari;
+          rayonBadge.classList.remove('d-none');
+          rayonBadge.title = response.rayonInfo.error
+            ? ('Gagal membaca peta rayon: ' + response.rayonInfo.error)
+            : ('Toko difilter sesuai kolom AF (RAYON) = ' + response.rayonInfo.rayon);
+        } else {
+          rayonBadge.textContent = '';
+          rayonBadge.classList.add('d-none');
+        }
+      }
+
       var summary = response && response.summary ? response.summary : null;
       if (config.mode === 'monitoring') updateMonitoringRing_(summary);
 
@@ -11293,7 +11311,11 @@
         if (!configured) {
           subtitle.textContent = 'Sumber data loyalti belum dikonfigurasi.';
         } else if (!rows.length) {
-          subtitle.textContent = config.noDataTitle || 'Belum ada baris data pada spreadsheet sumber.';
+          if (key === 'planDown' && response && response.rayonInfo && response.rayonInfo.rayon) {
+            subtitle.textContent = 'Tidak ada toko dengan Rayon ' + response.rayonInfo.rayon + ' (' + response.rayonInfo.hari + ') hari ini.';
+          } else {
+            subtitle.textContent = config.noDataTitle || 'Belum ada baris data pada spreadsheet sumber.';
+          }
         } else {
           var scopeText = canViewAllDepoLoyalti_(currentUserSession)
             ? 'semua depo'
@@ -11306,7 +11328,11 @@
               : ('sales binaan ' + (currentUserSession && currentUserSession.namaSls ? currentUserSession.namaSls : '-'));
           }
           var rowUnit = key === 'loginSalesman' ? 'salesman' : 'toko';
-          subtitle.textContent = (key === 'planDown' || key === 'planUp' || key === 'monitoring' || key === 'loginSalesman'
+          var rayonText = '';
+          if (key === 'planDown' && response && response.rayonInfo && response.rayonInfo.rayon) {
+            rayonText = 'Rayon ' + response.rayonInfo.rayon + ' (' + response.rayonInfo.hari + ') • ';
+          }
+          subtitle.textContent = rayonText + (key === 'planDown' || key === 'planUp' || key === 'monitoring' || key === 'loginSalesman'
             ? 'Menampilkan ' + rows.length + ' ' + rowUnit + ' (' + scopeText + ')'
             : 'Menampilkan ' + rows.length + ' ' + rowUnit) +
             (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';
@@ -11331,11 +11357,13 @@
       }
 
       if (!rows.length) {
-        wrapper.innerHTML = buildReportEmpty_(
-          'fa-folder-open',
-          config.noDataTitle || 'Belum ada data loyalti',
-          config.noDataMessage || 'Spreadsheet sumber sudah terhubung, tetapi belum ada baris data yang bisa ditampilkan.'
-        );
+        var emptyTitle = config.noDataTitle || 'Belum ada data loyalti';
+        var emptyMsg = config.noDataMessage || 'Spreadsheet sumber sudah terhubung, tetapi belum ada baris data yang bisa ditampilkan.';
+        if (key === 'planDown' && response && response.rayonInfo && response.rayonInfo.rayon) {
+          emptyTitle = 'Tidak ada toko untuk rayon hari ini';
+          emptyMsg = 'Tidak ada toko dengan Rayon ' + response.rayonInfo.rayon + ' (' + response.rayonInfo.hari + ') pada Plan Loyalti 15jt Down untuk cakupan akun Anda.';
+        }
+        wrapper.innerHTML = buildReportEmpty_('fa-folder-open', emptyTitle, emptyMsg);
         return;
       }
 
