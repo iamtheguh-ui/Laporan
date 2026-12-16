@@ -1985,7 +1985,7 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       newValues[5] = String(namaToko || "").trim();    // G NAMA OUTLET
       newValues[8] = planNum;                          // J PLAN
       newValues[9] = realNum;                          // K REAL
-      newValues[10] = voucherText;                     // L VOUCHER
+      // L (VOUCHER) tidak ditulis agar rumus di sheet tetap utuh.
       newValues[13] = keteranganText;                  // O KETERANGAN
       for (var st = 0; st < 8; st++) newValues[14 + st] = stokValues[st]; // P–W Stok
       sheet.getRange(targetRow, 2, 1, 22).setValues([newValues]);
@@ -2007,10 +2007,10 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
         if (!String(sheet.getRange(targetRow, 7).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 7).setValue(String(namaToko).trim());
       }
 
-      // J PLAN, K REAL, L VOUCHER, O KETERANGAN (M TOTAL & N % dibiarkan).
+      // J PLAN, K REAL, O KETERANGAN.
+      // L VOUCHER, M TOTAL, N % dibiarkan agar rumus di sheet tidak tertimpa.
       sheet.getRange(targetRow, 10).setValue(planNum === "" ? "" : planNum);
       sheet.getRange(targetRow, 11).setValue(realNum === "" ? "" : realNum);
-      sheet.getRange(targetRow, 12).setValue(voucherText);
       sheet.getRange(targetRow, 15).setValue(keteranganText);
 
       // P–W Stok Toko (8 kolom).
