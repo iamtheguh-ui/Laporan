@@ -2112,24 +2112,11 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
     }
 
-    // Salin otomatis ke sheet KONSEP (gid 639460321) — dicocokkan via KODE TOKO.
+    // Tulis ulang seluruh sheet KONSEP (gid 639460321) dari data Plan UP yang sudah terisi.
     var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
     try {
-      mirrorResult = mirrorLoyaltiPlanUpToKonsep_(config.mirror, {
-        depo: depoTxt,
-        kodeSales: String(kodeSales || "").trim(),
-        namaSales: namaSalesTxt,
-        typeSalesman: typeSalesmanTxt,
-        kodeAss: kodeAssTxt,
-        namaAss: namaAssTxt,
-        kode: kode,
-        namaToko: String(namaToko || "").trim(),
-        plan: planNum === "" ? "" : planNum,
-        real: realNum === "" ? "" : realNum,
-        voucher: voucherText,
-        keterangan: keteranganText,
-        stok: stokValues
-      });
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+      mirrorResult = rebuildLoyaltiKonsepFromPlanUp_(config.mirror);
     } catch (mirrorErr) {
       mirrorResult = { success: false, message: mirrorErr.message };
     }
@@ -2137,68 +2124,117 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
     return {
       success: true,
       message: "Data Plan Loyalti UP berhasil disimpan." +
-        (mirrorResult.success ? " Tersinkron ke KONSEP." : " Sinkron KONSEP gagal: " + mirrorResult.message),
+        (mirrorResult.success
+          ? " KONSEP diperbarui (" + mirrorResult.rowCount + " toko terisi)."
+          : " Sinkron KONSEP gagal: " + mirrorResult.message),
       sheetRow: targetRow,
       plan: planNum,
       real: realNum,
       konsepUpdated: !!mirrorResult.success,
-      konsepRow: mirrorResult.sheetRow || 0
+      konsepRowCount: mirrorResult.rowCount || 0
     };
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Plan UP: " + err.message };
   }
 }
 
+function isLoyaltiPlanUpFilledValue_(value) {
+  var s = String(value === undefined || value === null ? "" : value).trim();
+  return s !== "" && s !== "-";
+}
+
 /**
- * Salin data Plan UP ke sheet KONSEP (gid 639460321), dicocokkan lewat KODE TOKO (kolom G).
+ * TYPE SALESMAN dari NAMA SALESMAN: ambil prefix sebelum "-" (mis. AEPDA-ADAN SAPUTRA -> AEPDA);
+ * bila tidak ada "-", pakai 5 karakter pertama.
+ */
+function deriveLoyaltiTypeSalesman_(namaSales) {
+  var s = String(namaSales === undefined || namaSales === null ? "" : namaSales).trim();
+  if (!s) return "";
+  var dash = s.indexOf("-");
+  if (dash > 0) return s.slice(0, dash).trim().toUpperCase();
+  return s.toUpperCase().replace(/\s+/g, " ").trim().slice(0, 5).trim();
+}
+
+/**
+ * Tulis ulang seluruh data sheet KONSEP (gid 639460321) dari sheet Plan UP.
+ * Hanya toko yang sudah terisi (PLAN / REAL / KETERANGAN / Stok) yang dimasukkan,
+ * sehingga tidak ada baris lama/stale dan urutan mengikuti sheet Plan UP.
  * Kolom A–T: DEPO, KODE SALESMAN, NAMA SALESMAN, TYPE SALESMAN, KODE ASS, NAMA ASS,
  *            KODE TOKO, NAMA TOKO, PLAN, REALISASI, VOUCHER, KETERANGAN, 8 kolom Stok.
  */
-function mirrorLoyaltiPlanUpToKonsep_(mirror, data) {
+function rebuildLoyaltiKonsepFromPlanUp_(mirror) {
   if (!mirror || !mirror.ssId || !mirror.gid) {
     return { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
   }
-  var kode = String(data && data.kode ? data.kode : "").trim();
-  if (!kode) return { success: false, message: "Kode toko kosong." };
+  var config = LOYALTI_DATA_SOURCES.planUp;
+  if (!config || !config.ssId || !config.gid) {
+    return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
+  }
+
+  var source = readLoyaltiSource_({
+    ssId: config.ssId,
+    gid: config.gid,
+    headerRow: config.headerRow,
+    subHeaderRow: config.subHeaderRow,
+    dataStartRow: config.dataStartRow,
+    startColumn: config.startColumn,
+    endColumn: config.endColumn
+  });
+
+  var filledRows = (source.rows || []).filter(function(row) {
+    var cells = row && row.cells ? row.cells : [];
+    var kodeSales = String(cells[0] === undefined || cells[0] === null ? "" : cells[0]).trim();
+    if (!kodeSales) return false; // lewati baris ringkasan / tanpa KODE SALES
+    // Kolom manual: J PLAN (8), K REAL (9), O KETERANGAN (13), P–W Stok (14–21).
+    var checkIdx = [8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    for (var i = 0; i < checkIdx.length; i++) {
+      if (isLoyaltiPlanUpFilledValue_(cells[checkIdx[i]])) return true;
+    }
+    return false;
+  });
+
+  var output = filledRows.map(function(row) {
+    var c = row.cells || [];
+    function cell(idx) {
+      return c[idx] === undefined || c[idx] === null ? "" : String(c[idx]).trim();
+    }
+    var kodeSales = cell(0);
+    var namaSales = cell(1);
+    var assName = getLaporanAssNameBackend_(kodeSales, namaSales);
+    if (!assName || assName === "LAINNYA") assName = "";
+    var assKode = assName ? (getLaporanAssKodeBackend_(assName) || "") : "";
+    // Fallback KODE ASS ke kolom D Plan UP bila mapping tidak menemukan.
+    if (!assKode) assKode = cell(2);
+    var values = [
+      cell(3),                       // A DEPO <- AREA
+      kodeSales,                     // B KODE SALESMAN
+      namaSales,                     // C NAMA SALESMAN
+      deriveLoyaltiTypeSalesman_(namaSales), // D TYPE SALESMAN
+      assKode,                       // E KODE ASS
+      assName,                       // F NAMA ASS
+      cell(4),                       // G KODE TOKO <- KODE OUTLET
+      cell(5),                       // H NAMA TOKO <- NAMA OUTLET
+      cell(8),                       // I PLAN
+      cell(9),                       // J REALISASI
+      cell(10),                      // K VOUCHER
+      cell(13)                       // L KETERANGAN
+    ];
+    for (var s = 0; s < 8; s++) values.push(cell(14 + s)); // M–T Stok
+    return values;
+  });
 
   var ss = SpreadsheetApp.openById(mirror.ssId);
   var sheet = getSheetByGid(ss, mirror.gid);
   var firstRow = Number(mirror.dataStartRow) || ((Number(mirror.headerRow) || 1) + 1);
   var lastRow = sheet.getLastRow();
-  var targetRow = 0;
 
+  // Hapus seluruh baris data lama, lalu tulis ulang dari awal.
   if (lastRow >= firstRow) {
-    // KODE TOKO ada di kolom G (7).
-    var kodeCol = sheet.getRange(firstRow, 7, lastRow - firstRow + 1, 1).getDisplayValues();
-    for (var i = 0; i < kodeCol.length; i++) {
-      var rowKode = String(kodeCol[i][0] === undefined || kodeCol[i][0] === null ? "" : kodeCol[i][0]).trim();
-      if (rowKode.toUpperCase() === kode.toUpperCase()) {
-        targetRow = firstRow + i;
-        break;
-      }
-    }
+    sheet.getRange(firstRow, 1, lastRow - firstRow + 1, 20).clearContent();
+  }
+  if (output.length) {
+    sheet.getRange(firstRow, 1, output.length, 20).setValues(output);
   }
 
-  var values = [
-    data.depo || "",
-    data.kodeSales || "",
-    data.namaSales || "",
-    data.typeSalesman || "",
-    data.kodeAss || "",
-    data.namaAss || "",
-    kode,
-    data.namaToko || "",
-    data.plan === undefined ? "" : data.plan,
-    data.real === undefined ? "" : data.real,
-    data.voucher || "",
-    data.keterangan || ""
-  ];
-  var stok = data.stok || [];
-  for (var s = 0; s < 8; s++) values.push(stok[s] === undefined ? "" : stok[s]);
-
-  if (!targetRow) {
-    targetRow = Math.max(lastRow + 1, firstRow);
-  }
-  sheet.getRange(targetRow, 1, 1, 20).setValues([values]);
-  return { success: true, sheetRow: targetRow };
+  return { success: true, rowCount: output.length };
 }

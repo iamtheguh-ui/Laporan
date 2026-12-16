@@ -121,7 +121,7 @@ var LOYALTI_DATA_SOURCES = {
   - Layout: `KODE SALES`, `NAMA SALES`, `KODE ASS`, `AREA`, `KODE OUTLET`, `NAMA OUTLET`, `TARGET`, `KELAS`, `PLAN` (J), `REAL` (K), `VOUCHER` (L), `TOTAL` (M), `%` (N), `KETERANGAN` (O), lalu Stok Toko (P–W): `WFR2K`, `WFR1K`, `NEXTAR 2K`, `NEXTAR CHOCOPIE`, `AHH 500`, `SIIP 1K`, `SIIP2K`, `PASTA 500`.
   - Tampilan berupa **daftar nama toko**; klik nama toko untuk membuka popup input PLAN, REAL, VOUCHER, KETERANGAN, dan Stok Toko.
   - Penyimpanan dilakukan oleh `saveLoyaltiPlanUp`: PLAN/REAL/KETERANGAN ke kolom **J, K, O**; stok ke kolom **P–W**; kolom **L (VOUCHER), M (TOTAL), N (%)** dibiarkan agar rumus di sheet tidak tertimpa (baris baru dibuat bila toko belum ada).
-  - **Otomatis disalin ke sheet KONSEP** (`gid=639460321`) setiap kali salesman menyimpan: dicocokkan lewat **KODE TOKO** (kolom G), ditulis ke kolom A–T (`DEPO` s/d `PASTA 500`); baris baru dibuat bila belum ada.
+  - **Sheet KONSEP ditulis ulang otomatis** (`gid=639460321`) setiap kali salesman menyimpan: seluruh baris data lama dibersihkan lalu diisi ulang dari sheet Plan UP, hanya untuk toko yang **sudah terisi** (PLAN/REAL/KETERANGAN/Stok), dengan urutan mengikuti sheet Plan UP. Kolom A–T: `DEPO` s/d `PASTA 500` (`KODE ASS`/`NAMA ASS` diambil dari pemetaan ASSDA; `TYPE SALESMAN` dari prefix nama sales). Tidak ada baris baru/stale yang menumpuk.
   - **AREA/DEPO terisi otomatis** dari kolom AREA toko; bila kosong dipakai depo user yang login.
   - **KODE ASS / NAMA ASS terisi otomatis** dari pemetaan ASSDA berdasarkan sales (kolom D).
 - **Plan Loyalti 15jt Down**:
