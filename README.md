@@ -136,6 +136,7 @@ var LOYALTI_DATA_SOURCES = {
   - Saat tanggal berubah: input di **Plan UP** (`J:K` PLAN/REAL, `O` KETERANGAN, `P:W` Stok) dan **Plan DOWN** (`J:K` PLAN/REAL, `O` KETERANGAN) dikosongkan; sheet **KONSEP** ikut ditulis ulang menjadi kosong.
   - **Sel yang berisi rumus tidak dihapus** (dicek per sel dengan `getFormulas()`); kolom rumus `VOUCHER` (L), `TOTAL` (M), `%` (N) serta baris ringkasan di bawah daftar toko juga tidak disentuh.
   - Pemanggilan pertama setelah fitur dipasang hanya mencatat tanggal, tidak menghapus data hari itu; reset mulai berlaku pada pergantian hari berikutnya.
+  - **Jeda 17–20 Desember 2026**: reset otomatis dinonaktifkan sementara pada rentang tanggal tersebut (`LOYALTI_DAILY_RESET_PAUSE.start` s/d `.end`, inklusif, WIB) — data tidak dikosongkan saat ganti hari, tetapi tanggal terakhir tetap dicatat di Script Properties. Mulai **21 Desember 2026** reset otomatis aktif kembali seperti biasa.
 - **Filter data UP & Down sesuai user login**:
   - **Salesman**: hanya toko miliknya (dicocokkan lewat **KODE SALES** / **NAMA SALES**).
   - **ASS/Supervisor**: hanya toko pada **depo**-nya.

@@ -1477,6 +1477,21 @@ function getLoyaltiRayonHariIni_() {
 var LOYALTI_LAST_ACTIVE_DATE_PROP = "LOYALTI_LAST_ACTIVE_DATE";
 var _loyaltiDailyResetDoneFor = "";
 
+// Jeda reset otomatis: pada rentang tanggal ini (inklusif, WIB) reset tidak dijalankan.
+// Mulai tanggal setelah `end` (21 Des 2026) reset otomatis aktif kembali.
+var LOYALTI_DAILY_RESET_PAUSE = {
+  start: "2026-12-17",
+  end: "2026-12-20"
+};
+
+/** true bila reset otomatis dijedakan pada tanggal todayKey (yyyy-MM-dd). */
+function isLoyaltiDailyResetPaused_(todayKey) {
+  var cfg = LOYALTI_DAILY_RESET_PAUSE;
+  if (!cfg || !cfg.start || !cfg.end) return false;
+  var key = String(todayKey || "");
+  return key >= String(cfg.start) && key <= String(cfg.end);
+}
+
 /** Tanggal hari ini (WIB) format yyyy-MM-dd. */
 function getLoyaltiTodayKey_() {
   try {
@@ -1608,6 +1623,16 @@ function ensureLoyaltiDailyReset_() {
   var lastDate = "";
   if (props) {
     try { lastDate = String(props.getProperty(LOYALTI_LAST_ACTIVE_DATE_PROP) || ""); } catch (e2) { lastDate = ""; }
+  }
+
+  // Rentang jeda (17–20 Des 2026): tidak mengosongkan data, tetapi tanggal tetap dicatat
+  // agar saat jeda berakhir (21 Des) reset berjalan normal pada pergantian hari.
+  if (isLoyaltiDailyResetPaused_(today)) {
+    if (props) {
+      try { props.setProperty(LOYALTI_LAST_ACTIVE_DATE_PROP, today); } catch (ePause) {}
+    }
+    _loyaltiDailyResetDoneFor = today;
+    return { success: true, date: today, reset: false, paused: true, pauseUntil: LOYALTI_DAILY_RESET_PAUSE.end };
   }
 
   if (!lastDate) {
