@@ -1653,6 +1653,973 @@
         }
 
         /* ============================================================
+           BERANDA — RINGKASAN PERFORMA
+           ============================================================ */
+        #pane-beranda .beranda-hero {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 22px;
+            overflow: hidden;
+            padding: 24px 28px;
+            margin-bottom: 16px;
+            border-radius: 18px;
+            color: #f8fafc;
+            background:
+                radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.26), transparent 42%),
+                radial-gradient(circle at 10% 96%, rgba(245, 158, 11, 0.16), transparent 44%),
+                linear-gradient(130deg, #0b1424 0%, #122a4a 55%, #0e3b52 100%);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 44px -28px rgba(2, 6, 23, 0.75);
+        }
+        #pane-beranda .beranda-hero::after {
+            content: "";
+            position: absolute;
+            right: -70px;
+            top: -90px;
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 1px solid rgba(125, 211, 252, 0.16);
+            box-shadow: 0 0 0 34px rgba(125, 211, 252, 0.05), 0 0 0 68px rgba(125, 211, 252, 0.03);
+            pointer-events: none;
+        }
+        #pane-beranda .beranda-hero-copy,
+        #pane-beranda .beranda-hero-actions {
+            position: relative;
+            z-index: 1;
+        }
+        #pane-beranda .beranda-live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            color: #86efac;
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+        #pane-beranda .beranda-live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+            animation: berandaLivePulse 1.9s ease-out infinite;
+        }
+        @keyframes berandaLivePulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+            70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        #pane-beranda .beranda-hero h2 {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin: 11px 0 6px;
+            color: #f8fafc;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+        #pane-beranda .beranda-hero h2 i {
+            display: inline-grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            border-radius: 12px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(103, 232, 249, 0.28);
+            color: #67e8f9;
+            font-size: 1rem;
+        }
+        #pane-beranda .beranda-hero p {
+            margin: 0;
+            max-width: 520px;
+            color: rgba(226, 232, 240, 0.72);
+            font-size: 0.8rem;
+            line-height: 1.55;
+        }
+        #pane-beranda .beranda-scope-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        #pane-beranda .beranda-scope-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(103, 232, 249, 0.28);
+            color: #bae6fd;
+            font-size: 0.66rem;
+            font-weight: 700;
+            max-width: 100%;
+        }
+        #pane-beranda .beranda-scope-chip.beranda-chip-soft {
+            background: rgba(8, 18, 34, 0.4);
+            border-color: rgba(148, 163, 184, 0.24);
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        #pane-beranda .beranda-hero-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        #pane-beranda .beranda-update-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(8, 18, 34, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            color: #c7d7ee;
+            font-size: 0.67rem;
+            font-weight: 600;
+        }
+        #pane-beranda .beranda-update-chip i { color: #7dd3fc; }
+        #pane-beranda .beranda-action-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        #pane-beranda .beranda-action-row .btn {
+            border-radius: 9px;
+            font-size: 0.72rem;
+            padding: 0.48rem 0.85rem;
+            box-shadow: none;
+        }
+        #pane-beranda .beranda-action-row .btn-primary {
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            border-color: transparent;
+            color: #ffffff;
+            box-shadow: 0 10px 20px -12px rgba(56, 189, 248, 0.9);
+        }
+        #pane-beranda .beranda-action-row .btn-primary:hover {
+            background: linear-gradient(135deg, #7dd3fc 0%, #3b82f6 100%);
+            transform: translateY(-1px);
+        }
+
+        /* KPI utama Beranda */
+        #pane-beranda .beranda-metric-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        #pane-beranda .beranda-metric-card {
+            position: relative;
+            overflow: hidden;
+            padding: 16px 18px;
+            background: var(--app-surface);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -28px rgba(15, 23, 42, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        #pane-beranda .beranda-metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 34px -24px rgba(15, 23, 42, 0.4);
+        }
+        #pane-beranda .beranda-metric-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #cbd5e1;
+        }
+        #pane-beranda .beranda-metric-card.is-score::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        #pane-beranda .beranda-metric-card.is-loyalti::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        #pane-beranda .beranda-metric-card.is-store::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        #pane-beranda .beranda-metric-card.is-pending::before { background: linear-gradient(90deg, #8b5cf6, #d946ef); }
+        #pane-beranda .beranda-metric-top {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 11px;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-metric-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        #pane-beranda .beranda-metric-card.is-score .beranda-metric-icon { background: #eff6ff; color: #2563eb; }
+        #pane-beranda .beranda-metric-card.is-loyalti .beranda-metric-icon { background: #ecfdf5; color: #059669; }
+        #pane-beranda .beranda-metric-card.is-store .beranda-metric-icon { background: #fffbeb; color: #d97706; }
+        #pane-beranda .beranda-metric-card.is-pending .beranda-metric-icon { background: #f5f3ff; color: #7c3aed; }
+        #pane-beranda .beranda-metric-label {
+            overflow: hidden;
+            color: #64748b;
+            font-size: 0.61rem;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-metric-value {
+            display: block;
+            color: #0f172a;
+            font-size: 1.36rem;
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-metric-sub {
+            display: block;
+            margin-top: 6px;
+            min-height: 1.35em;
+            color: #94a3b8;
+            font-size: 0.68rem;
+            line-height: 1.45;
+        }
+
+        /* Kartu highlight */
+        #pane-beranda .beranda-card {
+            padding: 18px 20px 20px;
+            margin-bottom: 16px;
+            background: var(--app-surface);
+            border: 1px solid var(--app-border);
+            border-radius: 18px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 34px -30px rgba(15, 23, 42, 0.45);
+        }
+        #pane-beranda .beranda-card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 14px;
+            margin-bottom: 14px;
+        }
+        #pane-beranda .beranda-card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-card-title strong {
+            display: block;
+            color: #0f172a;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+        #pane-beranda .beranda-card-title small {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.68rem;
+            line-height: 1.4;
+        }
+        #pane-beranda .beranda-card-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            border-radius: 11px;
+            font-size: 0.9rem;
+            background: #eff6ff;
+            color: #2563eb;
+        }
+        #pane-beranda .beranda-card-icon.is-blue { background: #eff6ff; color: #2563eb; }
+        #pane-beranda .beranda-card-icon.is-green { background: #ecfdf5; color: #059669; }
+        #pane-beranda .beranda-card-icon.is-amber { background: #fffbeb; color: #d97706; }
+        #pane-beranda .beranda-card-icon.is-purple { background: #f5f3ff; color: #7c3aed; }
+        #pane-beranda .beranda-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #dbeafe;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 0.68rem;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: all 0.18s ease;
+        }
+        #pane-beranda .beranda-link-btn:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        #pane-beranda .beranda-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+        #pane-beranda .beranda-split.beranda-split-loyalti {
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        }
+        #pane-beranda .beranda-panel-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0 0 8px;
+            color: #334155;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        #pane-beranda .beranda-panel-title span.beranda-panel-hint {
+            color: #94a3b8;
+            font-size: 0.64rem;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+        #pane-beranda .beranda-divider {
+            height: 1px;
+            margin: 14px 0;
+            background: #eef2f8;
+        }
+
+        /* Ranking list */
+        #pane-beranda .beranda-rank-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px dashed #eef2f8;
+        }
+        #pane-beranda .beranda-rank-item:last-child { border-bottom: none; }
+        #pane-beranda .beranda-rank-no {
+            display: inline-grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            flex: 0 0 26px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.68rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-rank-no.is-1 { background: #fef3c7; color: #b45309; }
+        #pane-beranda .beranda-rank-no.is-2 { background: #f1f5f9; color: #475569; }
+        #pane-beranda .beranda-rank-no.is-3 { background: #ffedd5; color: #c2410c; }
+        #pane-beranda .beranda-avatar {
+            display: inline-grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #2563eb, #38bdf8);
+            color: #ffffff;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+        #pane-beranda .beranda-rank-item:nth-child(2) .beranda-avatar { background: linear-gradient(135deg, #059669, #34d399); }
+        #pane-beranda .beranda-rank-item:nth-child(3) .beranda-avatar { background: linear-gradient(135deg, #d97706, #fbbf24); }
+        #pane-beranda .beranda-rank-item:nth-child(4) .beranda-avatar { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
+        #pane-beranda .beranda-rank-item:nth-child(5) .beranda-avatar { background: linear-gradient(135deg, #be185d, #f472b6); }
+        #pane-beranda .beranda-rank-main {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-rank-name {
+            display: block;
+            overflow: hidden;
+            color: #0f172a;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-rank-sub {
+            display: block;
+            overflow: hidden;
+            margin-top: 1px;
+            color: #94a3b8;
+            font-size: 0.66rem;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-rank-val {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            flex: 0 0 auto;
+            text-align: right;
+        }
+        #pane-beranda .beranda-rank-score {
+            color: #0f172a;
+            font-size: 0.86rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-rank-extra {
+            color: #64748b;
+            font-size: 0.68rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-bar {
+            display: block;
+            height: 6px;
+            margin-top: 5px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #eef2f8;
+        }
+        #pane-beranda .beranda-bar i {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+        }
+        #pane-beranda .beranda-bar i.is-good { background: linear-gradient(90deg, #10b981, #34d399); }
+        #pane-beranda .beranda-bar i.is-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        #pane-beranda .beranda-bar i.is-low { background: linear-gradient(90deg, #ef4444, #f87171); }
+        #pane-beranda .beranda-pct-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        #pane-beranda .beranda-pct-badge.is-good { background: #ecfdf5; color: #047857; }
+        #pane-beranda .beranda-pct-badge.is-warn { background: #fffbeb; color: #b45309; }
+        #pane-beranda .beranda-pct-badge.is-low { background: #fef2f2; color: #b91c1c; }
+
+        /* Pencapaian tertinggi per KPI */
+        #pane-beranda .beranda-kpi-best-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+        }
+        #pane-beranda .beranda-kpi-best {
+            padding: 9px 11px;
+            border: 1px solid #eef2f8;
+            border-radius: 11px;
+            background: #fbfdff;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-kpi-best-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        #pane-beranda .beranda-kpi-best-label {
+            overflow: hidden;
+            color: #64748b;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-kpi-best-val {
+            color: #0f766e;
+            font-size: 0.78rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        #pane-beranda .beranda-kpi-best-name {
+            display: block;
+            overflow: hidden;
+            margin-top: 3px;
+            color: #334155;
+            font-size: 0.68rem;
+            font-weight: 600;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        /* Panel skor pribadi salesman */
+        #pane-beranda .beranda-me-panel {
+            display: grid;
+            grid-template-columns: 180px minmax(0, 1fr);
+            gap: 20px;
+            align-items: center;
+        }
+        #pane-beranda .beranda-me-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 18px 14px;
+            border-radius: 16px;
+            background:
+                radial-gradient(circle at 80% 12%, rgba(56, 189, 248, 0.22), transparent 46%),
+                linear-gradient(140deg, #0f172a, #1e3a8a);
+            color: #ffffff;
+            text-align: center;
+        }
+        #pane-beranda .beranda-me-score-label {
+            color: rgba(226, 232, 240, 0.7);
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        #pane-beranda .beranda-me-score-value {
+            font-size: 2.1rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-me-score-rank {
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(103, 232, 249, 0.3);
+            color: #bae6fd;
+            font-size: 0.64rem;
+            font-weight: 700;
+        }
+        #pane-beranda .beranda-me-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px 16px;
+        }
+        #pane-beranda .beranda-me-metric-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 2px;
+        }
+        #pane-beranda .beranda-me-metric-label {
+            color: #475569;
+            font-size: 0.68rem;
+            font-weight: 700;
+        }
+        #pane-beranda .beranda-me-metric-val {
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Loyalti */
+        #pane-beranda .beranda-loyalti-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        #pane-beranda .beranda-loyalti-chip {
+            padding: 10px 12px;
+            border: 1px solid #eef2f8;
+            border-radius: 12px;
+            background: #fbfdff;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-loyalti-chip span {
+            display: block;
+            overflow: hidden;
+            color: #64748b;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-loyalti-chip strong {
+            display: block;
+            margin-top: 3px;
+            overflow: hidden;
+            color: #0f172a;
+            font-size: 0.92rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-loyalti-strip.beranda-compare-strip {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            margin-bottom: 0;
+        }
+        #pane-beranda .beranda-ach-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        #pane-beranda .beranda-ach-bar-row .beranda-bar {
+            flex: 1 1 auto;
+            height: 8px;
+            margin-top: 0;
+        }
+        #pane-beranda .beranda-ach-bar-row .beranda-bar i {
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+        }
+        #pane-beranda .beranda-ach-bar-row .beranda-bar i.is-good { background: linear-gradient(90deg, #10b981, #34d399); }
+        #pane-beranda .beranda-ach-bar-row .beranda-bar i.is-low { background: linear-gradient(90deg, #ef4444, #f87171); }
+        #pane-beranda .beranda-area-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+        #pane-beranda .beranda-area-card {
+            padding: 10px 12px;
+            border: 1px solid #eef2f8;
+            border-radius: 12px;
+            background: #fbfdff;
+            min-width: 0;
+        }
+        #pane-beranda .beranda-area-name {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            color: #334155;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        #pane-beranda .beranda-area-store {
+            display: block;
+            margin-top: 3px;
+            color: #0f172a;
+            font-size: 0.8rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-area-sub {
+            display: block;
+            margin-top: 1px;
+            color: #94a3b8;
+            font-size: 0.62rem;
+        }
+        #pane-beranda .beranda-store-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px dashed #eef2f8;
+        }
+        #pane-beranda .beranda-store-item:last-child { border-bottom: none; }
+        #pane-beranda .beranda-store-badge {
+            display: inline-grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            flex: 0 0 26px;
+            border-radius: 9px;
+            background: #ecfdf5;
+            color: #059669;
+            font-size: 0.68rem;
+        }
+        #pane-beranda .beranda-store-body { flex: 1 1 auto; min-width: 0; }
+        #pane-beranda .beranda-store-name {
+            display: block;
+            overflow: hidden;
+            color: #0f172a;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-store-sub {
+            display: block;
+            overflow: hidden;
+            margin-top: 1px;
+            color: #94a3b8;
+            font-size: 0.64rem;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-store-val {
+            flex: 0 0 auto;
+            text-align: right;
+        }
+        #pane-beranda .beranda-store-real {
+            display: block;
+            color: #047857;
+            font-size: 0.78rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        #pane-beranda .beranda-store-pct {
+            display: inline-block;
+            margin-top: 3px;
+        }
+        #pane-beranda .beranda-achiever-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        #pane-beranda .beranda-achiever-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #047857;
+            font-size: 0.66rem;
+            font-weight: 700;
+        }
+        #pane-beranda .beranda-achiever-chip b { font-weight: 800; }
+        #pane-beranda .beranda-achiever-chip span {
+            overflow: hidden;
+            max-width: 170px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        /* Pengajuan */
+        #pane-beranda .beranda-pengajuan-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        #pane-beranda .beranda-pengajuan-tile {
+            display: block;
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #eef2f8;
+            border-radius: 14px;
+            background: #fbfdff;
+            text-align: left;
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+        #pane-beranda .beranda-pengajuan-tile:hover {
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+            box-shadow: 0 14px 26px -22px rgba(15, 23, 42, 0.5);
+        }
+        #pane-beranda .beranda-pengajuan-tile-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        #pane-beranda .beranda-pengajuan-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            border-radius: 9px;
+            font-size: 0.78rem;
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+        #pane-beranda .beranda-pengajuan-tile.is-amber .beranda-pengajuan-icon { background: #fffbeb; color: #d97706; }
+        #pane-beranda .beranda-pengajuan-tile.is-rose .beranda-pengajuan-icon { background: #fff1f2; color: #e11d48; }
+        #pane-beranda .beranda-pengajuan-tile.is-blue .beranda-pengajuan-icon { background: #eff6ff; color: #2563eb; }
+        #pane-beranda .beranda-pengajuan-tile.is-slate .beranda-pengajuan-icon { background: #f1f5f9; color: #475569; }
+        #pane-beranda .beranda-pengajuan-label {
+            overflow: hidden;
+            color: #334155;
+            font-size: 0.74rem;
+            font-weight: 800;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-pengajuan-total {
+            display: block;
+            color: #0f172a;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-beranda .beranda-pengajuan-total small {
+            color: #94a3b8;
+            font-size: 0.64rem;
+            font-weight: 600;
+            letter-spacing: 0;
+        }
+        #pane-beranda .beranda-pengajuan-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 8px;
+        }
+        #pane-beranda .beranda-recent-list { display: block; }
+        #pane-beranda .beranda-recent-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 8px;
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background 0.16s ease;
+        }
+        #pane-beranda .beranda-recent-item:hover { background: #f8fafc; }
+        #pane-beranda .beranda-recent-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            border-radius: 9px;
+            font-size: 0.74rem;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        #pane-beranda .beranda-recent-icon.is-amber { background: #fffbeb; color: #d97706; }
+        #pane-beranda .beranda-recent-icon.is-rose { background: #fff1f2; color: #e11d48; }
+        #pane-beranda .beranda-recent-icon.is-blue { background: #eff6ff; color: #2563eb; }
+        #pane-beranda .beranda-recent-main { flex: 1 1 auto; min-width: 0; }
+        #pane-beranda .beranda-recent-title {
+            overflow: hidden;
+            color: #0f172a;
+            font-size: 0.76rem;
+            font-weight: 700;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-recent-title span { color: #64748b; font-weight: 600; }
+        #pane-beranda .beranda-recent-sub {
+            overflow: hidden;
+            margin-top: 1px;
+            color: #94a3b8;
+            font-size: 0.64rem;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #pane-beranda .beranda-status-badge {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.58rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        #pane-beranda .beranda-status-badge.is-pending { background: #fffbeb; color: #b45309; }
+        #pane-beranda .beranda-status-badge.is-validated { background: #ecfdf5; color: #047857; }
+        #pane-beranda .beranda-status-badge.is-rejected { background: #fef2f2; color: #b91c1c; }
+        #pane-beranda .beranda-status-badge.is-other { background: #f1f5f9; color: #64748b; }
+
+        /* Quick links */
+        #pane-beranda .beranda-quick-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        #pane-beranda .beranda-quick-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 11px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 700;
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+        #pane-beranda .beranda-quick-link:hover {
+            border-color: #bfdbfe;
+            background: #eff6ff;
+            color: #1d4ed8;
+            transform: translateY(-1px);
+        }
+        #pane-beranda .beranda-quick-link i { color: #2563eb; }
+
+        /* Empty / loading */
+        #pane-beranda .beranda-empty {
+            padding: 24px 14px;
+            color: #94a3b8;
+            font-size: 0.74rem;
+            text-align: center;
+        }
+        #pane-beranda .beranda-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            padding: 26px 14px;
+            color: #64748b;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        #pane-beranda .beranda-loading i { color: #2563eb; }
+
+        @media (max-width: 1199.98px) {
+            #pane-beranda .beranda-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #pane-beranda .beranda-pengajuan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #pane-beranda .beranda-loyalti-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #pane-beranda .beranda-area-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 991.98px) {
+            #pane-beranda .beranda-split,
+            #pane-beranda .beranda-split.beranda-split-loyalti { grid-template-columns: 1fr; gap: 16px; }
+        }
+        @media (max-width: 767.98px) {
+            #pane-beranda .beranda-hero { flex-direction: column; padding: 20px; }
+            #pane-beranda .beranda-hero-actions { align-items: flex-start; }
+            #pane-beranda .beranda-action-row { justify-content: flex-start; }
+            #pane-beranda .beranda-me-panel { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-card { padding: 16px 14px 18px; }
+        }
+        @media (max-width: 575.98px) {
+            #pane-beranda .beranda-metric-grid { grid-template-columns: 1fr; gap: 10px; }
+            #pane-beranda .beranda-pengajuan-grid { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-loyalti-strip { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-loyalti-strip.beranda-compare-strip { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-area-grid { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-kpi-best-grid { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-me-metrics { grid-template-columns: 1fr; }
+            #pane-beranda .beranda-hero { padding: 18px; border-radius: 16px; }
+            #pane-beranda .beranda-hero h2 { font-size: 1.22rem; }
+        }
+
+        /* ============================================================
            OMSET REALTIME — LIVE PERFORMANCE DASHBOARD
            ============================================================ */
         #pane-omsetrealtime .omset-hero {
@@ -3953,16 +4920,23 @@
 
             <ul class="nav flex-column">
                 <li class="nav-item"><div class="sidebar-section-title">Menu Utama</div></li>
+                <!-- MENU BERANDA -->
+                <li class="nav-item">
+                    <a class="nav-link active" id="nav-beranda" data-tab="beranda" href="#" onclick="switchTab('beranda', this)">
+                        <i class="fas fa-house me-2 text-primary"></i>BERANDA
+                    </a>
+                </li>
+
                 <!-- MENU OMSET REALTIME -->
                 <li class="nav-item">
-                    <a class="nav-link active" href="#" onclick="switchTab('omsetrealtime', this)">
+                    <a class="nav-link" data-tab="omsetrealtime" href="#" onclick="switchTab('omsetrealtime', this)">
                         <i class="fas fa-chart-line me-2 text-warning"></i>OMSET REALTIME
                     </a>
                 </li>
 
                 <!-- MONITORING BY TOKO -->
                 <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="switchTab('monitoring', this)">
+                    <a class="nav-link" data-tab="monitoring" href="#" onclick="switchTab('monitoring', this)">
                         <i class="fas fa-desktop me-2 text-info"></i>MONITORING BY TOKO
                     </a>
                 </li>
@@ -3974,16 +4948,16 @@
                         <i class="fas fa-chevron-down small"></i>
                     </a>
                     <div class="collapse ps-3" id="laporanCollapse">
-                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-salesman', this)">
+                        <a class="nav-link py-1 px-2 small" data-tab="laporan-salesman" href="#" onclick="switchTab('laporan-salesman', this)">
                             <i class="fas fa-clipboard-list me-1"></i>Laporan Salesman
                         </a>
-                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-loyalti-up', this)">
+                        <a class="nav-link py-1 px-2 small" data-tab="laporan-loyalti-up" href="#" onclick="switchTab('laporan-loyalti-up', this)">
                             <i class="fas fa-arrow-trend-up me-1"></i>Plan Loyalti 15jt UP
                         </a>
-                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-loyalti-down', this)">
+                        <a class="nav-link py-1 px-2 small" data-tab="laporan-loyalti-down" href="#" onclick="switchTab('laporan-loyalti-down', this)">
                             <i class="fas fa-arrow-trend-down me-1"></i>Plan Loyalti 15jt Down
                         </a>
-                        <a class="nav-link py-1 px-2 small" href="#" onclick="switchTab('laporan-monitoring-loyalti', this)">
+                        <a class="nav-link py-1 px-2 small" data-tab="laporan-monitoring-loyalti" href="#" onclick="switchTab('laporan-monitoring-loyalti', this)">
                             <i class="fas fa-chart-pie me-1"></i>Monitoring Loyalti
                         </a>
                     </div>
@@ -4079,7 +5053,7 @@
 
                 <!-- SCORECARD -->
                 <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="switchTab('scorecard', this)">
+                    <a class="nav-link" data-tab="scorecard" href="#" onclick="switchTab('scorecard', this)">
                         <i class="fas fa-clipboard-check me-2"></i>SCORECARD
                     </a>
                 </li>
@@ -4107,16 +5081,16 @@
                         <i class="fas fa-chevron-down small"></i>
                     </a>
                     <div class="collapse ps-3" id="pengajuanCollapse">
-                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-absensi" href="#" onclick="switchTab('pengajuan-absensi', this)">
+                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-absensi" data-tab="pengajuan-absensi" href="#" onclick="switchTab('pengajuan-absensi', this)">
                             <i class="fas fa-user-check me-1 text-warning"></i>Absensi Salesman
                         </a>
-                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-bscn" href="#" onclick="switchTab('pengajuan-bscn', this)">
+                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-bscn" data-tab="pengajuan-bscn" href="#" onclick="switchTab('pengajuan-bscn', this)">
                             <i class="fas fa-file-invoice-dollar me-1 text-danger"></i>Pengajuan BS & CN
                         </a>
-                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-noo" href="#" onclick="switchTab('pengajuan-noo', this)">
+                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-noo" data-tab="pengajuan-noo" href="#" onclick="switchTab('pengajuan-noo', this)">
                             <i class="fas fa-store me-1 text-info"></i>Pengajuan NOO
                         </a>
-                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-inactive" href="#" onclick="switchTab('pengajuan-inactive', this)">
+                        <a class="nav-link py-1 px-2 small text-light" id="nav-pengajuan-inactive" data-tab="pengajuan-inactive" href="#" onclick="switchTab('pengajuan-inactive', this)">
                             <i class="fas fa-store-slash me-1 text-secondary"></i>Inactive Toko
                         </a>
                     </div>
@@ -4141,8 +5115,123 @@
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 container-main">
 
+            <!-- MENU BERANDA PANE -->
+            <div id="pane-beranda" class="content-pane">
+                <div class="beranda-hero">
+                    <div class="beranda-hero-copy">
+                        <span class="beranda-live-badge"><span class="beranda-live-dot"></span> Ringkasan Hari Ini</span>
+                        <h2><i class="fas fa-house"></i> Beranda</h2>
+                        <p id="berandaHeroSubtitle">Highlight performa salesman, toko loyalti, dan pengajuan.</p>
+                        <div class="beranda-scope-row">
+                            <span class="beranda-scope-chip" id="berandaScopeChip"><i class="fas fa-users me-1"></i> Memuat cakupan...</span>
+                            <span class="beranda-scope-chip beranda-chip-soft" id="berandaDateChip"><i class="far fa-calendar me-1"></i> -</span>
+                        </div>
+                    </div>
+                    <div class="beranda-hero-actions">
+                        <div class="beranda-update-chip"><i class="far fa-clock"></i> <span id="berandaUpdateDate">Update: Memuat...</span></div>
+                        <div class="beranda-action-row">
+                            <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold" onclick="loadBerandaData(true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="beranda-metric-grid" id="berandaKpiGrid">
+                    <div class="beranda-metric-card is-score">
+                        <div class="beranda-metric-top">
+                            <span class="beranda-metric-icon"><i class="fas fa-clipboard-check"></i></span>
+                            <span class="beranda-metric-label">Rata-rata Skor Scorecard</span>
+                        </div>
+                        <strong class="beranda-metric-value">-</strong>
+                        <span class="beranda-metric-sub">Memuat data...</span>
+                    </div>
+                    <div class="beranda-metric-card is-loyalti">
+                        <div class="beranda-metric-top">
+                            <span class="beranda-metric-icon"><i class="fas fa-bullseye"></i></span>
+                            <span class="beranda-metric-label">Capaian Toko Loyalti</span>
+                        </div>
+                        <strong class="beranda-metric-value">-</strong>
+                        <span class="beranda-metric-sub">Memuat data...</span>
+                    </div>
+                    <div class="beranda-metric-card is-store">
+                        <div class="beranda-metric-top">
+                            <span class="beranda-metric-icon"><i class="fas fa-store"></i></span>
+                            <span class="beranda-metric-label">Toko Capai 100%</span>
+                        </div>
+                        <strong class="beranda-metric-value">-</strong>
+                        <span class="beranda-metric-sub">Memuat data...</span>
+                    </div>
+                    <div class="beranda-metric-card is-pending">
+                        <div class="beranda-metric-top">
+                            <span class="beranda-metric-icon"><i class="fas fa-paper-plane"></i></span>
+                            <span class="beranda-metric-label">Pengajuan Menunggu Validasi</span>
+                        </div>
+                        <strong class="beranda-metric-value">-</strong>
+                        <span class="beranda-metric-sub">Memuat data...</span>
+                    </div>
+                </div>
+
+                <section class="beranda-card" id="berandaScorecardCard">
+                    <div class="beranda-card-head">
+                        <div class="beranda-card-title">
+                            <span class="beranda-card-icon is-blue"><i class="fas fa-clipboard-check"></i></span>
+                            <div>
+                                <strong>Highlight Scorecard</strong>
+                                <small id="berandaScorecardSubtitle">Pencapaian KPI salesman terbaik</small>
+                            </div>
+                        </div>
+                        <button type="button" class="beranda-link-btn" onclick="openBerandaMenu('scorecard')">Buka Scorecard <i class="fas fa-arrow-right ms-1"></i></button>
+                    </div>
+                    <div id="berandaScorecardBody">
+                        <div class="beranda-loading"><i class="fas fa-spinner fa-spin"></i> Memuat highlight Scorecard...</div>
+                    </div>
+                </section>
+
+                <section class="beranda-card" id="berandaLoyaltiCard">
+                    <div class="beranda-card-head">
+                        <div class="beranda-card-title">
+                            <span class="beranda-card-icon is-green"><i class="fas fa-bullseye"></i></span>
+                            <div>
+                                <strong>Highlight Toko Loyalti</strong>
+                                <small id="berandaLoyaltiSubtitle">Toko & salesman dengan realisasi loyalti terbaik</small>
+                            </div>
+                        </div>
+                        <button type="button" class="beranda-link-btn" onclick="openBerandaMenu('laporan-monitoring-loyalti')">Buka Monitoring Loyalti <i class="fas fa-arrow-right ms-1"></i></button>
+                    </div>
+                    <div id="berandaLoyaltiBody">
+                        <div class="beranda-loading"><i class="fas fa-spinner fa-spin"></i> Memuat highlight Toko Loyalti...</div>
+                    </div>
+                </section>
+
+                <section class="beranda-card" id="berandaPengajuanCard">
+                    <div class="beranda-card-head">
+                        <div class="beranda-card-title">
+                            <span class="beranda-card-icon is-purple"><i class="fas fa-paper-plane"></i></span>
+                            <div>
+                                <strong>Ringkasan Pengajuan</strong>
+                                <small>Absensi, BS & CN, NOO, dan Inactive Toko</small>
+                            </div>
+                        </div>
+                        <button type="button" class="beranda-link-btn" onclick="openBerandaMenu('pengajuan-absensi')">Buka Menu Pengajuan <i class="fas fa-arrow-right ms-1"></i></button>
+                    </div>
+                    <div id="berandaPengajuanBody">
+                        <div class="beranda-loading"><i class="fas fa-spinner fa-spin"></i> Memuat ringkasan pengajuan...</div>
+                    </div>
+                </section>
+
+                <div class="beranda-quick-links">
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('scorecard')"><i class="fas fa-clipboard-check"></i> Scorecard</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('laporan-monitoring-loyalti')"><i class="fas fa-chart-pie"></i> Monitoring Loyalti</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('laporan-loyalti-up')"><i class="fas fa-arrow-trend-up"></i> Plan Loyalti 15jt UP</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('laporan-loyalti-down')"><i class="fas fa-arrow-trend-down"></i> Plan Loyalti 15jt Down</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('omsetrealtime')"><i class="fas fa-chart-line"></i> Omset Realtime</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('pengajuan-bscn')"><i class="fas fa-file-invoice-dollar"></i> BS & CN</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('pengajuan-noo')"><i class="fas fa-store"></i> NOO</button>
+                    <button type="button" class="beranda-quick-link" onclick="openBerandaMenu('pengajuan-inactive')"><i class="fas fa-store-slash"></i> Inactive Toko</button>
+                </div>
+            </div>
+
             <!-- MENU OMSET REALTIME PANE -->
-            <div id="pane-omsetrealtime" class="content-pane">
+            <div id="pane-omsetrealtime" class="content-pane" style="display: none;">
                 <div class="omset-hero">
                     <div class="omset-hero-copy">
                         <span class="omset-live-badge"><span class="omset-live-dot"></span> Live Data</span>
@@ -6348,7 +7437,7 @@
         }
         document.getElementById('app-view').style.display = 'block';
 
-        try { loadOmsetRealtimeData(); } catch (dataErr) { console.error('Load data error:', dataErr); }
+        try { switchTab('beranda', document.getElementById('nav-beranda')); } catch (dataErr) { console.error('Load data error:', dataErr); }
       } else {
         handleLogout();
       }
@@ -6498,7 +7587,7 @@
                   loginView.style.display = 'none';
                 }
                 document.getElementById('app-view').style.display = 'block';
-                loadOmsetRealtimeData();
+                switchTab('beranda', document.getElementById('nav-beranda'));
             } else {
                 alert('Gagal Login: ' + (response ? response.message : 'Respon kosong'));
             }
@@ -6529,6 +7618,7 @@
           loginView.style.display = 'none';
         }
         document.getElementById('app-view').style.display = 'block';
+        try { switchTab('beranda', document.getElementById('nav-beranda')); } catch (berandaErr) { console.error('Beranda error:', berandaErr); }
       }, 500);
     }
   }
@@ -6680,6 +7770,9 @@
 
     function handleLogout() {
       currentUserSession = null;
+      cachedBerandaData = null;
+      cachedBerandaAt = 0;
+      berandaRequestSeq++;
       laporanRecapDateFilter = '';
       try { updateMonitoringLoginMenuVisibility(null); } catch (menuErr) {}
       var recapDateInput = document.getElementById('laporanRecapDate');
@@ -6692,6 +7785,10 @@
     }
 
     function switchTab(tabName, element) {
+      if (!element) {
+        var autoLink = document.querySelector('#sidebar .nav-link[data-tab="' + tabName + '"]');
+        if (autoLink) element = autoLink;
+      }
       document.querySelectorAll('.sidebar .nav-link').forEach(function(el) { el.classList.remove('active'); });
       if(element) element.classList.add('active');
 
@@ -6699,7 +7796,8 @@
       var targetPane = document.getElementById('pane-' + tabName);
       if (targetPane) targetPane.style.display = 'block';
 
-      if (tabName === 'omsetrealtime') loadOmsetRealtimeData();
+      if (tabName === 'beranda') loadBerandaData();
+      else if (tabName === 'omsetrealtime') loadOmsetRealtimeData();
       else if (tabName === 'monitoring') loadMonitoringData();
       else if (tabName === 'laporan-salesman') {
         loadLaporanSalesmanData();
@@ -6727,6 +7825,538 @@
         }
         loadLoyaltiReport('loginSalesman');
       }
+    }
+
+    // Buka menu dari kartu Beranda (sekaligus membuka submenu collapse bila perlu).
+    function openBerandaMenu(tabName) {
+      var link = document.querySelector('#sidebar .nav-link[data-tab="' + tabName + '"]');
+      if (link) {
+        var collapseEl = link.closest ? link.closest('.collapse') : null;
+        if (collapseEl) {
+          if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+            try {
+              bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false }).show();
+            } catch (collapseErr) {
+              collapseEl.classList.add('show');
+            }
+          } else {
+            collapseEl.classList.add('show');
+          }
+        }
+        switchTab(tabName, link);
+      } else {
+        switchTab(tabName);
+      }
+      var mainEl = document.querySelector('.container-main');
+      if (mainEl && mainEl.scrollIntoView) mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // --- BERANDA LOGIC ---
+    var cachedBerandaData = null;
+    var cachedBerandaAt = 0;
+    var berandaRequestSeq = 0;
+    var BERANDA_CACHE_TTL_MS = 120000;
+
+    function berandaEsc_(value) {
+      return escapeLaporanHtml(value);
+    }
+
+    function berandaFmtNum_(value, digits) {
+      var num = Number(value);
+      if (!isFinite(num)) num = 0;
+      var d = (digits === undefined) ? 1 : digits;
+      return num.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d });
+    }
+
+    function berandaFmtPct_(value) {
+      var num = Number(value);
+      if (!isFinite(num)) num = 0;
+      return (Math.round(num * 100) / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+    }
+
+    function berandaFmtJuta_(value) {
+      var num = Number(value);
+      if (!isFinite(num)) num = 0;
+      return 'Rp ' + berandaFmtNum_(num, 1) + ' jt';
+    }
+
+    function berandaPctClass_(pct, goodAt, warnAt) {
+      var g = (goodAt === undefined) ? 100 : goodAt;
+      var w = (warnAt === undefined) ? 50 : warnAt;
+      if (pct >= g) return 'is-good';
+      if (pct >= w) return 'is-warn';
+      return 'is-low';
+    }
+
+    function berandaBar_(pct, cls) {
+      var width = Math.max(0, Math.min(100, Number(pct) || 0));
+      return '<span class="beranda-bar"><i class="' + (cls || '') + '" style="width:' + width.toFixed(1) + '%;"></i></span>';
+    }
+
+    function berandaInitials_(name) {
+      var raw = String(name || '').trim();
+      if (!raw) return '?';
+      var dash = raw.indexOf('-');
+      if (dash !== -1) raw = raw.slice(dash + 1).trim();
+      var parts = raw.split(/\s+/).filter(function(p) { return !!p; });
+      if (!parts.length) return '?';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+    }
+
+    function berandaEmptyHtml_(message) {
+      return '<div class="beranda-empty"><i class="fas fa-circle-info me-1"></i>' + berandaEsc_(message) + '</div>';
+    }
+
+    function berandaStatusBadge_(status, kind) {
+      var cls = 'is-' + (kind || 'other');
+      var label = status ? status : 'Belum Ada Status';
+      return '<span class="beranda-status-badge ' + cls + '">' + berandaEsc_(label) + '</span>';
+    }
+
+    function berandaTanggalLabel_(tanggal) {
+      var s = String(tanggal || '').trim();
+      if (!s) return '-';
+      // Tampilkan tanggal & jam apa adanya (sudah format YYYY-MM-DD ...).
+      return s.replace('T', ' ').slice(0, 16);
+    }
+
+    function renderBerandaLoadingState_() {
+      var targets = ['berandaScorecardBody', 'berandaLoyaltiBody', 'berandaPengajuanBody'];
+      targets.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = '<div class="beranda-loading"><i class="fas fa-spinner fa-spin"></i> Memuat ringkasan...</div>';
+      });
+    }
+
+    function renderBerandaError_(message) {
+      var msg = message || 'Gagal memuat ringkasan Beranda.';
+      var targets = ['berandaScorecardBody', 'berandaLoyaltiBody', 'berandaPengajuanBody'];
+      targets.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = berandaEmptyHtml_(msg);
+      });
+    }
+
+    function loadBerandaData(forceRefresh) {
+      if (!currentUserSession) return;
+      var session = currentUserSession;
+
+      if (cachedBerandaData && !forceRefresh) {
+        renderBerandaUI_(cachedBerandaData);
+        if (Date.now() - cachedBerandaAt < BERANDA_CACHE_TTL_MS) return;
+      } else if (!cachedBerandaData) {
+        renderBerandaLoadingState_();
+      }
+
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        if (!cachedBerandaData) renderBerandaError_('Data Beranda hanya tersedia melalui Apps Script.');
+        return;
+      }
+
+      var seq = ++berandaRequestSeq;
+      if (!cachedBerandaData) showLoader('Memuat Ringkasan Beranda...');
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+          hideLoader();
+          if (seq !== berandaRequestSeq) return;
+          if (response && response.success) {
+            cachedBerandaData = response;
+            cachedBerandaAt = Date.now();
+            renderBerandaUI_(response);
+          } else if (cachedBerandaData) {
+            try { showInfoToast((response && response.message) || 'Gagal memperbarui data Beranda.'); } catch (toastErr) {}
+          } else {
+            renderBerandaError_((response && response.message) || 'Gagal memuat data Beranda.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideLoader();
+          if (seq !== berandaRequestSeq) return;
+          var errMsg = 'Terjadi kesalahan koneksi server: ' + (err && err.message ? err.message : err);
+          if (cachedBerandaData) {
+            try { showInfoToast('Gagal memperbarui Beranda. Menampilkan data terakhir.'); } catch (toastErr) {}
+          } else {
+            renderBerandaError_(errMsg);
+          }
+        })
+        .getBerandaData(session, !!forceRefresh);
+    }
+
+    function renderBerandaUI_(data) {
+      if (!data) return;
+      var updateEl = document.getElementById('berandaUpdateDate');
+      if (updateEl) updateEl.innerText = 'Update: ' + (data.generatedAt || '-');
+
+      var scopeEl = document.getElementById('berandaScopeChip');
+      if (scopeEl) {
+        var scopeIcon = data.role === 'manager' ? 'fa-users' : (data.role === 'ass' ? 'fa-user-tie' : 'fa-user');
+        scopeEl.innerHTML = '<i class="fas ' + scopeIcon + ' me-1"></i> ' + berandaEsc_(data.scopeLabel || 'Cakupan Anda');
+      }
+      var dateEl = document.getElementById('berandaDateChip');
+      if (dateEl) {
+        dateEl.innerHTML = '<i class="far fa-calendar me-1"></i> ' + berandaEsc_(((data.hari || '') + ', ' + (data.tanggal || '')).replace(/^, |, $/g, '') || '-');
+      }
+      var subEl = document.getElementById('berandaHeroSubtitle');
+      if (subEl) {
+        if (data.role === 'manager') subEl.textContent = 'Ringkasan performa seluruh salesman: Scorecard, Toko Loyalti, dan pengajuan.';
+        else if (data.role === 'ass') subEl.textContent = 'Ringkasan performa tim Anda: Scorecard, Toko Loyalti, dan pengajuan.';
+        else subEl.textContent = 'Ringkasan performa & pengajuan Anda hari ini.';
+      }
+
+      renderBerandaKpis_(data);
+      renderBerandaScorecard_(data);
+      renderBerandaLoyalti_(data);
+      renderBerandaPengajuan_(data);
+    }
+
+    function renderBerandaKpis_(data) {
+      var grid = document.getElementById('berandaKpiGrid');
+      if (!grid) return;
+      var sc = data.scorecard || {};
+      var lo = data.loyalti || {};
+      var pj = data.pengajuan || {};
+
+      var isSalesRole = data.role === 'salesman';
+      var cards = [
+        {
+          cls: 'is-score',
+          icon: 'fa-clipboard-check',
+          label: isSalesRole ? 'Skor Scorecard Anda' : 'Rata-rata Skor Scorecard',
+          value: (sc.available && sc.totalSalesmen) ? (berandaFmtNum_(sc.avgComposite, 1) + '%') : '-',
+          sub: sc.available
+            ? (sc.me
+                ? ('Peringkat #' + sc.me.rank + ' dari ' + sc.totalSalesmenAll + ' salesman • rata-rata 10 KPI utama')
+                : (sc.totalSalesmen ? (sc.totalSalesmen + ' salesman • rata-rata 10 KPI utama') : 'Belum ada data salesman pada cakupan ini'))
+            : (sc.message || 'Data Scorecard belum tersedia')
+        },
+        {
+          cls: 'is-loyalti',
+          icon: 'fa-bullseye',
+          label: 'Capaian Toko Loyalti',
+          value: lo.available ? berandaFmtPct_(lo.achievement) : '-',
+          sub: lo.available
+            ? (berandaFmtJuta_(lo.totalReal) + ' dari target ' + berandaFmtJuta_(lo.totalTarget))
+            : (lo.message || 'Data Loyalti belum tersedia')
+        },
+        {
+          cls: 'is-store',
+          icon: 'fa-store',
+          label: 'Toko Capai 100%',
+          value: lo.available ? (berandaFmtNum_(lo.achievedStores, 0) + ' / ' + berandaFmtNum_(lo.totalStores, 0)) : '-',
+          sub: lo.available ? 'Toko loyalti yang sudah mencapai target' : (lo.message || 'Data Loyalti belum tersedia')
+        },
+        {
+          cls: 'is-pending',
+          icon: 'fa-paper-plane',
+          label: 'Pengajuan Menunggu Validasi',
+          value: pj.available ? berandaFmtNum_(pj.pending, 0) : '-',
+          sub: pj.available ? ('dari total ' + berandaFmtNum_(pj.total, 0) + ' pengajuan') : (pj.message || 'Data pengajuan belum tersedia')
+        }
+      ];
+
+      grid.innerHTML = cards.map(function(card) {
+        return '<article class="beranda-metric-card ' + card.cls + '">' +
+          '<div class="beranda-metric-top">' +
+            '<span class="beranda-metric-icon"><i class="fas ' + card.icon + '"></i></span>' +
+            '<span class="beranda-metric-label">' + berandaEsc_(card.label) + '</span>' +
+          '</div>' +
+          '<strong class="beranda-metric-value">' + berandaEsc_(card.value) + '</strong>' +
+          '<span class="beranda-metric-sub">' + berandaEsc_(card.sub) + '</span>' +
+        '</article>';
+      }).join('');
+    }
+
+    function renderBerandaScorecard_(data) {
+      var body = document.getElementById('berandaScorecardBody');
+      var subTitle = document.getElementById('berandaScorecardSubtitle');
+      if (!body) return;
+      var sc = data.scorecard || {};
+
+      if (!sc.available) {
+        body.innerHTML = berandaEmptyHtml_(sc.message || 'Data Scorecard belum tersedia.');
+        return;
+      }
+
+      // Tampilan pribadi untuk salesman
+      if (data.role === 'salesman') {
+        if (subTitle) subTitle.textContent = 'Pencapaian KPI Anda pada Scorecard';
+        if (!sc.me) {
+          body.innerHTML = berandaEmptyHtml_('Data Scorecard untuk akun Anda belum tersedia.');
+          return;
+        }
+        var me = sc.me;
+        var barCls = berandaPctClass_(me.composite, 75, 50);
+        var metricsHtml = (sc.metrics || []).map(function(metric) {
+          var v = (me.metrics && me.metrics[metric.key]) ? me.metrics[metric.key] : 0;
+          var cls = berandaPctClass_(v, 100, 50);
+          return '<div class="beranda-me-metric">' +
+            '<div class="beranda-me-metric-top">' +
+              '<span class="beranda-me-metric-label">' + berandaEsc_(metric.label) + '</span>' +
+              '<span class="beranda-me-metric-val">' + berandaFmtPct_(v) + '</span>' +
+            '</div>' +
+            berandaBar_(v, cls) +
+          '</div>';
+        }).join('');
+        var allAvg = Number(sc.avgCompositeAll) || 0;
+        var gap = Number(me.composite) - allAvg;
+        var gapLabel = (gap >= 0 ? '+' : '') + berandaFmtNum_(gap, 1) + ' pts';
+        var topAll = sc.topSalesmanAll || null;
+        var compareHtml = '<div class="beranda-loyalti-strip beranda-compare-strip">' +
+          '<div class="beranda-loyalti-chip"><span>Rata-rata Perusahaan</span><strong>' + berandaFmtPct_(allAvg) + '</strong></div>' +
+          '<div class="beranda-loyalti-chip"><span>Selisih Anda</span><strong>' + berandaEsc_(gapLabel) + '</strong></div>' +
+          '<div class="beranda-loyalti-chip"><span>Performa Terbaik</span><strong title="' + berandaEsc_(topAll ? topAll.nama : '-') + '">' +
+            berandaEsc_(topAll ? (topAll.nama + ' • ' + berandaFmtPct_(topAll.composite)) : '-') + '</strong></div>' +
+        '</div>';
+        body.innerHTML = '<div class="beranda-me-panel">' +
+          '<div class="beranda-me-score">' +
+            '<span class="beranda-me-score-label">Skor Komposit Anda</span>' +
+            '<strong class="beranda-me-score-value">' + berandaFmtNum_(me.composite, 1) + '%</strong>' +
+            '<span class="beranda-me-score-rank">Peringkat #' + berandaEsc_(me.rank) + ' dari ' + berandaEsc_(sc.totalSalesmenAll) + ' salesman</span>' +
+          '</div>' +
+          '<div class="beranda-me-metrics">' + metricsHtml + '</div>' +
+        '</div>' +
+        '<div class="beranda-divider"></div>' +
+        '<div class="beranda-panel-title"><span>Perbandingan dengan Seluruh Salesman</span><span class="beranda-panel-hint">Skor komposit = rata-rata 10 KPI utama</span></div>' +
+        compareHtml;
+        return;
+      }
+
+      if (subTitle) {
+        subTitle.textContent = (data.role === 'ass')
+          ? 'Pencapaian KPI salesman terbaik di tim Anda'
+          : 'Pencapaian KPI salesman terbaik';
+      }
+
+      if (!sc.top || !sc.top.length) {
+        body.innerHTML = berandaEmptyHtml_('Belum ada data salesman pada cakupan Anda.');
+        return;
+      }
+
+      var bestHtml = (sc.topByMetric || []).map(function(item) {
+        return '<div class="beranda-kpi-best">' +
+          '<div class="beranda-kpi-best-top">' +
+            '<span class="beranda-kpi-best-label">' + berandaEsc_(item.label) + '</span>' +
+            '<span class="beranda-kpi-best-val">' + berandaFmtPct_(item.value) + '</span>' +
+          '</div>' +
+          '<span class="beranda-kpi-best-name" title="' + berandaEsc_(item.nama) + '">' + berandaEsc_(item.nama || '-') + '</span>' +
+        '</div>';
+      }).join('');
+
+      body.innerHTML = '<div class="beranda-split">' +
+        '<div>' +
+          '<div class="beranda-panel-title"><span>Top 5 Salesman — Skor Komposit</span><span class="beranda-panel-hint">' + berandaEsc_(sc.totalSalesmen) + ' salesman</span></div>' +
+          berandaRankListHtml_(sc.top, 'score') +
+        '</div>' +
+        '<div>' +
+          '<div class="beranda-panel-title"><span>Pencapaian Tertinggi per KPI</span><span class="beranda-panel-hint">10 KPI utama</span></div>' +
+          '<div class="beranda-kpi-best-grid">' + bestHtml + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="beranda-divider"></div>' +
+      '<div class="beranda-panel-title"><span>Rata-rata Tim per KPI</span><span class="beranda-panel-hint">Skor komposit tim: ' + berandaFmtPct_(sc.avgComposite) + '</span></div>' +
+      '<div class="beranda-kpi-best-grid">' +
+        (sc.metrics || []).map(function(metric) {
+          var cls = berandaPctClass_(metric.avg, 80, 50);
+          return '<div class="beranda-kpi-best">' +
+            '<div class="beranda-kpi-best-top">' +
+              '<span class="beranda-kpi-best-label">' + berandaEsc_(metric.label) + '</span>' +
+              '<span class="beranda-kpi-best-val">' + berandaFmtPct_(metric.avg) + '</span>' +
+            '</div>' +
+            berandaBar_(metric.avg, cls) +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
+    function berandaRankListHtml_(items, mode) {
+      if (!items || !items.length) return berandaEmptyHtml_('Belum ada data.');
+      return items.map(function(item) {
+        var cls = berandaPctClass_(item.composite, 75, 50);
+        var medCls = berandaPctClass_(item.composite, 75, 50);
+        return '<div class="beranda-rank-item">' +
+          '<span class="beranda-rank-no is-' + berandaEsc_(item.rank) + '">' + berandaEsc_(item.rank) + '</span>' +
+          '<span class="beranda-avatar">' + berandaEsc_(berandaInitials_(item.nama)) + '</span>' +
+          '<div class="beranda-rank-main">' +
+            '<span class="beranda-rank-name" title="' + berandaEsc_(item.nama) + '">' + berandaEsc_(item.nama) + '</span>' +
+            '<span class="beranda-rank-sub">' + berandaEsc_((item.area || '-') + (item.ass ? ' • ' + item.ass : '')) + '</span>' +
+            berandaBar_(item.composite, cls) +
+          '</div>' +
+          '<div class="beranda-rank-val">' +
+            '<span class="beranda-rank-score">' + berandaFmtPct_(item.composite) + '</span>' +
+            '<span class="beranda-pct-badge ' + medCls + '">Skor #' + berandaEsc_(item.rank) + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderBerandaLoyalti_(data) {
+      var body = document.getElementById('berandaLoyaltiBody');
+      var subTitle = document.getElementById('berandaLoyaltiSubtitle');
+      if (!body) return;
+      var lo = data.loyalti || {};
+
+      if (!lo.available) {
+        body.innerHTML = berandaEmptyHtml_(lo.message || 'Data Monitoring Loyalti belum tersedia.');
+        return;
+      }
+
+      if (subTitle) {
+        subTitle.textContent = (data.role === 'salesman')
+          ? 'Performa toko loyalti Anda'
+          : (data.role === 'ass' ? 'Performa toko loyalti tim Anda' : 'Toko & salesman dengan realisasi loyalti terbaik');
+      }
+
+      var achCls = berandaPctClass_(lo.achievement, 100, 50);
+      var stripHtml = '<div class="beranda-loyalti-strip">' +
+        '<div class="beranda-loyalti-chip"><span>Total Toko</span><strong>' + berandaFmtNum_(lo.totalStores, 0) + '</strong></div>' +
+        '<div class="beranda-loyalti-chip"><span>Toko Capai 100%</span><strong>' + berandaFmtNum_(lo.achievedStores, 0) + '</strong></div>' +
+        '<div class="beranda-loyalti-chip"><span>Total Realisasi</span><strong>' + berandaFmtJuta_(lo.totalReal) + '</strong></div>' +
+        '<div class="beranda-loyalti-chip"><span>Total Target</span><strong>' + berandaFmtJuta_(lo.totalTarget) + '</strong></div>' +
+      '</div>' +
+      '<div class="beranda-ach-bar-row">' +
+        berandaBar_(lo.achievement, achCls) +
+        '<span class="beranda-pct-badge ' + achCls + '">Capaian ' + berandaFmtPct_(lo.achievement) + '</span>' +
+      '</div>';
+
+      if (!lo.totalStores) {
+        body.innerHTML = stripHtml + berandaEmptyHtml_('Belum ada toko loyalti pada cakupan Anda.');
+        return;
+      }
+
+      // Kolom kiri: toko terbaik
+      var storesHtml = (lo.topStores || []).map(function(st, idx) {
+        var cls = berandaPctClass_(st.pct, 100, 50);
+        return '<div class="beranda-store-item">' +
+          '<span class="beranda-store-badge"><i class="fas fa-store"></i></span>' +
+          '<div class="beranda-store-body">' +
+            '<span class="beranda-store-name" title="' + berandaEsc_(st.namaOutlet) + '">' + berandaEsc_(st.namaOutlet || '-') + '</span>' +
+            '<span class="beranda-store-sub">' + berandaEsc_((st.namaSales || '-') + ' • ' + (st.area || '-') + (st.kelas ? ' • Kelas ' + st.kelas : '')) + '</span>' +
+          '</div>' +
+          '<div class="beranda-store-val">' +
+            '<span class="beranda-store-real">' + berandaFmtJuta_(st.real) + '</span>' +
+            '<span class="beranda-pct-badge beranda-store-pct ' + cls + '">' + berandaFmtPct_(st.pct) + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // Kolom kanan: salesman terbaik (manager/ASS) atau toko tembus 100% (salesman)
+      var rightHtml = '';
+      if (data.role === 'salesman') {
+        var pctList = lo.topPercent || [];
+        rightHtml = '<div class="beranda-panel-title"><span>Toko Tembus 100%</span><span class="beranda-panel-hint">' + pctList.length + ' toko</span></div>' +
+          (pctList.length
+            ? pctList.map(function(st) {
+                return '<div class="beranda-store-item">' +
+                  '<span class="beranda-store-badge"><i class="fas fa-trophy"></i></span>' +
+                  '<div class="beranda-store-body">' +
+                    '<span class="beranda-store-name">' + berandaEsc_(st.namaOutlet || '-') + '</span>' +
+                    '<span class="beranda-store-sub">' + berandaEsc_(st.namaSales || '-') + '</span>' +
+                  '</div>' +
+                  '<div class="beranda-store-val"><span class="beranda-store-real">' + berandaFmtJuta_(st.real) + '</span>' +
+                  '<span class="beranda-pct-badge beranda-store-pct is-good">' + berandaFmtPct_(st.pct) + '</span></div>' +
+                '</div>';
+              }).join('')
+            : berandaEmptyHtml_('Belum ada toko Anda yang mencapai 100%.'));
+      } else {
+        var salesList = lo.topSales || [];
+        rightHtml = '<div class="beranda-panel-title"><span>Salesman Terbaik — Realisasi</span><span class="beranda-panel-hint">Top ' + Math.min(5, salesList.length) + '</span></div>' +
+          (salesList.length
+            ? salesList.map(function(sl, i) {
+                var cls = berandaPctClass_(sl.pct, 100, 50);
+                return '<div class="beranda-rank-item">' +
+                  '<span class="beranda-rank-no is-' + (i + 1) + '">' + (i + 1) + '</span>' +
+                  '<span class="beranda-avatar">' + berandaEsc_(berandaInitials_(sl.nama)) + '</span>' +
+                  '<div class="beranda-rank-main">' +
+                    '<span class="beranda-rank-name">' + berandaEsc_(sl.nama || '-') + '</span>' +
+                    '<span class="beranda-rank-sub">' + berandaEsc_((sl.area || '-') + ' • ' + berandaFmtNum_(sl.stores, 0) + ' toko') + '</span>' +
+                    berandaBar_(sl.pct, cls) +
+                  '</div>' +
+                  '<div class="beranda-rank-val">' +
+                    '<span class="beranda-rank-score">' + berandaFmtJuta_(sl.real) + '</span>' +
+                    '<span class="beranda-pct-badge ' + cls + '">' + berandaFmtPct_(sl.pct) + '</span>' +
+                  '</div>' +
+                '</div>';
+              }).join('')
+            : berandaEmptyHtml_('Belum ada data salesman pada cakupan ini.')) +
+          '<div class="beranda-divider"></div>' +
+          '<div class="beranda-panel-title"><span>Toko Tembus 100%</span><span class="beranda-panel-hint">' + ((lo.topPercent || []).length) + ' toko</span></div>' +
+          ((lo.topPercent || []).length
+            ? '<div class="beranda-achiever-list">' + lo.topPercent.map(function(st) {
+                return '<span class="beranda-achiever-chip" title="' + berandaEsc_((st.namaOutlet || '') + ' • ' + (st.namaSales || '')) + '">' +
+                  '<i class="fas fa-trophy"></i><span>' + berandaEsc_(st.namaOutlet || '-') + '</span><b>' + berandaFmtPct_(st.pct) + '</b>' +
+                '</span>';
+              }).join('') + '</div>'
+            : berandaEmptyHtml_('Belum ada toko yang mencapai 100%.'));
+      }
+
+      var areaHtml = (lo.byArea || []).map(function(ar) {
+        var cls = berandaPctClass_(ar.pct, 100, 50);
+        return '<div class="beranda-area-card">' +
+          '<div class="beranda-area-name"><span>' + berandaEsc_(ar.area) + '</span><span class="beranda-pct-badge ' + cls + '">' + berandaFmtPct_(ar.pct) + '</span></div>' +
+          '<span class="beranda-area-store">' + berandaFmtJuta_(ar.real) + '</span>' +
+          '<span class="beranda-area-sub">' + berandaFmtNum_(ar.stores, 0) + ' toko • target ' + berandaFmtJuta_(ar.target) + '</span>' +
+          berandaBar_(ar.pct, cls) +
+        '</div>';
+      }).join('');
+
+      body.innerHTML = stripHtml +
+        '<div class="beranda-split beranda-split-loyalti">' +
+          '<div>' +
+            '<div class="beranda-panel-title"><span>Toko Terbaik — Realisasi</span><span class="beranda-panel-hint">Top ' + Math.min(5, (lo.topStores || []).length) + '</span></div>' +
+            storesHtml +
+          '</div>' +
+          '<div>' + rightHtml + '</div>' +
+        '</div>' +
+        (areaHtml ? '<div class="beranda-divider"></div><div class="beranda-panel-title"><span>Per Area / Depo</span><span class="beranda-panel-hint">4 area loyalti</span></div><div class="beranda-area-grid">' + areaHtml + '</div>' : '');
+    }
+
+    function renderBerandaPengajuan_(data) {
+      var body = document.getElementById('berandaPengajuanBody');
+      if (!body) return;
+      var pj = data.pengajuan || {};
+
+      if (!pj.available) {
+        body.innerHTML = berandaEmptyHtml_(pj.message || 'Data pengajuan belum tersedia.');
+        return;
+      }
+
+      var tilesHtml = (pj.items || []).map(function(it) {
+        var pendingBadge = it.pending > 0
+          ? '<span class="beranda-status-badge is-pending"><i class="fas fa-hourglass-half me-1"></i>' + berandaFmtNum_(it.pending, 0) + ' menunggu</span>'
+          : '<span class="beranda-status-badge is-validated"><i class="fas fa-check me-1"></i>Tidak ada antrian</span>';
+        var validatedBadge = it.validated > 0
+          ? '<span class="beranda-status-badge is-validated">' + berandaFmtNum_(it.validated, 0) + ' tervalidasi</span>'
+          : '';
+        return '<button type="button" class="beranda-pengajuan-tile is-' + berandaEsc_(it.color) + '" onclick="openBerandaMenu(\'pengajuan-' + berandaEsc_(it.key) + '\')">' +
+          '<div class="beranda-pengajuan-tile-top">' +
+            '<span class="beranda-pengajuan-icon"><i class="fas ' + berandaEsc_(it.icon) + '"></i></span>' +
+            '<span class="beranda-pengajuan-label">' + berandaEsc_(it.label) + '</span>' +
+          '</div>' +
+          '<span class="beranda-pengajuan-total">' + berandaFmtNum_(it.total, 0) + ' <small>pengajuan</small></span>' +
+          '<div class="beranda-pengajuan-meta">' + pendingBadge + validatedBadge + '</div>' +
+        '</button>';
+      }).join('');
+
+      var recentHtml = (pj.recent || []).map(function(item) {
+        var toko = item.toko ? '<span>• ' + berandaEsc_(item.toko) + '</span>' : '';
+        var salesLabel = (item.sales && item.sales !== '-') ? berandaEsc_(item.sales) : 'Sales tidak tercatat';
+        var subParts = [item.label, berandaTanggalLabel_(item.tanggal)];
+        if (item.ringkas) subParts.push(item.ringkas);
+        return '<div class="beranda-recent-item" role="button" tabindex="0" onclick="openBerandaMenu(\'pengajuan-' + berandaEsc_(item.type) + '\')">' +
+          '<span class="beranda-recent-icon is-' + berandaEsc_(item.color) + '"><i class="fas ' + berandaEsc_(item.icon) + '"></i></span>' +
+          '<div class="beranda-recent-main">' +
+            '<div class="beranda-recent-title">' + salesLabel + ' ' + toko + '</div>' +
+            '<div class="beranda-recent-sub">' + berandaEsc_(subParts.join(' • ')) + '</div>' +
+          '</div>' +
+          berandaStatusBadge_(item.status, item.statusKind) +
+        '</div>';
+      }).join('');
+
+      body.innerHTML = '<div class="beranda-pengajuan-grid">' + tilesHtml + '</div>' +
+        '<div class="beranda-panel-title"><span>Aktivitas Pengajuan Terbaru</span><span class="beranda-panel-hint">Klik untuk membuka menu</span></div>' +
+        '<div class="beranda-recent-list">' + (recentHtml || berandaEmptyHtml_('Belum ada aktivitas pengajuan.')) + '</div>';
     }
 
     // --- OMSET REALTIME LOGIC ---
@@ -10023,6 +11653,7 @@
     };
 
     function clearLoyaltiDataCaches_() {
+      try { cachedBerandaData = null; cachedBerandaAt = 0; berandaRequestSeq++; } catch (berandaCacheErr) {}
       ['planUp', 'planDown', 'monitoring', 'loginSalesman'].forEach(function(k) {
         try {
           localStorage.removeItem('cache_loyalti_' + k + '_v2');

@@ -2434,3 +2434,688 @@ function rebuildLoyaltiKonsepFromPlanUp_(mirror) {
 
   return { success: true, rowCount: output.length };
 }
+
+/* ==========================================================================
+   BERANDA — RINGKASAN PERFORMA (Scorecard, Toko Loyalti, Pengajuan)
+   ========================================================================== */
+
+var BERANDA_LOYALTI_CACHE_KEY = "BERANDA_LOYALTI_V1";
+var BERANDA_LOYALTI_ALLOWED_AREAS = ["LUBUK PAKAM", "MEDAN TIMUR", "MEDAN SELATAN", "MEDAN UTARA"];
+var BERANDA_PENGAJUAN_SS_ID = "19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0";
+var BERANDA_ASSDA_CODES = {
+  "1001": "ASSDA - JEFRI SAPUTRA",
+  "1002": "ASSDA - ANDRI PRATAMA",
+  "1003": "ASSDA - RAJA HARI MUKTI",
+  "1004": "ASSDA - TEGUH PRIHATIN",
+  "1006": "ASSDA - HERMAN"
+};
+
+// 10 KPI utama Scorecard yang dipakai untuk skor komposit Beranda.
+var BERANDA_SCORECARD_METRICS = [
+  { key: "ksni", label: "KSNI", col: 7 },
+  { key: "simba", label: "SIMBA", col: 10 },
+  { key: "hp", label: "Hello Panda", col: 13 },
+  { key: "noo", label: "NOO", col: 25 },
+  { key: "wfr", label: "WFR-E02K", col: 29 },
+  { key: "nxc", label: "NXC-E02K", col: 33 },
+  { key: "sip", label: "SIP-E500", col: 36 },
+  { key: "pst", label: "PST-E500", col: 39 },
+  { key: "qty", label: "QTY WFR 2K", col: 44 },
+  { key: "ipt", label: "IPT", col: 48 }
+];
+
+function berandaCell_(row, idx) {
+  if (!row || idx === undefined || idx === null || idx < 0) return "";
+  var value = row[idx];
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+function berandaRound_(num, digits) {
+  var f = Math.pow(10, digits === undefined ? 2 : digits);
+  var n = Number(num);
+  if (!isFinite(n)) return 0;
+  return Math.round(n * f) / f;
+}
+
+function berandaNorm_(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Pencocokan nama salesman yang tahan variasi penulisan
+ * (mis. "TX2DA-YOGI PRAYUDA" vs "GDKDA-Yogi Prayuda", atau typo 1 huruf).
+ */
+function berandaNamesMatch_(a, b) {
+  var na = berandaNorm_(a);
+  var nb = berandaNorm_(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.length >= 4 && nb.length >= 4 && (na.indexOf(nb) !== -1 || nb.indexOf(na) !== -1)) return true;
+  var ta = na.split(" ");
+  var tb = nb.split(" ");
+  var lenA = ta.length;
+  var lenB = tb.length;
+  if (!lenA || !lenB) return false;
+  var matched = 0;
+  for (var i = 0; i < lenA; i++) {
+    if (tb.indexOf(ta[i]) !== -1) matched++;
+  }
+  return (matched / Math.max(lenA, lenB)) >= 0.6;
+}
+
+function berandaIsManager_(user) {
+  if (!user) return false;
+  var div = String(user.divisi || "").toLowerCase();
+  var name = String(user.namaSls || "").toLowerCase();
+  var code = String(user.kdSls || "").trim();
+  if (code === "1005") return true;
+  return div.indexOf("manager") !== -1 || div.indexOf("mgr") !== -1 ||
+    div.indexOf("admin") !== -1 || div.indexOf("ho") !== -1 || div.indexOf("all") !== -1 ||
+    name.indexOf("manager") !== -1 || name.indexOf("admin") !== -1;
+}
+
+function berandaGetAssName_(user) {
+  if (!user) return "";
+  var code = String(user.kdSls || "").trim();
+  if (BERANDA_ASSDA_CODES[code]) return BERANDA_ASSDA_CODES[code];
+  var nameUpper = String(user.namaSls || "").trim().toUpperCase();
+  if (!nameUpper) return "";
+  var keys = Object.keys(LAPORAN_ASSDA_BACKEND);
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i].toUpperCase() === nameUpper) return keys[i];
+  }
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j].toUpperCase();
+    if (nameUpper.indexOf(k) !== -1 || k.indexOf(nameUpper) !== -1) return keys[j];
+  }
+  return "";
+}
+
+function berandaIsAssUser_(user) {
+  if (!user) return false;
+  var div = String(user.divisi || "").toLowerCase();
+  var nameUpper = String(user.namaSls || "").trim().toUpperCase();
+  return !!berandaGetAssName_(user) ||
+    div.indexOf("supervisor") !== -1 || div.indexOf("spv") !== -1 ||
+    div.indexOf("assda") !== -1 || nameUpper.indexOf("ASSDA") === 0;
+}
+
+function berandaRowMatchesUser_(kodeVal, namaVal, user) {
+  if (!user) return false;
+  var uk = berandaNorm_(user.kdSls);
+  var un = berandaNorm_(user.namaSls);
+  var k = berandaNorm_(kodeVal);
+  var n = berandaNorm_(namaVal);
+  if (uk && k && uk === k) return true;
+  if (uk && n && n.indexOf(uk) !== -1) return true;
+  if (un && n && berandaNamesMatch_(namaVal, user.namaSls)) return true;
+  return false;
+}
+
+function berandaRowMatchesTeam_(kodeVal, namaVal, team) {
+  if (!team || !team.length) return false;
+  var k = berandaNorm_(kodeVal);
+  var n = berandaNorm_(namaVal);
+  for (var i = 0; i < team.length; i++) {
+    var member = team[i];
+    var t = berandaNorm_(member);
+    if (!t) continue;
+    if (k && t === k) return true;
+    if (n && berandaNamesMatch_(namaVal, member)) return true;
+  }
+  return false;
+}
+
+function berandaInScope_(kode, nama, info) {
+  if (!info) return false;
+  if (info.role === "manager") return true;
+  if (info.role === "ass") {
+    return berandaRowMatchesTeam_(kode, nama, info.team) ||
+      berandaRowMatchesUser_(kode, nama, info.user);
+  }
+  return berandaRowMatchesUser_(kode, nama, info.user);
+}
+
+function getBerandaRoleInfo_(user) {
+  user = user || {};
+  if (berandaIsManager_(user)) {
+    return { role: "manager", scopeLabel: "Semua Salesman", team: [], assName: "", user: user };
+  }
+  if (berandaIsAssUser_(user)) {
+    var assName = berandaGetAssName_(user);
+    var team = (assName && LAPORAN_ASSDA_BACKEND[assName]) ? (LAPORAN_ASSDA_BACKEND[assName].salesman || []) : [];
+    return {
+      role: "ass",
+      scopeLabel: assName ? ("Tim " + assName) : "Tim Anda",
+      team: team,
+      assName: assName,
+      user: user
+    };
+  }
+  return {
+    role: "salesman",
+    scopeLabel: String(user.namaSls || user.kdSls || "Saya"),
+    team: [],
+    assName: "",
+    user: user
+  };
+}
+
+function berandaParsePercent_(value) {
+  if (value === undefined || value === null) return 0;
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+  var raw = String(value).trim();
+  if (!raw) return 0;
+  var hasPct = raw.indexOf("%") !== -1;
+  var num = parseLoyaltiNumber_(raw);
+  if (!isFinite(num) || isNaN(num)) return 0;
+  if (hasPct) return num;
+  if (Math.abs(num) <= 1.5) return num * 100;
+  return num;
+}
+
+function berandaParseLoyaltiReal_(value) {
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+  var raw = String(value === undefined || value === null ? "" : value).trim();
+  if (!raw) return 0;
+  var num = parseLoyaltiNumber_(raw);
+  if (!isFinite(num) || isNaN(num)) return 0;
+  if (raw.indexOf("%") !== -1) return num / 100;
+  return num;
+}
+
+function berandaPad2_(value) {
+  var s = String(value === undefined || value === null ? "" : value);
+  return s.length >= 2 ? s : ("0" + s);
+}
+
+function berandaSortKey_(value) {
+  var s = String(value === undefined || value === null ? "" : value).trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return "0000-00-00 00:00:00";
+  return m[1] + "-" + m[2] + "-" + m[3] + " " + berandaPad2_(m[4] || "0") + ":" + (m[5] || "00") + ":" + (m[6] || "00");
+}
+
+function berandaTanggalIndo_(now) {
+  var d = new Date(now.getTime() + (7 * 60 * 60 * 1000));
+  var hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  var bulanList = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  return {
+    hari: hariList[d.getUTCDay()],
+    tanggal: d.getUTCDate() + " " + bulanList[d.getUTCMonth()] + " " + d.getUTCFullYear()
+  };
+}
+
+function berandaClassifyStatus_(status) {
+  var s = String(status || "").toUpperCase();
+  if (s.indexOf("MENUNGGU") !== -1) return "pending";
+  if (s.indexOf("DITOLAK") !== -1) return "rejected";
+  if (s.indexOf("TERVALIDASI") !== -1 || s.indexOf("DISETUJUI") !== -1 || s.indexOf("VALID") !== -1) return "validated";
+  return "other";
+}
+
+/* ---------------------- SCORECARD ---------------------- */
+
+function getBerandaScorecard_(info) {
+  var ss = SpreadsheetApp.openById("1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI");
+  var sheet = getSheetByGid(ss, "1339176422");
+  var data = sheet.getDataRange().getDisplayValues();
+  if (data.length < 5) {
+    return { available: false, message: "Data Scorecard masih kosong." };
+  }
+
+  var metrics = BERANDA_SCORECARD_METRICS;
+  var people = [];
+
+  for (var r = 4; r < data.length; r++) {
+    var row = data[r] || [];
+    var kode = berandaCell_(row, 1);
+    var nama = berandaCell_(row, 2);
+    if (!kode || !nama) continue;
+    if (/^100[1-6]$/.test(kode)) continue; // baris agregat ASS
+
+    var metricVals = {};
+    var sum = 0;
+    for (var m = 0; m < metrics.length; m++) {
+      var pct = berandaParsePercent_(row[metrics[m].col]);
+      metricVals[metrics[m].key] = berandaRound_(pct, 2);
+      sum += pct;
+    }
+    var composite = metrics.length ? (sum / metrics.length) : 0;
+    people.push({
+      kode: kode,
+      nama: nama,
+      area: berandaCell_(row, 0).replace(/^PMA\s+/i, ""),
+      ass: berandaCell_(row, 3),
+      composite: berandaRound_(composite, 1),
+      metrics: metricVals
+    });
+  }
+
+  people.sort(function(a, b) { return b.composite - a.composite; });
+  for (var p = 0; p < people.length; p++) people[p].rank = p + 1;
+
+  var scoped = people.filter(function(item) {
+    return berandaInScope_(item.kode, item.nama, info);
+  });
+
+  var avgSum = 0;
+  var metricAvg = {};
+  metrics.forEach(function(metric) { metricAvg[metric.key] = 0; });
+
+  scoped.forEach(function(item) {
+    avgSum += item.composite;
+    metrics.forEach(function(metric) {
+      metricAvg[metric.key] += (item.metrics[metric.key] || 0);
+    });
+  });
+
+  if (scoped.length) {
+    metrics.forEach(function(metric) {
+      metricAvg[metric.key] = berandaRound_(metricAvg[metric.key] / scoped.length, 2);
+    });
+  }
+
+  var topByMetric = metrics.map(function(metric) {
+    var best = null;
+    scoped.forEach(function(item) {
+      var v = item.metrics[metric.key] || 0;
+      if (!best || v > best.value) {
+        best = {
+          key: metric.key,
+          label: metric.label,
+          value: berandaRound_(v, 2),
+          nama: item.nama,
+          kode: item.kode
+        };
+      }
+    });
+    return best || { key: metric.key, label: metric.label, value: 0, nama: "-", kode: "" };
+  });
+
+  var top = scoped.slice(0, 5).map(function(item) {
+    return {
+      rank: item.rank,
+      kode: item.kode,
+      nama: item.nama,
+      area: item.area,
+      ass: item.ass,
+      composite: item.composite,
+      metrics: item.metrics
+    };
+  });
+
+  var allAvgSum = 0;
+  people.forEach(function(item) { allAvgSum += item.composite; });
+  var avgCompositeAll = people.length ? berandaRound_(allAvgSum / people.length, 1) : 0;
+  var topSalesmanAll = people.length
+    ? { kode: people[0].kode, nama: people[0].nama, composite: people[0].composite }
+    : null;
+
+  return {
+    available: true,
+    sourceUpdate: berandaCell_((data[1] || []), 2),
+    totalSalesmenAll: people.length,
+    totalSalesmen: scoped.length,
+    avgComposite: scoped.length ? berandaRound_(avgSum / scoped.length, 1) : 0,
+    avgCompositeAll: avgCompositeAll,
+    topSalesmanAll: topSalesmanAll,
+    metrics: metrics.map(function(metric) {
+      return { key: metric.key, label: metric.label, avg: metricAvg[metric.key] };
+    }),
+    topByMetric: topByMetric,
+    top: top,
+    me: (info.role === "salesman" && scoped.length) ? scoped[0] : null
+  };
+}
+
+/* ---------------------- LOYALTI (MONITORING) ---------------------- */
+
+function getBerandaLoyaltiRecords_(forceRefresh) {
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (cacheErr) { cache = null; }
+
+  if (cache && !forceRefresh) {
+    try {
+      var cached = cache.get(BERANDA_LOYALTI_CACHE_KEY);
+      if (cached) {
+        var parsed = JSON.parse(cached);
+        if (parsed && parsed.length !== undefined) return parsed;
+      }
+    } catch (parseErr) {}
+  }
+
+  var ss = SpreadsheetApp.openById(LOYALTI_DATA_SOURCES.monitoring.ssId);
+  var sheet = getSheetByGid(ss, LOYALTI_DATA_SOURCES.monitoring.gid);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 6) return [];
+
+  var numRows = lastRow - 5;
+  // Kolom A–B (KODE SALES, NAMA SALES) dan G–AE (AREA s/d SO DO H+1).
+  var colsAB = sheet.getRange(6, 1, numRows, 2).getDisplayValues();
+  var colsGAE = sheet.getRange(6, 7, numRows, 25).getDisplayValues();
+  var records = [];
+
+  for (var i = 0; i < numRows; i++) {
+    var ab = colsAB[i] || [];
+    var g = colsGAE[i] || [];
+    var kodeOutlet = berandaCell_(g, 1);
+    if (!kodeOutlet) continue;
+
+    var area = berandaCell_(g, 0).toUpperCase().replace(/\s+/g, " ").trim();
+    if (BERANDA_LOYALTI_ALLOWED_AREAS.indexOf(area) === -1) continue;
+
+    var kodeSales = berandaCell_(ab, 0);
+    var namaSales = berandaCell_(ab, 1);
+    if (!kodeSales && !namaSales) continue;
+
+    var target = parseLoyaltiNumber_(g[4]) / 1000000;
+    var real = berandaParseLoyaltiReal_(g[6]) / 1000000;
+    var pct = target > 0 ? (real / target) * 100 : berandaParsePercent_(g[7]);
+
+    records.push({
+      kodeSales: kodeSales,
+      namaSales: namaSales,
+      area: area,
+      kodeOutlet: kodeOutlet,
+      namaOutlet: berandaCell_(g, 2),
+      kelas: berandaCell_(g, 5),
+      target: berandaRound_(target, 2),
+      real: berandaRound_(real, 2),
+      pct: berandaRound_(pct, 2)
+    });
+  }
+
+  if (cache) {
+    try { cache.put(BERANDA_LOYALTI_CACHE_KEY, JSON.stringify(records), 300); } catch (putErr) {}
+  }
+  return records;
+}
+
+function getBerandaLoyalti_(info, forceRefresh) {
+  var records = getBerandaLoyaltiRecords_(forceRefresh);
+  var scope = info || {};
+  var user = scope.user || {};
+  var userArea = berandaNorm_(user.depo);
+
+  var scoped = records.filter(function(rec) {
+    if (scope.role === "manager") return true;
+    if (rec.kodeSales || rec.namaSales) return berandaInScope_(rec.kodeSales, rec.namaSales, scope);
+    return !!userArea && berandaNorm_(rec.area) === userArea;
+  });
+
+  var totalTarget = 0;
+  var totalReal = 0;
+  var achieved = 0;
+  var areaMap = {};
+  var salesMap = {};
+
+  scoped.forEach(function(rec) {
+    totalTarget += rec.target;
+    totalReal += rec.real;
+    if (rec.pct >= 100) achieved++;
+
+    var areaKey = rec.area || "-";
+    if (!areaMap[areaKey]) {
+      areaMap[areaKey] = { area: areaKey, stores: 0, target: 0, real: 0, achieved: 0 };
+    }
+    var a = areaMap[areaKey];
+    a.stores++;
+    a.target += rec.target;
+    a.real += rec.real;
+    if (rec.pct >= 100) a.achieved++;
+
+    var salesKey = berandaNorm_(rec.namaSales) || "TANPA NAMA";
+    if (!salesMap[salesKey]) {
+      salesMap[salesKey] = { nama: rec.namaSales || "Tanpa Nama", area: rec.area, stores: 0, target: 0, real: 0, achieved: 0 };
+    }
+    var s = salesMap[salesKey];
+    s.stores++;
+    s.target += rec.target;
+    s.real += rec.real;
+    if (rec.pct >= 100) s.achieved++;
+  });
+
+  function compactStore(rec) {
+    return {
+      kodeOutlet: rec.kodeOutlet,
+      namaOutlet: rec.namaOutlet,
+      namaSales: rec.namaSales,
+      area: rec.area,
+      kelas: rec.kelas,
+      target: rec.target,
+      real: rec.real,
+      pct: rec.pct
+    };
+  }
+
+  function finishTotals(item) {
+    item.target = berandaRound_(item.target, 2);
+    item.real = berandaRound_(item.real, 2);
+    item.pct = item.target > 0 ? berandaRound_((item.real / item.target) * 100, 2) : 0;
+    return item;
+  }
+
+  var byArea = Object.keys(areaMap).map(function(k) { return finishTotals(areaMap[k]); })
+    .sort(function(a, b) { return b.real - a.real; });
+
+  var bySales = Object.keys(salesMap).map(function(k) { return finishTotals(salesMap[k]); })
+    .sort(function(a, b) { return b.real - a.real; });
+
+  var topStores = scoped.slice().sort(function(a, b) { return b.real - a.real; })
+    .slice(0, 5).map(compactStore);
+
+  var topSales = bySales.slice(0, 5).map(function(s) {
+    return { nama: s.nama, area: s.area, stores: s.stores, target: s.target, real: s.real, pct: s.pct, achieved: s.achieved };
+  });
+
+  var topPercent = scoped.filter(function(rec) { return rec.pct >= 100; })
+    .sort(function(a, b) { return b.pct - a.pct; })
+    .slice(0, 5).map(compactStore);
+
+  return {
+    available: true,
+    totalStores: scoped.length,
+    achievedStores: achieved,
+    totalTarget: berandaRound_(totalTarget, 2),
+    totalReal: berandaRound_(totalReal, 2),
+    achievement: totalTarget > 0 ? berandaRound_((totalReal / totalTarget) * 100, 2) : 0,
+    byArea: byArea,
+    topStores: topStores,
+    topSales: topSales,
+    topPercent: topPercent
+  };
+}
+
+/* ---------------------- PENGAJUAN ---------------------- */
+
+function getBerandaPengajuan_(info) {
+  var ss = SpreadsheetApp.openById(BERANDA_PENGAJUAN_SS_ID);
+  var items = [];
+  var recent = [];
+  var seq = 0;
+
+  function addItem(key, label, icon, color, rows) {
+    var total = 0, pending = 0, validated = 0, rejected = 0, other = 0;
+    rows.forEach(function(it) {
+      total++;
+      var kind = berandaClassifyStatus_(it.status);
+      if (kind === "pending") pending++;
+      else if (kind === "validated") validated++;
+      else if (kind === "rejected") rejected++;
+      else other++;
+      recent.push({
+        type: key,
+        label: label,
+        icon: icon,
+        color: color,
+        tanggal: it.tanggal || "",
+        sales: it.sales || "-",
+        toko: it.toko || "",
+        ringkas: it.ringkas || "",
+        status: it.status || "",
+        statusKind: kind,
+        seq: seq++
+      });
+    });
+    items.push({
+      key: key,
+      label: label,
+      icon: icon,
+      color: color,
+      total: total,
+      pending: pending,
+      validated: validated,
+      rejected: rejected,
+      other: other
+    });
+  }
+
+  // 1. ABSENSI — header baris 5, data mulai baris 6.
+  var abData = getSheetByGid(ss, "568054987").getDataRange().getDisplayValues();
+  var abRows = [];
+  for (var a = 5; a < abData.length; a++) {
+    var ar = abData[a] || [];
+    var kodeA = berandaCell_(ar, 3);
+    var namaA = berandaCell_(ar, 4);
+    if (!kodeA && !namaA) continue;
+    if (!berandaInScope_(kodeA, namaA, info)) continue;
+    abRows.push({
+      tanggal: berandaCell_(ar, 1),
+      sales: namaA || kodeA,
+      toko: "",
+      ringkas: berandaCell_(ar, 6) || berandaCell_(ar, 5),
+      status: berandaCell_(ar, 8)
+    });
+  }
+  addItem("absensi", "Absensi", "fa-user-check", "amber", abRows);
+
+  // 2. BS & CN — header baris 3, hanya baris dengan TANGGAL DIAJUKAN (kolom A).
+  var bsData = getSheetByGid(ss, "932209069").getDataRange().getDisplayValues();
+  var bsRows = [];
+  for (var b = 3; b < bsData.length; b++) {
+    var br = bsData[b] || [];
+    var tglB = berandaCell_(br, 0);
+    if (!tglB) continue;
+    var kodeB = berandaCell_(br, 19);
+    var namaB = berandaCell_(br, 20);
+    if (!berandaInScope_(kodeB, namaB, info)) continue;
+    var jenisB = berandaCell_(br, 1);
+    var alasanB = berandaCell_(br, 17) || berandaCell_(br, 16);
+    bsRows.push({
+      tanggal: tglB,
+      sales: namaB || kodeB || "-",
+      toko: berandaCell_(br, 5),
+      ringkas: (jenisB ? jenisB + " • " : "") + alasanB,
+      status: berandaCell_(br, 18)
+    });
+  }
+  addItem("bscn", "BS & CN", "fa-file-invoice-dollar", "rose", bsRows);
+
+  // 3. NOO — header baris 1, data mulai baris 2.
+  var nooData = getSheetByGid(ss, "1906718403").getDataRange().getDisplayValues();
+  var nooRows = [];
+  for (var n = 1; n < nooData.length; n++) {
+    var nr = nooData[n] || [];
+    if (!berandaCell_(nr, 0) && !berandaCell_(nr, 3)) continue;
+    var kodeN = berandaCell_(nr, 18);
+    var namaN = berandaCell_(nr, 2);
+    if (!berandaInScope_(kodeN, namaN, info)) continue;
+    nooRows.push({
+      tanggal: berandaCell_(nr, 0),
+      sales: namaN || kodeN || "-",
+      toko: berandaCell_(nr, 3),
+      ringkas: [berandaCell_(nr, 11), berandaCell_(nr, 12)].filter(function(v) { return !!v; }).join(" • "),
+      status: berandaCell_(nr, 17)
+    });
+  }
+  addItem("noo", "NOO", "fa-store", "blue", nooRows);
+
+  // 4. INACTIVE — header baris 1, data mulai baris 2.
+  var inaData = getSheetByGid(ss, "0").getDataRange().getDisplayValues();
+  var inaRows = [];
+  for (var x = 1; x < inaData.length; x++) {
+    var xr = inaData[x] || [];
+    if (!berandaCell_(xr, 0) && !berandaCell_(xr, 5)) continue;
+    var kodeI = berandaCell_(xr, 2);
+    var namaI = berandaCell_(xr, 3);
+    if (!berandaInScope_(kodeI, namaI, info)) continue;
+    inaRows.push({
+      tanggal: berandaCell_(xr, 0),
+      sales: namaI || kodeI || "-",
+      toko: berandaCell_(xr, 5),
+      ringkas: berandaCell_(xr, 11),
+      status: berandaCell_(xr, 13)
+    });
+  }
+  addItem("inactive", "Inactive", "fa-store-slash", "slate", inaRows);
+
+  recent.forEach(function(it) { it.sortKey = berandaSortKey_(it.tanggal); });
+  recent.sort(function(a, b) {
+    if (a.sortKey === b.sortKey) return b.seq - a.seq;
+    return a.sortKey < b.sortKey ? 1 : -1;
+  });
+
+  var totalAll = 0;
+  var totalPending = 0;
+  items.forEach(function(it) {
+    totalAll += it.total;
+    totalPending += it.pending;
+  });
+
+  return {
+    available: true,
+    total: totalAll,
+    pending: totalPending,
+    items: items,
+    recent: recent.slice(0, 6)
+  };
+}
+
+/* ---------------------- ENTRY POINT ---------------------- */
+
+function getBerandaData(user, forceRefresh) {
+  try {
+    var info = getBerandaRoleInfo_(user);
+    var now = new Date();
+    var tanggalIndo = berandaTanggalIndo_(now);
+    var result = {
+      success: true,
+      generatedAt: Utilities.formatDate(now, "GMT+7", "dd/MM/yyyy HH:mm:ss"),
+      tanggal: tanggalIndo.tanggal,
+      hari: tanggalIndo.hari,
+      role: info.role,
+      scopeLabel: info.scopeLabel,
+      userName: (user && (user.namaSls || user.kdSls)) || "",
+      scorecard: { available: false },
+      loyalti: { available: false },
+      pengajuan: { available: false }
+    };
+
+    try {
+      result.scorecard = getBerandaScorecard_(info);
+    } catch (scErr) {
+      result.scorecard = { available: false, message: "Gagal membaca Scorecard: " + scErr.message };
+    }
+
+    try {
+      result.loyalti = getBerandaLoyalti_(info, !!forceRefresh);
+    } catch (loyErr) {
+      result.loyalti = { available: false, message: "Gagal membaca Monitoring Loyalti: " + loyErr.message };
+    }
+
+    try {
+      result.pengajuan = getBerandaPengajuan_(info);
+    } catch (pjErr) {
+      result.pengajuan = { available: false, message: "Gagal membaca data Pengajuan: " + pjErr.message };
+    }
+
+    return result;
+  } catch (err) {
+    return { success: false, message: "Gagal memuat Beranda: " + err.message };
+  }
+}

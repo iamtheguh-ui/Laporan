@@ -11,6 +11,7 @@ Repo ini berisi source code aplikasi:
 ## Fitur Utama
 
 - Login salesman / ASS / admin dengan pencatatan presensi otomatis.
+- **Beranda** (halaman pertama setelah login): ringkasan performa salesman dari Scorecard, Toko Loyalti, dan menu Pengajuan.
 - Omset realtime dan monitoring by toko.
 - Laporan salesman (input EC & omset per brand, rekap per ASS, edit baris).
 - Program & kompetisi: Heroes Nabati, Heroes Nextar, GTM Wafer 2K, GTM Nextar, Scorecard, Kompetisi.
@@ -160,6 +161,23 @@ var LOYALTI_DATA_SOURCES = {
   - Menu disembunyikan untuk akun salesman.
 
 Nilai plan/realisasi otomatis dinormalkan ke satuan **juta**, baik diisi sebagai `18`, `18.000`, maupun `18.000.000`.
+
+## Beranda (Ringkasan Performa)
+
+Menu **BERANDA** adalah halaman pertama yang tampil setelah login / sesi dipulihkan. Data diambil melalui satu fungsi backend `getBerandaData(user, forceRefresh)` di `Code.gs`.
+
+Cakupan data mengikuti user login:
+- **Manager / Admin** (`1005`, divisi manager/admin): seluruh salesman.
+- **ASS / Supervisor** (`1001`–`1004`, `1006`, divisi supervisor): hanya salesman binaan di `LAPORAN_ASSDA_BACKEND`.
+- **Salesman**: hanya data miliknya sendiri.
+
+Isi Beranda:
+- **4 KPI utama**: skor komposit Scorecard, capaian Toko Loyalti, jumlah toko loyalti ≥ 100%, dan jumlah pengajuan menunggu validasi.
+- **Highlight Scorecard**: sumber sheet Scorecard (`gid=1339176422`). Baris agregat ASS (`1001`–`1006`) diabaikan. Skor komposit = rata-rata **10 KPI utama**: `KSNI`, `SIMBA`, `Hello Panda`, `NOO`, `WFR-E02K`, `NXC-E02K`, `SIP-E500`, `PST-E500`, `QTY WFR 2K`, `IPT` (nilai `%` tidak dibatasi 100%). Menampilkan Top 5 salesman, pencapaian tertinggi per KPI, dan rata-rata tim per KPI. Untuk akun salesman ditampilkan skor pribadi, peringkat, rincian 10 KPI, serta perbandingan dengan rata-rata perusahaan dan performa terbaik.
+- **Highlight Toko Loyalti**: sumber Monitoring Loyalti (`gid=1655065432`, area LUBUK PAKAM, MEDAN TIMUR, MEDAN SELATAN, MEDAN UTARA). Menampilkan total toko, toko ≥ 100%, total realisasi & target, capaian, Top 5 toko, Top 5 salesman, daftar toko tembus 100%, serta rekap per area/depo. Data mentah monitoring di-cache di server (`CacheService`, ±5 menit); tombol **Refresh** memaksa baca ulang.
+- **Ringkasan Pengajuan**: gabungan sheet **Absensi**, **BS & CN** (hanya baris dengan `TANGGAL DIAJUKAN`), **NOO**, dan **Inactive Toko** — jumlah total/menunggu/tervalidasi/ditolak per jenis serta 6 aktivitas terbaru.
+- Kartu pengajuan, aktivitas terbaru, dan tombol cepat bisa diklik untuk langsung membuka menu terkait (termasuk membuka submenu sidebar).
+- Data Beranda di-cache di browser ±2 menit; tombol **Refresh** selalu mengambil data terbaru dari server.
 
 ## Laporan Salesman
 
