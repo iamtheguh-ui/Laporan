@@ -7074,7 +7074,12 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small text-secondary">KETERANGAN</label>
-                                    <input type="text" id="loyaltiPlanEditKeterangan" class="form-control" placeholder="Keterangan tambahan">
+                                    <select id="loyaltiPlanEditKeterangan" class="form-select">
+                                        <option value="">- Pilih Keterangan -</option>
+                                        <option value="BMA">BMA</option>
+                                        <option value="PTA">PTA</option>
+                                        <option value="TUTUP">TUTUP</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>
@@ -13155,6 +13160,33 @@
       return String(Math.round(num * 1e6) / 1e6);
     }
 
+    // Isi dropdown KETERANGAN (BMA / PTA / TUTUP). Nilai lama di sheet yang
+    // belum ada di daftar tetap ditampilkan sebagai opsi tambahan agar tidak
+    // hilang saat form dibuka.
+    function setLoyaltiKeteranganValue_(raw) {
+      var el = document.getElementById('loyaltiPlanEditKeterangan');
+      if (!el) return;
+      var dyn = el.querySelectorAll('option[data-dynamic="1"]');
+      for (var i = 0; i < dyn.length; i++) {
+        if (dyn[i].parentNode) dyn[i].parentNode.removeChild(dyn[i]);
+      }
+      var val = String(raw === undefined || raw === null ? '' : raw).trim();
+      if (!val) { el.value = ''; return; }
+      var upper = val.toUpperCase();
+      for (var j = 0; j < el.options.length; j++) {
+        if (String(el.options[j].value).toUpperCase() === upper) {
+          el.value = el.options[j].value;
+          return;
+        }
+      }
+      var opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = val + ' (nilai lama)';
+      opt.setAttribute('data-dynamic', '1');
+      el.appendChild(opt);
+      el.value = val;
+    }
+
     function openLoyaltiPlanEditModal(key, index) {
       var report = cachedLoyaltiReports[key] || null;
       var rows = loyaltiRenderedRows[key] || (report && report.rows) || [];
@@ -13235,7 +13267,7 @@
       document.getElementById('loyaltiPlanEditPlan').value = planIdx >= 0 ? normalizeLoyaltiFormNumber_(cells[planIdx]) : '';
       document.getElementById('loyaltiPlanEditReal').value = realIdx >= 0 ? normalizeLoyaltiFormNumber_(cells[realIdx]) : '';
       document.getElementById('loyaltiPlanEditVoucher').value = voucherIdx >= 0 ? String(cells[voucherIdx] === undefined || cells[voucherIdx] === null ? '' : cells[voucherIdx]).trim() : '';
-      document.getElementById('loyaltiPlanEditKeterangan').value = keteranganIdx >= 0 ? String(cells[keteranganIdx] === undefined || cells[keteranganIdx] === null ? '' : cells[keteranganIdx]).trim() : '';
+      setLoyaltiKeteranganValue_(keteranganIdx >= 0 ? cells[keteranganIdx] : '');
 
       for (var sf = 0; sf < stokFields.length; sf++) {
         var stokEl = document.getElementById(stokFields[sf][0]);
