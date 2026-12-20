@@ -1266,6 +1266,10 @@ var LOYALTI_DATA_SOURCES = {
       { start: 7, end: 31 }   // G–AE (AREA s/d SO DO H+0)
     ],
     skipBlankFirstColumn: true, // buang baris subheader (Target/Real/%) & baris tanpa sales
+    // Hanya area berikut yang ditampilkan; pembacaan dibatasi ke baris area ini
+    // (kolom G = AREA) supaya tidak perlu memuat seluruh 31 ribu baris.
+    rowFilterColumn: 7,
+    rowFilterValues: ["LUBUK PAKAM", "MEDAN TIMUR", "MEDAN SELATAN", "MEDAN UTARA"],
     planMode: "all",
     planThreshold: 15
   },
@@ -1415,17 +1419,38 @@ function sliceLoyaltiColumns_(rowValues, source) {
 function readLoyaltiSource_(source) {
   var ss = SpreadsheetApp.openById(source.ssId);
   var sheet = getSheetByGid(ss, source.gid);
-  var data = sheet.getDataRange().getDisplayValues();
   var headerIndex = Math.max(0, (Number(source.headerRow) || 1) - 1);
-  var rawHeaders = data.length > headerIndex ? (data[headerIndex] || []) : [];
 
+  var lastRow = sheet.getLastRow();
+  var maxCol = Math.max(sheet.getLastColumn(), 1);
+
+  // Opsi filter baris (mis. Monitoring Loyalti hanya area tertentu).
+  // Bila aktif, hanya kolom filter yang dibaca penuh, lalu baris yang cocok
+  // dibaca per segmen — jauh lebih cepat daripada getDataRange() seluruh sheet.
+  var filterCol = Number(source.rowFilterColumn) || 0;
+  var filterVals = source.rowFilterValues || null;
+  var useFilter = filterCol > 0 && filterVals && filterVals.length;
+
+  var fullData = null;
+  if (!useFilter) {
+    fullData = sheet.getDataRange().getDisplayValues();
+  }
+
+  function readRawRow(rowIndex) {
+    if (fullData) return fullData[rowIndex] || [];
+    if (rowIndex < 0 || rowIndex >= lastRow) return [];
+    var rr = sheet.getRange(rowIndex + 1, 1, 1, maxCol).getDisplayValues();
+    return rr[0] || [];
+  }
+
+  var rawHeaders = readRawRow(headerIndex);
   var headers = sliceLoyaltiColumns_(rawHeaders, source);
 
   // Beberapa sheet punya baris subheader (mis. VOUCHER, WFR2K, ...).
   // Gabungkan: header utama dipakai bila ada; bila kosong / "STOCK" pakai subheader.
   if (source.subHeaderRow) {
     var subIndex = Math.max(0, (Number(source.subHeaderRow) || 2) - 1);
-    var subRaw = data.length > subIndex ? (data[subIndex] || []) : [];
+    var subRaw = readRawRow(subIndex);
     var subHeaders = sliceLoyaltiColumns_(subRaw, source);
     headers = headers.map(function(header, i) {
       var main = String(header === undefined || header === null ? "" : header).trim();
@@ -1442,17 +1467,58 @@ function readLoyaltiSource_(source) {
   }
 
   var rows = [];
-  for (var r = firstDataIndex; r < data.length; r++) {
-    var sliced = sliceLoyaltiColumns_(data[r], source);
-    var hasData = sliced.some(function(cell) {
-      return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
-    });
-    if (hasData) {
-      rows.push({ sheetRow: r + 1, cells: sliced });
+  if (!useFilter) {
+    for (var r = firstDataIndex; r < fullData.length; r++) {
+      pushLoyaltiRow_(rows, fullData[r], source, r + 1);
+    }
+    return { headers: headers, rows: rows };
+  }
+  if (lastRow <= firstDataIndex) return { headers: headers, rows: rows };
+
+  var rowCount = lastRow - firstDataIndex;
+  var filterData = sheet.getRange(firstDataIndex + 1, filterCol, rowCount, 1).getDisplayValues();
+  var allowed = {};
+  filterVals.forEach(function(v) {
+    allowed[String(v === undefined || v === null ? "" : v).trim().toUpperCase().replace(/\s+/g, " ")] = true;
+  });
+
+  // Kumpulkan baris yang cocok menjadi segmen berurutan.
+  var segments = [];
+  var currentSeg = null;
+  for (var i = 0; i < rowCount; i++) {
+    var fv = String(filterData[i][0] === undefined || filterData[i][0] === null ? "" : filterData[i][0]).trim().toUpperCase().replace(/\s+/g, " ");
+    if (!allowed[fv]) {
+      currentSeg = null;
+      continue;
+    }
+    var rowIndex = firstDataIndex + i;
+    if (currentSeg && currentSeg.start + currentSeg.len === rowIndex) {
+      currentSeg.len++;
+    } else {
+      currentSeg = { start: rowIndex, len: 1 };
+      segments.push(currentSeg);
+    }
+  }
+
+  for (var s = 0; s < segments.length; s++) {
+    var seg = segments[s];
+    var block = sheet.getRange(seg.start + 1, 1, seg.len, maxCol).getDisplayValues();
+    for (var b = 0; b < block.length; b++) {
+      pushLoyaltiRow_(rows, block[b], source, seg.start + b + 1);
     }
   }
 
   return { headers: headers, rows: rows };
+}
+
+function pushLoyaltiRow_(rows, rawRow, source, sheetRow) {
+  var sliced = sliceLoyaltiColumns_(rawRow, source);
+  var hasData = sliced.some(function(cell) {
+    return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
+  });
+  if (hasData) {
+    rows.push({ sheetRow: sheetRow, cells: sliced });
+  }
 }
 
 /**
@@ -1982,7 +2048,9 @@ function getLoyaltiReportData(reportType) {
       dataStartRow: config.dataStartRow,
       startColumn: config.startColumn,
       endColumn: config.endColumn,
-      columnRanges: config.columnRanges
+      columnRanges: config.columnRanges,
+      rowFilterColumn: config.rowFilterColumn,
+      rowFilterValues: config.rowFilterValues
     });
 
     // Buang baris tanpa isi pada kolom pertama (mis. baris rumus kosong).
@@ -2441,7 +2509,35 @@ function rebuildLoyaltiKonsepFromPlanUp_(mirror) {
 
 var BERANDA_LOYALTI_CACHE_KEY = "BERANDA_LOYALTI_V1";
 var BERANDA_LOYALTI_ALLOWED_AREAS = ["LUBUK PAKAM", "MEDAN TIMUR", "MEDAN SELATAN", "MEDAN UTARA"];
+var BERANDA_SCORECARD_SS_ID = "1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI";
 var BERANDA_PENGAJUAN_SS_ID = "19ubFPaIp1ZPeUukWUkarl0lwHfabsQnoNQnqOr9nyL0";
+
+// Cache Spreadsheet & Sheet per eksekusi agar openById()/getSheets() tidak
+// dipanggil berulang kali dalam satu permintaan.
+var _BERANDA_SS_CACHE_ = {};
+var _BERANDA_SHEETS_MAP_ = {};
+
+function berandaGetSheet_(ssId, gid) {
+  var mapKey = ssId;
+  var map = _BERANDA_SHEETS_MAP_[mapKey];
+  var ss = _BERANDA_SS_CACHE_[ssId];
+  if (!ss) {
+    ss = SpreadsheetApp.openById(ssId);
+    _BERANDA_SS_CACHE_[ssId] = ss;
+  }
+  if (!map) {
+    map = {};
+    var list = ss.getSheets();
+    for (var i = 0; i < list.length; i++) {
+      map[String(list[i].getSheetId())] = list[i];
+    }
+    _BERANDA_SHEETS_MAP_[mapKey] = map;
+  }
+  var sheet = map[String(gid)];
+  if (!sheet) throw new Error("GID " + gid + " tidak ditemukan di dalam file Google Sheet ini.");
+  return sheet;
+}
+
 var BERANDA_ASSDA_CODES = {
   "1001": "ASSDA - JEFRI SAPUTRA",
   "1002": "ASSDA - ANDRI PRATAMA",
@@ -2661,8 +2757,7 @@ function berandaClassifyStatus_(status) {
 /* ---------------------- SCORECARD ---------------------- */
 
 function getBerandaScorecard_(info) {
-  var ss = SpreadsheetApp.openById("1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI");
-  var sheet = getSheetByGid(ss, "1339176422");
+  var sheet = berandaGetSheet_(BERANDA_SCORECARD_SS_ID, "1339176422");
   var data = sheet.getDataRange().getDisplayValues();
   if (data.length < 5) {
     return { available: false, message: "Data Scorecard masih kosong." };
@@ -2789,41 +2884,46 @@ function getBerandaLoyaltiRecords_(forceRefresh) {
     } catch (parseErr) {}
   }
 
-  var ss = SpreadsheetApp.openById(LOYALTI_DATA_SOURCES.monitoring.ssId);
-  var sheet = getSheetByGid(ss, LOYALTI_DATA_SOURCES.monitoring.gid);
-  var lastRow = sheet.getLastRow();
-  if (lastRow < 6) return [];
+  // Baca Monitoring Loyalti hanya untuk baris 4 area yang dipakai
+  // (kolom A–B + G–AE; filter area di kolom G lewat rowFilterColumn).
+  var monCfg = LOYALTI_DATA_SOURCES.monitoring;
+  var source = readLoyaltiSource_({
+    ssId: monCfg.ssId,
+    gid: monCfg.gid,
+    headerRow: monCfg.headerRow,
+    columnRanges: monCfg.columnRanges,
+    rowFilterColumn: monCfg.rowFilterColumn,
+    rowFilterValues: monCfg.rowFilterValues
+  });
 
-  var numRows = lastRow - 5;
-  // Kolom A–B (KODE SALES, NAMA SALES) dan G–AE (AREA s/d SO DO H+1).
-  var colsAB = sheet.getRange(6, 1, numRows, 2).getDisplayValues();
-  var colsGAE = sheet.getRange(6, 7, numRows, 25).getDisplayValues();
   var records = [];
+  var sourceRows = source.rows || [];
 
-  for (var i = 0; i < numRows; i++) {
-    var ab = colsAB[i] || [];
-    var g = colsGAE[i] || [];
-    var kodeOutlet = berandaCell_(g, 1);
+  for (var i = 0; i < sourceRows.length; i++) {
+    // cells: [A KODE SALES, B NAMA SALES, G AREA, H KODE OUTLET, I NAMA OUTLET,
+    //         J STATUS, K TARGET, L KELAS, M Real, N %]
+    var c = sourceRows[i].cells || [];
+    var kodeOutlet = berandaCell_(c, 3);
     if (!kodeOutlet) continue;
 
-    var area = berandaCell_(g, 0).toUpperCase().replace(/\s+/g, " ").trim();
+    var area = berandaCell_(c, 2).toUpperCase().replace(/\s+/g, " ").trim();
     if (BERANDA_LOYALTI_ALLOWED_AREAS.indexOf(area) === -1) continue;
 
-    var kodeSales = berandaCell_(ab, 0);
-    var namaSales = berandaCell_(ab, 1);
+    var kodeSales = berandaCell_(c, 0);
+    var namaSales = berandaCell_(c, 1);
     if (!kodeSales && !namaSales) continue;
 
-    var target = parseLoyaltiNumber_(g[4]) / 1000000;
-    var real = berandaParseLoyaltiReal_(g[6]) / 1000000;
-    var pct = target > 0 ? (real / target) * 100 : berandaParsePercent_(g[7]);
+    var target = parseLoyaltiNumber_(c[6]) / 1000000;
+    var real = berandaParseLoyaltiReal_(c[8]) / 1000000;
+    var pct = target > 0 ? (real / target) * 100 : berandaParsePercent_(c[9]);
 
     records.push({
       kodeSales: kodeSales,
       namaSales: namaSales,
       area: area,
       kodeOutlet: kodeOutlet,
-      namaOutlet: berandaCell_(g, 2),
-      kelas: berandaCell_(g, 5),
+      namaOutlet: berandaCell_(c, 4),
+      kelas: berandaCell_(c, 7),
       target: berandaRound_(target, 2),
       real: berandaRound_(real, 2),
       pct: berandaRound_(pct, 2)
@@ -2934,7 +3034,6 @@ function getBerandaLoyalti_(info, forceRefresh) {
 /* ---------------------- PENGAJUAN ---------------------- */
 
 function getBerandaPengajuan_(info) {
-  var ss = SpreadsheetApp.openById(BERANDA_PENGAJUAN_SS_ID);
   var items = [];
   var recent = [];
   var seq = 0;
@@ -2976,7 +3075,7 @@ function getBerandaPengajuan_(info) {
   }
 
   // 1. ABSENSI — header baris 5, data mulai baris 6.
-  var abData = getSheetByGid(ss, "568054987").getDataRange().getDisplayValues();
+  var abData = berandaGetSheet_(BERANDA_PENGAJUAN_SS_ID, "568054987").getDataRange().getDisplayValues();
   var abRows = [];
   for (var a = 5; a < abData.length; a++) {
     var ar = abData[a] || [];
@@ -2995,7 +3094,7 @@ function getBerandaPengajuan_(info) {
   addItem("absensi", "Absensi", "fa-user-check", "amber", abRows);
 
   // 2. BS & CN — header baris 3, hanya baris dengan TANGGAL DIAJUKAN (kolom A).
-  var bsData = getSheetByGid(ss, "932209069").getDataRange().getDisplayValues();
+  var bsData = berandaGetSheet_(BERANDA_PENGAJUAN_SS_ID, "932209069").getDataRange().getDisplayValues();
   var bsRows = [];
   for (var b = 3; b < bsData.length; b++) {
     var br = bsData[b] || [];
@@ -3017,7 +3116,7 @@ function getBerandaPengajuan_(info) {
   addItem("bscn", "BS & CN", "fa-file-invoice-dollar", "rose", bsRows);
 
   // 3. NOO — header baris 1, data mulai baris 2.
-  var nooData = getSheetByGid(ss, "1906718403").getDataRange().getDisplayValues();
+  var nooData = berandaGetSheet_(BERANDA_PENGAJUAN_SS_ID, "1906718403").getDataRange().getDisplayValues();
   var nooRows = [];
   for (var n = 1; n < nooData.length; n++) {
     var nr = nooData[n] || [];
@@ -3036,7 +3135,7 @@ function getBerandaPengajuan_(info) {
   addItem("noo", "NOO", "fa-store", "blue", nooRows);
 
   // 4. INACTIVE — header baris 1, data mulai baris 2.
-  var inaData = getSheetByGid(ss, "0").getDataRange().getDisplayValues();
+  var inaData = berandaGetSheet_(BERANDA_PENGAJUAN_SS_ID, "0").getDataRange().getDisplayValues();
   var inaRows = [];
   for (var x = 1; x < inaData.length; x++) {
     var xr = inaData[x] || [];
