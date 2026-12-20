@@ -7054,7 +7054,7 @@
                         </div>
                         <div class="col-12 mt-1">
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge bg-danger-subtle text-danger-emphasis fw-semibold">Kategori PLAN (A–L)</span>
+                                <span class="badge bg-danger-subtle text-danger-emphasis fw-semibold">Kategori PLAN (J) &amp; REAL (K)</span>
                                 <hr class="flex-grow-1 m-0">
                             </div>
                         </div>
@@ -7080,7 +7080,7 @@
                         </div>
                         <div class="col-12" id="loyaltiPlanEditStokSection">
                             <div class="d-flex align-items-center gap-2 mt-1 mb-2">
-                                <span class="badge bg-info-subtle text-info-emphasis fw-semibold">Kategori Stok Toko (M–T)</span>
+                                <span class="badge bg-info-subtle text-info-emphasis fw-semibold">Kategori Stok Toko (P–W)</span>
                                 <hr class="flex-grow-1 m-0">
                             </div>
                             <div class="row g-3">
@@ -13144,6 +13144,17 @@
       return html;
     }
 
+    // Ubah nilai tampilan sheet (mis. "  13 ", "1,234", "  - ") menjadi string
+    // angka polos agar tampil di <input type="number">. Nilai kosong / "-" -> "".
+    function normalizeLoyaltiFormNumber_(value) {
+      var raw = String(value === undefined || value === null ? '' : value).trim();
+      if (!raw) return '';
+      if (!/[0-9]/.test(raw)) return '';
+      var num = parseLaporanNumber(raw);
+      if (!isFinite(num)) return '';
+      return String(Math.round(num * 1e6) / 1e6);
+    }
+
     function openLoyaltiPlanEditModal(key, index) {
       var report = cachedLoyaltiReports[key] || null;
       var rows = loyaltiRenderedRows[key] || (report && report.rows) || [];
@@ -13189,10 +13200,12 @@
 
       document.getElementById('loyaltiPlanEditKey').value = key;
       document.getElementById('loyaltiPlanEditIndex').value = String(index);
-      document.getElementById('loyaltiPlanEditKode').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
+      var kodeTokoVal = kodeIdx >= 0 ? String(cells[kodeIdx] === undefined || cells[kodeIdx] === null ? '' : cells[kodeIdx]).trim() : '';
+      var namaTokoVal = namaIdx >= 0 ? String(cells[namaIdx] === undefined || cells[namaIdx] === null ? '' : cells[namaIdx]).trim() : '';
+      document.getElementById('loyaltiPlanEditKode').value = kodeTokoVal;
       document.getElementById('loyaltiPlanEditDepo').value = depoAuto;
-      document.getElementById('loyaltiPlanEditKodeToko').value = kodeIdx >= 0 ? (cells[kodeIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditNamaToko').value = namaIdx >= 0 ? (cells[namaIdx] || '') : '';
+      document.getElementById('loyaltiPlanEditKodeToko').value = kodeTokoVal;
+      document.getElementById('loyaltiPlanEditNamaToko').value = namaTokoVal;
 
       // SALES bisa kosong pada baris M LOYALTY yang belum ada di KONSEP:
       // pakai sales yang sedang login agar identitas tetap terisi.
@@ -13216,15 +13229,18 @@
       document.getElementById('loyaltiPlanEditKodeAss').value = kodeAssAuto;
       document.getElementById('loyaltiPlanEditNamaAss').value = assNameAuto;
 
-      document.getElementById('loyaltiPlanEditPlan').value = planIdx >= 0 ? (cells[planIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditReal').value = realIdx >= 0 ? (cells[realIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditVoucher').value = voucherIdx >= 0 ? (cells[voucherIdx] || '') : '';
-      document.getElementById('loyaltiPlanEditKeterangan').value = keteranganIdx >= 0 ? (cells[keteranganIdx] || '') : '';
+      // Nilai dari sheet (getDisplayValues) bisa mengandung spasi format angka
+      // (mis. "  13 ") atau pemisah ribuan (mis. "1,234"). Input type="number"
+      // mengosongkan nilai yang tidak polos, jadi normalisasi dulu.
+      document.getElementById('loyaltiPlanEditPlan').value = planIdx >= 0 ? normalizeLoyaltiFormNumber_(cells[planIdx]) : '';
+      document.getElementById('loyaltiPlanEditReal').value = realIdx >= 0 ? normalizeLoyaltiFormNumber_(cells[realIdx]) : '';
+      document.getElementById('loyaltiPlanEditVoucher').value = voucherIdx >= 0 ? String(cells[voucherIdx] === undefined || cells[voucherIdx] === null ? '' : cells[voucherIdx]).trim() : '';
+      document.getElementById('loyaltiPlanEditKeterangan').value = keteranganIdx >= 0 ? String(cells[keteranganIdx] === undefined || cells[keteranganIdx] === null ? '' : cells[keteranganIdx]).trim() : '';
 
       for (var sf = 0; sf < stokFields.length; sf++) {
         var stokEl = document.getElementById(stokFields[sf][0]);
         var stokIdx = findLoyaltiHeaderIndex_(headers, stokFields[sf][1]);
-        if (stokEl) stokEl.value = stokIdx >= 0 ? (cells[stokIdx] === undefined || cells[stokIdx] === null ? '' : cells[stokIdx]) : '';
+        if (stokEl) stokEl.value = stokIdx >= 0 ? normalizeLoyaltiFormNumber_(cells[stokIdx]) : '';
       }
 
       // Kategori PLAN (VOUCHER, KETERANGAN), Stok Toko, dan identitas

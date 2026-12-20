@@ -1712,7 +1712,7 @@ function buildLoyaltiMergedRecord_(storeCells, storeCols, planCells, planCols) {
   var voucher = String(getLoyaltiCell_(planCells, planCols.voucher)).trim();
   var keterangan = String(getLoyaltiCell_(planCells, planCols.keterangan)).trim();
 
-  // Kategori Stok Toko (kolom M–T).
+  // Kategori Stok Toko (kolom P–W).
   var stok = {
     wfr2k: String(getLoyaltiCell_(planCells, planCols.wfr2k)).trim(),
     wfr1k: String(getLoyaltiCell_(planCells, planCols.wfr1k)).trim(),
@@ -2212,7 +2212,7 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       return { success: false, message: "REALISASI tidak boleh negatif." };
     }
 
-    // Kategori Stok Toko (M–T).
+    // Kategori Stok Toko (P–W: WFR2K s/d PASTA 500).
     var stokKeys = [
       ["wfr2k", "WFR2K"],
       ["wfr1k", "WFR1K"],
