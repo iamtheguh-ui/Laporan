@@ -5761,6 +5761,18 @@
                 <div class="report-kpi-grid" id="loyaltiMonitoringKpiGrid"></div>
 
                 <div class="report-toolbar">
+                    <div class="report-field" style="flex: 1 1 200px;">
+                        <label for="loyaltiMonitoringDepoFilter">Depo</label>
+                        <select id="loyaltiMonitoringDepoFilter" class="form-select form-select-sm" onchange="onLoyaltiMonitoringFilterChange_()">
+                            <option value="">Semua Depo</option>
+                        </select>
+                    </div>
+                    <div class="report-field" style="flex: 1 1 220px;">
+                        <label for="loyaltiMonitoringSalesFilter">Nama Salesman</label>
+                        <select id="loyaltiMonitoringSalesFilter" class="form-select form-select-sm" onchange="onLoyaltiMonitoringFilterChange_()">
+                            <option value="">Semua Salesman</option>
+                        </select>
+                    </div>
                     <div class="report-field" style="flex: 1 1 260px;">
                         <label for="loyaltiMonitoringSearch">Pencarian</label>
                         <div class="input-group input-group-sm">
@@ -6078,6 +6090,8 @@
     var laporanBackendWarningShown = false;
     var cachedLoyaltiReports = {};
     var loyaltiRenderedRows = {};
+    // Filter menu Monitoring Loyalti (depo/area & nama salesman).
+    var loyaltiMonitoringFilters = { depo: '', sales: '' };
     // Pagination tabel Monitoring Loyalti: 10 baris per halaman.
     var MONITORING_PAGE_SIZE = 10;
     var monitoringPagingState = {};
@@ -10548,6 +10562,86 @@
       });
     }
 
+    // Isi dropdown filter Depo & Nama Salesman pada Monitoring Loyalti,
+    // lalu kembalikan baris yang sesuai pilihan filter.
+    function filterLoyaltiMonitoringByDropdown_(headers, scopedRows) {
+      var areaIdx = findLoyaltiHeaderIndex_(headers, ['AREA']);
+      var salesIdx = findLoyaltiHeaderIndex_(headers, ['NAMA SALES', 'NAMASALES']);
+      var depoSel = document.getElementById('loyaltiMonitoringDepoFilter');
+      var salesSel = document.getElementById('loyaltiMonitoringSalesFilter');
+      var rows = scopedRows || [];
+
+      function cellText(row, idx) {
+        var cells = row && row.cells ? row.cells : [];
+        return idx >= 0 && cells[idx] !== undefined && cells[idx] !== null ? String(cells[idx]).trim() : '';
+      }
+
+      var areaSet = {};
+      var salesSet = {};
+      rows.forEach(function(row) {
+        var a = cellText(row, areaIdx);
+        var s = cellText(row, salesIdx);
+        if (a) areaSet[a] = true;
+        if (s) salesSet[s] = true;
+      });
+      var areas = Object.keys(areaSet).sort();
+      var saleNames = Object.keys(salesSet).sort();
+
+      if (loyaltiMonitoringFilters.depo && areas.indexOf(loyaltiMonitoringFilters.depo) === -1) {
+        loyaltiMonitoringFilters.depo = '';
+      }
+      if (loyaltiMonitoringFilters.sales && saleNames.indexOf(loyaltiMonitoringFilters.sales) === -1) {
+        loyaltiMonitoringFilters.sales = '';
+      }
+
+      // Opsi Nama Salesman mengikuti Depo yang dipilih.
+      if (loyaltiMonitoringFilters.depo) {
+        var scopedSalesSet = {};
+        rows.forEach(function(row) {
+          if (cellText(row, areaIdx) === loyaltiMonitoringFilters.depo) {
+            var s = cellText(row, salesIdx);
+            if (s) scopedSalesSet[s] = true;
+          }
+        });
+        saleNames = Object.keys(scopedSalesSet).sort();
+        if (loyaltiMonitoringFilters.sales && saleNames.indexOf(loyaltiMonitoringFilters.sales) === -1) {
+          loyaltiMonitoringFilters.sales = '';
+        }
+      }
+
+      function buildOptions(list, allLabel, selected) {
+        var html = '<option value="">' + escapeLaporanHtml(allLabel) + '</option>';
+        list.forEach(function(value) {
+          html += '<option value="' + escapeLaporanHtml(value) + '"' +
+            (value === selected ? ' selected' : '') + '>' +
+            escapeLaporanHtml(value) + '</option>';
+        });
+        return html;
+      }
+
+      if (depoSel) depoSel.innerHTML = buildOptions(areas, 'Semua Depo', loyaltiMonitoringFilters.depo);
+      if (salesSel) salesSel.innerHTML = buildOptions(saleNames, 'Semua Salesman', loyaltiMonitoringFilters.sales);
+
+      var depo = loyaltiMonitoringFilters.depo;
+      var sales = loyaltiMonitoringFilters.sales;
+      if (!depo && !sales) return rows;
+
+      return rows.filter(function(row) {
+        if (depo && cellText(row, areaIdx) !== depo) return false;
+        if (sales && cellText(row, salesIdx) !== sales) return false;
+        return true;
+      });
+    }
+
+    function onLoyaltiMonitoringFilterChange_() {
+      var depoSel = document.getElementById('loyaltiMonitoringDepoFilter');
+      var salesSel = document.getElementById('loyaltiMonitoringSalesFilter');
+      loyaltiMonitoringFilters.depo = depoSel ? String(depoSel.value || '') : '';
+      loyaltiMonitoringFilters.sales = salesSel ? String(salesSel.value || '') : '';
+      var report = cachedLoyaltiReports.monitoring;
+      if (report) renderLoyaltiReportUI('monitoring', report);
+    }
+
     function buildMonitoringLoyaltiSummary_(headers, rows) {
       var targetIdx = findLoyaltiHeaderIndex_(headers, ['TARGET']);
       var realIdx = findLoyaltiHeaderIndex_(headers, ['REAL']);
@@ -11148,11 +11242,14 @@
       // batasi data sesuai user login (salesman = miliknya, ASS = sales binaannya,
       // manager = semua).
       if ((key === 'planUp' || key === 'planDown' || key === 'monitoring' || key === 'loginSalesman') && rows.length) {
-        rows = key === 'monitoring'
-          ? filterMonitoringLoyaltiRows_(headers, rows)
-          : (key === 'loginSalesman'
-            ? filterLoginSalesmanRows_(headers, rows)
-            : filterLoyaltiRowsByUser_(headers, rows));
+        if (key === 'monitoring') {
+          rows = filterMonitoringLoyaltiRows_(headers, rows);
+          rows = filterLoyaltiMonitoringByDropdown_(headers, rows);
+        } else if (key === 'loginSalesman') {
+          rows = filterLoginSalesmanRows_(headers, rows);
+        } else {
+          rows = filterLoyaltiRowsByUser_(headers, rows);
+        }
         var filteredResponse = {};
         for (var respKey in response) {
           if (Object.prototype.hasOwnProperty.call(response, respKey)) {
@@ -11166,6 +11263,10 @@
             ? buildLoginSalesmanSummary_(headers, rows)
             : buildLoyaltiSummaryFromRows_(headers, rows));
         response = filteredResponse;
+      }
+      if (key === 'monitoring' && !rows.length) {
+        // Pastikan dropdown filter tetap terisi (minimal "Semua") saat tidak ada data.
+        filterLoyaltiMonitoringByDropdown_(headers, []);
       }
       loyaltiRenderedRows[key] = rows;
 
@@ -11332,7 +11433,14 @@
           if (key === 'planDown' && response && response.rayonInfo && response.rayonInfo.rayon) {
             rayonText = 'Rayon ' + response.rayonInfo.rayon + ' (' + response.rayonInfo.hari + ') • ';
           }
-          subtitle.textContent = rayonText + (key === 'planDown' || key === 'planUp' || key === 'monitoring' || key === 'loginSalesman'
+          var monitoringFilterText = '';
+          if (key === 'monitoring') {
+            var activeMonitoringFilters = [];
+            if (loyaltiMonitoringFilters.depo) activeMonitoringFilters.push('Depo ' + loyaltiMonitoringFilters.depo);
+            if (loyaltiMonitoringFilters.sales) activeMonitoringFilters.push('Sales ' + loyaltiMonitoringFilters.sales);
+            if (activeMonitoringFilters.length) monitoringFilterText = activeMonitoringFilters.join(' • ') + ' • ';
+          }
+          subtitle.textContent = rayonText + monitoringFilterText + (key === 'planDown' || key === 'planUp' || key === 'monitoring' || key === 'loginSalesman'
             ? 'Menampilkan ' + rows.length + ' ' + rowUnit + ' (' + scopeText + ')'
             : 'Menampilkan ' + rows.length + ' ' + rowUnit) +
             (response && response.lastUpdate ? ' • update ' + response.lastUpdate : '') + '.';

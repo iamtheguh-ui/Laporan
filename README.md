@@ -147,6 +147,7 @@ var LOYALTI_DATA_SOURCES = {
   - Hanya menampilkan area **LUBUK PAKAM, MEDAN TIMUR, MEDAN SELATAN, MEDAN UTARA**.
   - Daftar toko menampilkan kolom **KODE TOKO, NAMA TOKO, KELAS, TARGET, REAL, %**.
   - **Filter sesuai user login** memakai kolom **A/B (KODE SALES / NAMA SALES)**: salesman hanya melihat toko miliknya, ASS melihat sales binaannya, manager/admin melihat semua area.
+  - **Filter Depo & Nama Salesman** di toolbar: dropdown **Depo** (kolom AREA) dan dropdown **Nama Salesman** (kolom NAMA SALES, opsinya menyesuaikan depo yang dipilih). Filter berlaku ke tabel, footer TOTAL, dan KPI; pilihan filter tetap diingat selama sesi.
   - Klik baris toko membuka popup **detail** (region, area, dist, status, target, real, % dan rincian bulanan **P1–P5**).
   - Toko dengan pencapaian **≥ 100%** diberi tanda centang hijau **100%** dan baris disorot.
 - **Monitoring Login Salesman** (hanya untuk ASS & Manager):
