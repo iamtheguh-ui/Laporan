@@ -148,6 +148,7 @@ var LOYALTI_DATA_SOURCES = {
   - Daftar toko menampilkan kolom **KODE TOKO, NAMA TOKO, KELAS, TARGET, REAL, %**.
   - **Filter sesuai user login** memakai kolom **A/B (KODE SALES / NAMA SALES)**: salesman hanya melihat toko miliknya, ASS melihat sales binaannya, manager/admin melihat semua area.
   - **Filter Depo & Nama Salesman** di toolbar: dropdown **Depo** (kolom AREA) dan dropdown **Nama Salesman** (kolom NAMA SALES, opsinya menyesuaikan depo yang dipilih). Filter berlaku ke tabel, footer TOTAL, dan KPI; pilihan filter tetap diingat selama sesi.
+  - Tombol **Kirim WA** di toolbar (juga tersedia di **Plan Loyalti 15jt UP** dan **Plan Loyalti 15jt Down**): mengambil gambar tabel lalu membagikannya lewat menu share perangkat (WhatsApp) atau mengunduh PNG + membuka WhatsApp Web bila share file tidak didukung. Skala gambar otomatis diturunkan untuk tabel yang sangat panjang.
   - Klik baris toko membuka popup **detail** (region, area, dist, status, target, real, % dan rincian bulanan **P1–P5**).
   - Toko dengan pencapaian **≥ 100%** diberi tanda centang hijau **100%** dan baris disorot.
 - **Monitoring Login Salesman** (hanya untuk ASS & Manager):

@@ -5672,6 +5672,7 @@
                         </div>
                     </div>
                     <div class="report-toolbar-actions">
+                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('loyaltiUpTable', 'Plan Loyalti 15jt UP')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
                         <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('loyaltiUpTable', 'Plan_Loyalti_15jt_UP')"><i class="fas fa-download me-1"></i>PNG</button>
                         <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('loyaltiUpTable', 'Plan_Loyalti_15jt_UP')"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
@@ -5714,6 +5715,7 @@
                         </div>
                     </div>
                     <div class="report-toolbar-actions">
+                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('loyaltiDownTable', 'Plan Loyalti 15jt Down')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
                         <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('loyaltiDownTable', 'Plan_Loyalti_15jt_Down')"><i class="fas fa-download me-1"></i>PNG</button>
                         <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('loyaltiDownTable', 'Plan_Loyalti_15jt_Down')"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
@@ -5781,6 +5783,7 @@
                         </div>
                     </div>
                     <div class="report-toolbar-actions">
+                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('loyaltiMonitoringTable', 'Monitoring Loyalti')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
                         <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('loyaltiMonitoringTable', 'Monitoring_Loyalti')"><i class="fas fa-download me-1"></i>PNG</button>
                         <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('loyaltiMonitoringTable', 'Monitoring_Loyalti')"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
@@ -12709,14 +12712,24 @@
 
       showLoader('Menyiapkan Gambar untuk WhatsApp...');
 
+      // Kurangi skala otomatis untuk tabel sangat panjang (mis. daftar toko Plan)
+      // agar luas canvas tetap di bawah batas browser (terutama browser mobile).
+      var baseWidth = tableElement.scrollWidth || 1;
+      var baseHeight = tableElement.scrollHeight || 1;
+      var shareScale = 2;
+      var maxCanvasArea = 16000000;
+      while (shareScale > 0.75 && (baseWidth * shareScale) * (baseHeight * shareScale) > maxCanvasArea) {
+        shareScale = Math.round((shareScale - 0.25) * 100) / 100;
+      }
+
       var options = {
-        scale: 2,
+        scale: shareScale,
         useCORS: true,
         allowTaint: true,
         backgroundColor: '#ffffff',
         logging: false,
-        width: tableElement.scrollWidth,
-        height: tableElement.scrollHeight
+        width: baseWidth,
+        height: baseHeight
       };
 
       html2canvas(tableElement, options).then(function(canvas) {
