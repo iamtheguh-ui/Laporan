@@ -7017,6 +7017,65 @@
     </div>
 </div>
 
+<!-- MODAL EDIT LAPORAN SALESMAN YANG MENUNGGU VALIDASI ASS -->
+<div class="modal fade" id="laporanPendingEditModal" tabindex="-1" aria-labelledby="laporanPendingEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="laporanPendingEditModalLabel"><i class="fas fa-pen me-2 text-warning"></i>Edit Laporan Menunggu Validasi ASS</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="formLaporanPendingEdit" onsubmit="handleLaporanPendingEditSubmit(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="laporanPendingEditBatchId">
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="fas fa-info-circle me-1"></i>Perubahan hanya memperbarui laporan pending milik Anda. Status tetap <strong>MENUNGGU VALIDASI ASS</strong> dan data belum masuk ke sheet Laporan Salesman utama sampai divalidasi ASS.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small text-secondary">DEPO</label>
+                            <input type="text" id="laporanPendingEditDepo" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small text-secondary">KODE SALES</label>
+                            <input type="text" id="laporanPendingEditKdSales" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small text-secondary">NAMA SALES</label>
+                            <input type="text" id="laporanPendingEditNamaSales" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold small text-secondary">NAMA ASS</label>
+                            <input type="text" id="laporanPendingEditNamaAss" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small text-secondary">TANGGAL</label>
+                            <input type="date" id="laporanPendingEditTanggal" class="form-control">
+                        </div>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered align-middle mb-0" id="laporanPendingEditBrandTable">
+                            <thead>
+                                <tr>
+                                    <th>KATEGORI BRAND</th>
+                                    <th>EC</th>
+                                    <th>OMSET</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted d-block mt-2">Kosongkan brand yang tidak dilaporkan. Minimal isi satu EC atau Omset.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL INPUT PLAN LOYALTI (UP & DOWN) -->
 <div class="modal fade" id="loyaltiPlanEditModal" tabindex="-1" aria-labelledby="loyaltiPlanEditModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -11706,7 +11765,7 @@
         '<th rowspan="2">TANGGAL</th>' +
         '<th rowspan="2">WAKTU INPUT</th>' +
         '<th rowspan="2">STATUS</th>' +
-        (canValidate ? '<th rowspan="2">AKSI VALIDASI</th>' : '') +
+        (canValidate ? '<th rowspan="2">AKSI VALIDASI</th>' : '<th rowspan="2">AKSI</th>') +
         '</tr><tr>';
       LAPORAN_EC_BRANDS.forEach(function(brand) {
         html += '<th class="laporan-th-ec">' + escapeLaporanHtml(brand) + '</th>';
@@ -11754,6 +11813,13 @@
           } else {
             actionHtml = '<td class="text-center text-muted small">-</td>';
           }
+        } else if (g.statusKey === 'pending') {
+          // Salesman dapat mengedit laporannya sendiri selama masih MENUNGGU VALIDASI ASS.
+          actionHtml = '<td class="text-center">' +
+            '<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold" onclick="openLaporanPendingEditModal(\'' + g.batchId + '\')" title="Edit laporan sebelum divalidasi ASS"><i class="fas fa-pen me-1"></i>Edit</button>' +
+          '</td>';
+        } else {
+          actionHtml = '<td class="text-center text-muted small">-</td>';
         }
         html += '<td class="text-center">' + escapeLaporanHtml(formatLaporanDateDisplay(g.tanggal)) + '</td>' +
           '<td class="text-center">' + escapeLaporanHtml(g.waktuInput || '-') + '</td>' +
@@ -11770,7 +11836,7 @@
       LAPORAN_OMSET_BRANDS.forEach(function(brand) {
         html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalOmset[brand] || 0) + '</td>';
       });
-      html += '<td colspan="' + (3 + (canValidate ? 1 : 0)) + '" class="text-center fw-bold">' + groups.length + ' pengiriman</td>';
+      html += '<td colspan="4" class="text-center fw-bold">' + groups.length + ' pengiriman</td>';
       html += '</tr></tfoot></table></div>';
 
       wrapper.innerHTML = html;
@@ -11819,6 +11885,244 @@
       } catch (err) {
         hideLoader();
         alert('Fungsi validasi laporan gagal dipanggil: ' + err.message);
+      }
+    }
+
+    /* ---------- Edit laporan pending oleh salesman (sebelum divalidasi ASS) ---------- */
+    function getLaporanPendingItemsByBatch_(batchId) {
+      var pending = (cachedLaporanSalesman && cachedLaporanSalesman.pending) || [];
+      var target = String(batchId || '').trim();
+      var items = [];
+      pending.forEach(function(item) {
+        if (!item) return;
+        if (String(item.batchId || '').trim() === target) items.push(item);
+      });
+      return items;
+    }
+
+    function isLaporanPendingOwner_(items, user) {
+      if (!user || !items || !items.length) return false;
+      var kd = String(user.kdSls || '').trim();
+      var nm = String(user.namaSls || '').trim();
+      return items.every(function(item) {
+        var itemKd = String(item.kdSales || '').trim();
+        var itemNm = String(item.namaSales || '').trim();
+        return (kd && itemKd && kd === itemKd) || (nm && itemNm && nm === itemNm);
+      });
+    }
+
+    function buildLaporanPendingEditBrandTable_() {
+      var tbody = document.querySelector('#laporanPendingEditBrandTable tbody');
+      if (!tbody) return;
+      if (tbody.getAttribute('data-built') === '1') return;
+
+      var html = '';
+      LAPORAN_BRANDS.forEach(function(brand) {
+        var hasOmset = LAPORAN_OMSET_BRANDS.indexOf(brand) !== -1;
+        var isAutoEc = brand === 'EC';
+        var label = escapeLaporanHtml(brand);
+        if (isAutoEc) {
+          label += ' <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-1">Otomatis dari KSNI</span>';
+        }
+        var ecInput = isAutoEc
+          ? '<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm laporan-pending-ec bg-light" placeholder="Terisi otomatis" readonly tabindex="-1" title="Terisi otomatis dari EC KSNI (tidak bisa diubah manual)">'
+          : '<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm laporan-pending-ec" placeholder="0"' + (brand === 'KSNI' ? ' oninput="syncLaporanPendingEditEcFromKsni()"' : '') + '>';
+        var omsetCell = hasOmset
+          ? '<td><input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm laporan-pending-omset" placeholder="0"></td>'
+          : '<td class="text-center text-muted" title="Brand ini hanya memakai EC"><i class="fas fa-minus"></i></td>';
+        html += '<tr data-brand="' + escapeLaporanHtml(brand) + '">' +
+          '<td>' + label + '</td>' +
+          '<td>' + ecInput + '</td>' +
+          omsetCell +
+          '</tr>';
+      });
+      tbody.innerHTML = html;
+      tbody.setAttribute('data-built', '1');
+    }
+
+    function syncLaporanPendingEditEcFromKsni() {
+      var table = document.getElementById('laporanPendingEditBrandTable');
+      if (!table) return;
+      var ksniRow = table.querySelector('tbody tr[data-brand="KSNI"]');
+      var ecRow = table.querySelector('tbody tr[data-brand="EC"]');
+      var ksniEc = ksniRow ? ksniRow.querySelector('.laporan-pending-ec') : null;
+      var ecField = ecRow ? ecRow.querySelector('.laporan-pending-ec') : null;
+      if (!ksniEc || !ecField) return;
+      ecField.value = ksniEc.value;
+    }
+
+    function openLaporanPendingEditModal(batchId) {
+      var targetBatch = String(batchId || '').trim();
+      var items = getLaporanPendingItemsByBatch_(targetBatch);
+      if (!items.length) {
+        alert('Data laporan pending tidak ditemukan. Muat ulang data terlebih dahulu.');
+        return;
+      }
+
+      var user = currentUserSession;
+      if (!user) {
+        alert('Sesi login tidak ditemukan. Silakan login kembali.');
+        return;
+      }
+
+      var notPending = items.some(function(item) {
+        return getLaporanPendingStatusKey_(item.status) !== 'pending';
+      });
+      if (notPending) {
+        alert('Laporan ini sudah divalidasi atau ditolak ASS dan tidak dapat diedit.');
+        return;
+      }
+      if (!isLaporanPendingOwner_(items, user)) {
+        alert('Hanya salesman pemilik laporan yang dapat mengedit laporan pending.');
+        return;
+      }
+
+      var first = items[0];
+      var assName = String(first.namaAss || '').trim() || getLaporanAssName(first.kdSales, first.namaSales);
+
+      buildLaporanPendingEditBrandTable_();
+      var table = document.getElementById('laporanPendingEditBrandTable');
+      var brandData = {};
+      items.forEach(function(item) {
+        var brand = normalizeLaporanBrand(item.brand);
+        if (!brand) return;
+        if (!brandData[brand]) brandData[brand] = { ec: 0, omset: 0 };
+        brandData[brand].ec += parseLaporanNumber(item.ec);
+        brandData[brand].omset += parseLaporanNumber(item.omset);
+      });
+
+      if (table) {
+        table.querySelectorAll('tbody tr').forEach(function(row) {
+          var brand = row.getAttribute('data-brand') || '';
+          var data = brandData[brand] || { ec: 0, omset: 0 };
+          var ecInput = row.querySelector('.laporan-pending-ec');
+          var omsetInput = row.querySelector('.laporan-pending-omset');
+          if (ecInput) ecInput.value = data.ec ? data.ec : '';
+          if (omsetInput) omsetInput.value = data.omset ? data.omset : '';
+        });
+      }
+
+      document.getElementById('laporanPendingEditBatchId').value = targetBatch;
+      document.getElementById('laporanPendingEditDepo').value = first.depo || '';
+      document.getElementById('laporanPendingEditKdSales').value = first.kdSales || '';
+      document.getElementById('laporanPendingEditNamaSales').value = first.namaSales || '';
+      document.getElementById('laporanPendingEditNamaAss').value = first.namaAss || (assName && assName !== 'LAINNYA' ? assName : '-');
+      document.getElementById('laporanPendingEditTanggal').value = normalizeLaporanDateToIso(first.tanggal) || '';
+
+      var modalEl = document.getElementById('laporanPendingEditModal');
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        modalEl.style.display = 'block';
+        modalEl.classList.add('show');
+      }
+    }
+
+    function handleLaporanPendingEditSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+
+      var batchId = String((document.getElementById('laporanPendingEditBatchId') || {}).value || '').trim();
+      var tanggalRaw = String((document.getElementById('laporanPendingEditTanggal') || {}).value || '').trim();
+      if (!batchId) {
+        alert('Data laporan pending tidak valid. Muat ulang data terlebih dahulu.');
+        return;
+      }
+      if (!currentUserSession) {
+        alert('Sesi login tidak ditemukan. Silakan login kembali.');
+        return;
+      }
+      if (!hasLaporanServerFunction('updateLaporanPendingBatch')) {
+        alert('Fungsi server updateLaporanPendingBatch belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
+        return;
+      }
+
+      var items = [];
+      var invalidMessage = '';
+      document.querySelectorAll('#laporanPendingEditBrandTable tbody tr').forEach(function(row) {
+        if (invalidMessage) return;
+        var brand = row.getAttribute('data-brand') || '';
+        var ecInput = row.querySelector('.laporan-pending-ec');
+        var omsetInput = row.querySelector('.laporan-pending-omset');
+        var ecRaw = ecInput ? String(ecInput.value || '').trim() : '';
+        var omsetRaw = omsetInput ? String(omsetInput.value || '').trim() : '';
+        if (ecRaw === '' && omsetRaw === '') return;
+        var ec = ecRaw === '' ? 0 : Number(ecRaw.replace(',', '.'));
+        var omset = omsetRaw === '' ? 0 : Number(omsetRaw.replace(',', '.'));
+        if (isNaN(ec) || ec < 0 || isNaN(omset) || omset < 0) {
+          invalidMessage = 'Nilai EC / Omset untuk brand ' + brand + ' tidak valid.';
+          return;
+        }
+        items.push({ brand: brand, ec: ec, omset: omset });
+      });
+
+      if (invalidMessage) {
+        alert(invalidMessage);
+        return;
+      }
+      if (!items.length) {
+        alert('Isi minimal satu nilai EC atau Omset pada tabel brand.');
+        return;
+      }
+
+      // Cek ulang dari cache: laporan harus masih MENUNGGU VALIDASI dan milik salesman yang login.
+      var cachedItems = getLaporanPendingItemsByBatch_(batchId);
+      if (!cachedItems.length || cachedItems.some(function(item) {
+        return getLaporanPendingStatusKey_(item.status) !== 'pending';
+      })) {
+        alert('Laporan ini sudah divalidasi atau ditolak ASS dan tidak dapat diedit. Muat ulang data.');
+        loadLaporanSalesmanData(true);
+        return;
+      }
+      if (!isLaporanPendingOwner_(cachedItems, currentUserSession)) {
+        alert('Hanya salesman pemilik laporan yang dapat mengedit laporan pending.');
+        return;
+      }
+
+      var payload = {
+        tanggal: normalizeLaporanDateToIso(tanggalRaw) || tanggalRaw,
+        items: items
+      };
+      var editor = {
+        kdSls: currentUserSession.kdSls || '',
+        namaSls: currentUserSession.namaSls || '',
+        divisi: currentUserSession.divisi || ''
+      };
+
+      showLoader('Menyimpan Perubahan Laporan Pending...');
+      try {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            hideLoader();
+            if (response && response.success) {
+              var modalEl = document.getElementById('laporanPendingEditModal');
+              if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+              } else {
+                modalEl.style.display = 'none';
+                modalEl.classList.remove('show');
+              }
+
+              if (cachedLaporanSalesman && Object.prototype.toString.call(response.pending) === '[object Array]') {
+                cachedLaporanSalesman.pending = response.pending;
+                cachedLaporanSalesman.lastUpdate = new Date().toLocaleString('id-ID');
+                localStorage.setItem('cache_laporan_salesman_data_v6', JSON.stringify(cachedLaporanSalesman));
+                renderLaporanSalesmanUI();
+              } else {
+                loadLaporanSalesmanData(true);
+              }
+              alert(response.message || 'Laporan pending berhasil diperbarui.');
+            } else {
+              alert('Gagal memperbarui laporan pending: ' + (response ? response.message : 'Respon kosong'));
+            }
+          })
+          .withFailureHandler(function(err) {
+            hideLoader();
+            alert('Gagal memperbarui laporan pending: ' + (err && err.message ? err.message : err));
+          })
+          .updateLaporanPendingBatch(batchId, payload, editor);
+      } catch (err) {
+        hideLoader();
+        alert('Fungsi updateLaporanPendingBatch gagal dipanggil: ' + err.message);
       }
     }
 

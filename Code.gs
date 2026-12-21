@@ -1332,6 +1332,131 @@ function rejectLaporanPending(batchId, validator) {
   }
 }
 
+/**
+ * Edit laporan pending (status MENUNGGU VALIDASI) oleh salesman pemilik.
+ * Seluruh baris pada batchId diganti dengan data terbaru; bukan menambah batch baru.
+ */
+function updateLaporanPendingBatch(batchId, formData, editor) {
+  try {
+    var batch = String(batchId || "").trim();
+    if (!batch) return { success: false, message: "Batch laporan tidak valid." };
+    if (!formData) return { success: false, message: "Data revisi kosong." };
+    if (!editor) return { success: false, message: "Sesi login tidak ditemukan. Silakan login kembali." };
+
+    var pendingSheet = getLaporanPendingSheet_(false);
+    if (!pendingSheet) return { success: false, message: "Data laporan pending tidak ditemukan." };
+    var lastRow = pendingSheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Data laporan pending tidak ditemukan." };
+
+    var width = LAPORAN_PENDING_HEADERS.length;
+    var data = pendingSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var matched = [];
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      if (rBatch !== batch) continue;
+      matched.push({ index: i, row: r });
+    }
+
+    if (!matched.length) {
+      return { success: false, message: "Laporan pending tidak ditemukan. Muat ulang data." };
+    }
+
+    var editorKd = String(editor.kdSls || editor.kode || "").trim();
+    var editorNama = String(editor.namaSls || editor.nama || "").trim();
+
+    for (var m = 0; m < matched.length; m++) {
+      var row = matched[m].row;
+      var rStatus = String(row[11] === undefined || row[11] === null ? "" : row[11]).trim().toUpperCase();
+      if (rStatus && rStatus !== LAPORAN_PENDING_STATUS.pending) {
+        return { success: false, message: "Laporan sudah divalidasi atau ditolak ASS dan tidak dapat diedit." };
+      }
+      var rowKd = String(row[3] === undefined || row[3] === null ? "" : row[3]).trim();
+      var rowNama = String(row[4] === undefined || row[4] === null ? "" : row[4]).trim();
+      var isOwner = (editorKd && rowKd && editorKd === rowKd) ||
+        (editorNama && rowNama && editorNama === rowNama);
+      if (!isOwner) {
+        return { success: false, message: "Hanya salesman pemilik laporan yang dapat mengedit laporan pending." };
+      }
+      // Pastikan baris batch berurutan agar bisa diganti sebagai satu blok.
+      if (matched[m].index !== matched[0].index + m) {
+        return { success: false, message: "Struktur data pending tidak berurutan. Hubungi admin." };
+      }
+    }
+
+    // Identitas diambil dari baris lama (tidak dapat diubah dari form edit).
+    var first = matched[0].row;
+    var waktuInputLama = first[1];
+    var depo = String(first[2] === undefined || first[2] === null ? "" : first[2]).trim();
+    var kdSales = String(first[3] === undefined || first[3] === null ? "" : first[3]).trim();
+    var namaSales = String(first[4] === undefined || first[4] === null ? "" : first[4]).trim();
+    var kdAss = String(first[5] === undefined || first[5] === null ? "" : first[5]).trim();
+    var namaAss = String(first[6] === undefined || first[6] === null ? "" : first[6]).trim();
+    if (!namaAss) namaAss = getLaporanAssNameBackend_(kdSales, namaSales);
+    if (!kdAss) kdAss = getLaporanAssKodeBackend_(namaAss);
+
+    var existingTanggal = first[10];
+    var tanggalBaru = (formData.tanggal !== undefined && formData.tanggal !== null && String(formData.tanggal).trim() !== "")
+      ? parseLaporanTanggalValue_(formData.tanggal)
+      : existingTanggal;
+
+    var items = formData.items || [];
+    var newRows = [];
+    for (var n = 0; n < items.length; n++) {
+      var item = items[n] || {};
+      var brand = String(item.brand || "").trim();
+      if (!brand) continue;
+
+      var ecRaw = item.ec;
+      var omsetRaw = item.omset;
+      var ec = (ecRaw === "" || ecRaw === null || ecRaw === undefined) ? "" : Number(ecRaw);
+      var omset = (omsetRaw === "" || omsetRaw === null || omsetRaw === undefined) ? "" : Number(omsetRaw);
+
+      if (ec !== "" && (isNaN(ec) || ec < 0)) {
+        return { success: false, message: "Nilai EC untuk brand " + brand + " tidak valid." };
+      }
+      if (omset !== "" && (isNaN(omset) || omset < 0)) {
+        return { success: false, message: "Nilai Omset untuk brand " + brand + " tidak valid." };
+      }
+      if (ec === "" && omset === "") continue;
+
+      newRows.push([
+        batch, waktuInputLama, depo, kdSales, namaSales, kdAss, namaAss,
+        brand, ec, omset, tanggalBaru, LAPORAN_PENDING_STATUS.pending, "", ""
+      ]);
+    }
+
+    if (!newRows.length) {
+      return { success: false, message: "Isi minimal satu nilai EC atau Omset yang valid." };
+    }
+
+    var startRowNumber = matched[0].index + 2;
+    var oldCount = matched.length;
+    var newCount = newRows.length;
+
+    if (newCount > oldCount) {
+      pendingSheet.insertRowsAfter(startRowNumber + oldCount - 1, newCount - oldCount);
+    }
+    pendingSheet.getRange(startRowNumber, 1, newCount, LAPORAN_PENDING_HEADERS.length).setValues(newRows);
+    if (newCount < oldCount) {
+      pendingSheet.deleteRows(startRowNumber + newCount, oldCount - newCount);
+    }
+
+    var pendingAfter = [];
+    try { pendingAfter = getLaporanPendingData_(); } catch (pendingErr) { pendingAfter = []; }
+
+    return {
+      success: true,
+      batchId: batch,
+      rowCount: newCount,
+      pending: pendingAfter,
+      message: newCount + " baris laporan pending berhasil diperbarui dan masih menunggu validasi ASS."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memperbarui laporan pending: " + err.message };
+  }
+}
+
 function normalizeLaporanResponseValue_(value) {
   if (value === undefined || value === null) return "";
   if (Object.prototype.toString.call(value) === "[object Date]") {
