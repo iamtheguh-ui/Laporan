@@ -190,7 +190,7 @@ Tanggal laporan:
 
 ### Alur Validasi ASS (Pending → Google Sheet)
 - **Salesman** mengisi form lalu menekan **Kirim Laporan**. Data **belum** masuk ke sheet utama; data disimpan ke sheet staging **`PENDING LAPORAN SALESMAN`** (dibuat otomatis di spreadsheet Laporan Salesman) dengan status **MENUNGGU VALIDASI** dan ID batch per pengiriman.
-- **ASS** (timnya sendiri) atau **Manager/Admin** membuka menu Laporan Salesman. Muncul bagian **Menunggu Validasi ASS** berisi ringkasan per pengiriman (salesman, tanggal, brand, total EC, total omset, waktu input) dengan tombol:
+- **ASS** (timnya sendiri) atau **Manager/Admin** membuka menu Laporan Salesman. Muncul bagian **Menunggu Validasi ASS** dengan tampilan seperti tabel **Rekap Laporan**: satu baris per pengiriman berisi `DEPO, KODE SALES, NAMA SALES` (plus `NAMA ASS` untuk Manager), kolom **EC** dan **OMSET (jt)** per brand, baris TOTAL, serta kolom `TANGGAL, WAKTU INPUT, STATUS, AKSI VALIDASI` dengan tombol:
   - **Validasi** → seluruh baris batch dipindahkan otomatis ke sheet **Laporan Salesman** utama (kolom A–I: DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL). Status pending menjadi **TERVALIDASI** beserta nama validator dan waktunya.
   - **Tolak** → status menjadi **DITOLAK** dan data tidak masuk ke sheet utama.
 - **Salesman** hanya melihat status pending miliknya (tanpa tombol aksi) dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap.

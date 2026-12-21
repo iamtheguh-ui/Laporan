@@ -11645,18 +11645,18 @@
             statusKey: statusKey,
             status: item.status || 'MENUNGGU VALIDASI',
             validatedBy: item.validatedBy || '',
-            brands: [],
-            ec: 0,
-            omset: 0,
-            rowCount: 0
+            ecByBrand: {},
+            omsetByBrand: {}
           };
           order.push(batchId);
         }
         var g = groups[batchId];
-        if (item.brand) g.brands.push(item.brand);
-        g.ec += parseLaporanNumber(item.ec);
-        g.omset += parseLaporanNumber(item.omset);
-        g.rowCount++;
+        if (LAPORAN_EC_BRANDS.indexOf(item.brand) !== -1) {
+          g.ecByBrand[item.brand] = (g.ecByBrand[item.brand] || 0) + parseLaporanNumber(item.ec);
+        }
+        if (LAPORAN_OMSET_BRANDS.indexOf(item.brand) !== -1) {
+          g.omsetByBrand[item.brand] = (g.omsetByBrand[item.brand] || 0) + parseLaporanNumber(item.omset);
+        }
       });
 
       return order.map(function(id) { return groups[id]; });
@@ -11671,7 +11671,8 @@
 
       var groups = buildLaporanPendingGroups_();
       var user = currentUserSession;
-      var canValidate = isLaporanAdminUser(user) || !!getLoggedInAssdaName(user);
+      var isAdmin = isLaporanAdminUser(user);
+      var canValidate = isAdmin || !!getLoggedInAssdaName(user);
 
       if (!groups.length) {
         section.style.display = 'none';
@@ -11688,58 +11689,90 @@
       }
       if (subtitle) {
         subtitle.textContent = canValidate
-          ? 'Klik Validasi agar laporan otomatis masuk ke Google Sheet Laporan Salesman (kolom A–I).'
+          ? 'Total EC & Omset laporan salesman yang menunggu validasi ASS. Klik Validasi agar laporan otomatis masuk ke Google Sheet Laporan Salesman.'
           : 'Laporan Anda baru masuk ke Google Sheet Laporan Salesman setelah divalidasi ASS.';
       }
 
-      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="laporanPendingTable"><thead><tr>' +
-        '<th class="text-center">TANGGAL</th>' +
-        '<th class="text-center">WAKTU INPUT</th>' +
-        '<th class="text-center">DEPO</th>' +
-        '<th class="text-center">KODE SALES</th>' +
-        '<th class="text-center">NAMA SALES</th>' +
-        '<th class="text-center">NAMA ASS</th>' +
-        '<th class="text-center">BRAND</th>' +
-        '<th class="text-center">TOTAL EC</th>' +
-        '<th class="text-center">TOTAL OMSET (jt)</th>' +
-        '<th class="text-center">STATUS</th>' +
-        (canValidate ? '<th class="text-center">AKSI VALIDASI</th>' : '') +
-        '</tr></thead><tbody>';
+      // Tampilan mengikuti tabel Rekap Laporan: kolom tetap DEPO/KODE SALES/NAMA SALES,
+      // EC per brand, OMSET per brand, lalu info validasi di sisi kanan.
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0 laporan-recap-table laporan-recap-ass" id="laporanPendingTable"><thead>';
+      html += '<tr>' +
+        '<th rowspan="2" class="laporan-ass-fixed">DEPO</th>' +
+        '<th rowspan="2" class="laporan-ass-fixed">KODE SALES</th>' +
+        '<th rowspan="2" class="laporan-ass-fixed">NAMA SALES</th>' +
+        (isAdmin ? '<th rowspan="2" class="laporan-ass-fixed">NAMA ASS</th>' : '') +
+        '<th colspan="' + LAPORAN_EC_BRANDS.length + '" class="laporan-group-ec">EC</th>' +
+        '<th colspan="' + LAPORAN_OMSET_BRANDS.length + '" class="laporan-group-omset">OMSET (jt)</th>' +
+        '<th rowspan="2">TANGGAL</th>' +
+        '<th rowspan="2">WAKTU INPUT</th>' +
+        '<th rowspan="2">STATUS</th>' +
+        (canValidate ? '<th rowspan="2">AKSI VALIDASI</th>' : '') +
+        '</tr><tr>';
+      LAPORAN_EC_BRANDS.forEach(function(brand) {
+        html += '<th class="laporan-th-ec">' + escapeLaporanHtml(brand) + '</th>';
+      });
+      LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+        html += '<th class="laporan-th-omset">' + escapeLaporanHtml(brand) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
 
-      groups.forEach(function(g, idx) {
-        var bg = (idx % 2 === 0) ? '#ffffff' : '#f8fafc';
+      var totalEc = {};
+      var totalOmset = {};
+
+      groups.forEach(function(g) {
+        html += '<tr>' +
+          '<td class="laporan-ass-fixed">' + escapeLaporanHtml(g.depo) + '</td>' +
+          '<td class="laporan-ass-fixed">' + escapeLaporanHtml(g.kdSales) + '</td>' +
+          '<td class="laporan-ass-fixed">' + escapeLaporanHtml(g.namaSales) + '</td>' +
+          (isAdmin ? '<td class="laporan-ass-fixed">' + escapeLaporanHtml(g.namaAss) + '</td>' : '');
+
+        LAPORAN_EC_BRANDS.forEach(function(brand) {
+          var val = g.ecByBrand[brand] || 0;
+          totalEc[brand] = (totalEc[brand] || 0) + val;
+          html += '<td class="text-end">' + (val ? formatLaporanNumber(val) : '<span class="text-muted">-</span>') + '</td>';
+        });
+        LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+          var val = g.omsetByBrand[brand] || 0;
+          totalOmset[brand] = (totalOmset[brand] || 0) + val;
+          html += '<td class="text-end">' + (val ? formatLaporanNumber(val) : '<span class="text-muted">-</span>') + '</td>';
+        });
+
         var statusBadge = '<span class="badge bg-warning text-dark">MENUNGGU VALIDASI</span>';
         if (g.statusKey === 'rejected') {
           statusBadge = '<span class="badge bg-danger">DITOLAK</span>' +
             (g.validatedBy ? '<div class="small text-muted mt-1">oleh ' + escapeLaporanHtml(g.validatedBy) + '</div>' : '');
         }
         var actionHtml = '';
-        if (canValidate && g.statusKey === 'pending') {
-          actionHtml = '<td class="text-center" style="background-color:' + bg + ' !important;">' +
-            '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
-              '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'VALIDASI\')" title="Validasi & masukkan ke Google Sheet"><i class="fas fa-check me-1"></i>Validasi</button>' +
-              '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'TOLAK\')" title="Tolak laporan"><i class="fas fa-times me-1"></i>Tolak</button>' +
-            '</div>' +
-          '</td>';
-        } else if (canValidate) {
-          actionHtml = '<td class="text-center text-muted small" style="background-color:' + bg + ' !important;">-</td>';
+        if (canValidate) {
+          if (g.statusKey === 'pending') {
+            actionHtml = '<td class="text-center">' +
+              '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
+                '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'VALIDASI\')" title="Validasi & masukkan ke Google Sheet"><i class="fas fa-check me-1"></i>Validasi</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'TOLAK\')" title="Tolak laporan"><i class="fas fa-times me-1"></i>Tolak</button>' +
+              '</div>' +
+            '</td>';
+          } else {
+            actionHtml = '<td class="text-center text-muted small">-</td>';
+          }
         }
-        html += '<tr style="background-color:' + bg + ' !important;">' +
-          '<td class="text-center">' + escapeLaporanHtml(formatLaporanDateDisplay(g.tanggal)) + '</td>' +
+        html += '<td class="text-center">' + escapeLaporanHtml(formatLaporanDateDisplay(g.tanggal)) + '</td>' +
           '<td class="text-center">' + escapeLaporanHtml(g.waktuInput || '-') + '</td>' +
-          '<td>' + escapeLaporanHtml(g.depo) + '</td>' +
-          '<td>' + escapeLaporanHtml(g.kdSales) + '</td>' +
-          '<td>' + escapeLaporanHtml(g.namaSales) + '</td>' +
-          '<td>' + escapeLaporanHtml(g.namaAss) + '</td>' +
-          '<td>' + escapeLaporanHtml(g.brands.join(', ')) + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(g.ec) + '</td>' +
-          '<td class="text-end">' + formatLaporanNumber(g.omset) + ' jt</td>' +
           '<td class="text-center">' + statusBadge + '</td>' +
           actionHtml +
           '</tr>';
       });
 
-      html += '</tbody></table></div>';
+      var fixedCols = 3 + (isAdmin ? 1 : 0);
+      html += '</tbody><tfoot><tr><td colspan="' + fixedCols + '" class="fw-bold">TOTAL</td>';
+      LAPORAN_EC_BRANDS.forEach(function(brand) {
+        html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalEc[brand] || 0) + '</td>';
+      });
+      LAPORAN_OMSET_BRANDS.forEach(function(brand) {
+        html += '<td class="text-end fw-bold">' + formatLaporanNumber(totalOmset[brand] || 0) + '</td>';
+      });
+      html += '<td colspan="' + (3 + (canValidate ? 1 : 0)) + '" class="text-center fw-bold">' + groups.length + ' pengiriman</td>';
+      html += '</tr></tfoot></table></div>';
+
       wrapper.innerHTML = html;
     }
 
