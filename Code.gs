@@ -1798,7 +1798,15 @@ function parseLoyaltiNumber_(value) {
   var hasComma = str.indexOf(",") !== -1;
 
   if (hasDot && hasComma) {
-    str = str.replace(/\./g, "").replace(/,/g, ".");
+    // Pemisah yang paling kanan adalah pemisah desimal.
+    // Mendukung format Indonesia (26.211.000,00) maupun format 26,211,000.00.
+    var lastDotPos = str.lastIndexOf(".");
+    var lastCommaPos = str.lastIndexOf(",");
+    if (lastCommaPos > lastDotPos) {
+      str = str.replace(/\./g, "").replace(/,/g, ".");
+    } else {
+      str = str.replace(/,/g, "");
+    }
   } else if (hasComma) {
     var commaCount = (str.match(/,/g) || []).length;
     str = commaCount > 1 ? str.replace(/,/g, "") : str.replace(/,/g, ".");
@@ -2545,6 +2553,593 @@ function getLoyaltiReportData(reportType) {
       rows: [],
       message: "Gagal membaca data loyalti: " + err.message
     };
+  }
+}
+
+/* ==========================================================================
+   ANALISA LAPORAN HARIAN
+   --------------------------------------------------------------------------
+   Menggabungkan data:
+   - Laporan Salesman (sheet utama, hanya tervalidasi) per tanggal analisa
+   - Pending Laporan Salesman (status MENUNGGU VALIDASI) per tanggal analisa
+   - Plan Loyalti 15jt UP (gid 218046208) & DOWN (gid 214133200) per toko/sales
+
+   Fungsi ini hanya mengembalikan data agregat; penyaringan cakupan user
+   (Manager/ASS/Salesman), insight, dan action plan disusun di frontend.
+   ========================================================================== */
+var ANALISA_LOYALTI_THRESHOLD = 15;
+
+function analisaTrim_(value) {
+  return String(value === undefined || value === null ? "" : value).trim();
+}
+
+function analisaRound_(value, digits) {
+  var num = Number(value);
+  if (!isFinite(num)) return 0;
+  var factor = Math.pow(10, digits === undefined ? 2 : digits);
+  return Math.round(num * factor) / factor;
+}
+
+function analisaNormName_(value) {
+  return String(value === undefined || value === null ? "" : value).toUpperCase().replace(/\s+/g, " ").trim();
+}
+
+function analisaToNumber_(value) {
+  if (value === undefined || value === null || value === "") return 0;
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+  var num = parseLoyaltiNumber_(value);
+  return isFinite(num) ? num : 0;
+}
+
+function analisaPad2_(value) {
+  return (Number(value) < 10 ? "0" : "") + Number(value);
+}
+
+/**
+ * Ubah nilai tanggal (Date / ISO / dd-mm-yyyy / dd-MMM-yyyy / dd/MM/yyyy /
+ * dd-MMM tanpa tahun / serial Sheets) menjadi kunci tanggal yyyy-MM-dd.
+ * defaultYear dipakai untuk teks tanggal tanpa tahun (mis. "19-Dec").
+ */
+function analisaDateKeyFromValue_(value, defaultYear) {
+  if (value === undefined || value === null || value === "") return "";
+  if (Object.prototype.toString.call(value) === "[object Date]") {
+    if (isNaN(value.getTime())) return "";
+    return value.getFullYear() + "-" + analisaPad2_(value.getMonth() + 1) + "-" + analisaPad2_(value.getDate());
+  }
+  if (typeof value === "number" && isFinite(value)) {
+    if (value > 20000 && value < 80000) {
+      var serialDate = new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000);
+      return serialDate.getUTCFullYear() + "-" + analisaPad2_(serialDate.getUTCMonth() + 1) + "-" + analisaPad2_(serialDate.getUTCDate());
+    }
+    return "";
+  }
+
+  var str = String(value).trim();
+  if (!str) return "";
+
+  var yearNow = Number(defaultYear) || new Date().getFullYear();
+  var monthMap = {
+    jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7,
+    aug: 8, agu: 8, agt: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12
+  };
+
+  function buildDateKey(yearVal, monthVal, dayVal) {
+    var y = Number(yearVal);
+    var mo = Number(monthVal);
+    var d = Number(dayVal);
+    if (!y || !mo || !d || y < 1900 || y > 9999 || mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+    var check = new Date(y, mo - 1, d);
+    if (isNaN(check.getTime()) || check.getFullYear() !== y || check.getMonth() !== mo - 1 || check.getDate() !== d) return "";
+    return y + "-" + analisaPad2_(mo) + "-" + analisaPad2_(d);
+  }
+
+  var m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return buildDateKey(m[1], m[2], m[3]);
+
+  m = str.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (m) {
+    var yNum = Number(m[3]);
+    if (yNum < 100) yNum += 2000;
+    var first = Number(m[1]);
+    var second = Number(m[2]);
+    // Format Indonesia dd/mm/yyyy; format US mm/dd/yyyy dikenali saat angka kedua > 12.
+    if (first <= 12 && second > 12) return buildDateKey(yNum, first, second);
+    return buildDateKey(yNum, second, first);
+  }
+
+  m = str.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]+)[\s\-\/.]+(\d{2,4})/);
+  if (m) {
+    var monthNum = monthMap[m[2].slice(0, 3).toLowerCase()];
+    var yShort = Number(m[3]);
+    if (yShort < 100) yShort += 2000;
+    if (monthNum) return buildDateKey(yShort, monthNum, m[1]);
+  }
+
+  // Tanggal tanpa tahun, mis. "19-Dec" / "19 Des" (tahun mengikuti defaultYear).
+  m = str.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]+)$/);
+  if (m) {
+    var monthNoYear = monthMap[m[2].slice(0, 3).toLowerCase()];
+    if (monthNoYear) return buildDateKey(yearNow, monthNoYear, m[1]);
+  }
+
+  m = str.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m) {
+    var monthNum2 = monthMap[m[1].slice(0, 3).toLowerCase()];
+    if (monthNum2) return buildDateKey(m[3], monthNum2, m[2]);
+  }
+
+  if (/\d{4}/.test(str)) {
+    var parsed = parseLaporanTanggalValue_(str);
+    if (Object.prototype.toString.call(parsed) === "[object Date]" && !isNaN(parsed.getTime())) {
+      return parsed.getFullYear() + "-" + analisaPad2_(parsed.getMonth() + 1) + "-" + analisaPad2_(parsed.getDate());
+    }
+  }
+  return "";
+}
+
+function analisaCanonicalAssName_(value) {
+  var raw = analisaTrim_(value);
+  if (!raw) return "";
+  var upper = raw.toUpperCase();
+  if (upper === "LAINNYA") return "LAINNYA";
+  var keys = Object.keys(LAPORAN_ASSDA_BACKEND);
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i].toUpperCase() === upper) return keys[i];
+  }
+  return "";
+}
+
+/**
+ * Baca baris Plan Loyalti 15jt UP/DOWN dengan konfigurasi yang sama seperti
+ * halaman Plan Loyalti (termasuk filter rayon hari ini untuk DOWN).
+ */
+function analisaReadPlanRows_(sourceKey) {
+  var config = LOYALTI_DATA_SOURCES[sourceKey];
+  if (!config || !config.ssId || !config.gid) {
+    return { headers: [], rows: [], rayonInfo: null, readError: "Sumber " + sourceKey + " belum dikonfigurasi." };
+  }
+  var source = readLoyaltiSource_({
+    ssId: config.ssId,
+    gid: config.gid,
+    headerRow: config.headerRow,
+    subHeaderRow: config.subHeaderRow,
+    dataStartRow: config.dataStartRow,
+    startColumn: config.startColumn,
+    endColumn: config.endColumn
+  });
+
+  if (config.skipBlankFirstColumn) {
+    source.rows = source.rows.filter(function(row) {
+      var first = row && row.cells ? row.cells[0] : "";
+      return analisaTrim_(first) !== "";
+    });
+  }
+
+  var rayonInfo = null;
+  if (config.filterRayonHariIni) {
+    var hariIni = getLoyaltiRayonHariIni_();
+    rayonInfo = {
+      hari: hariIni.nama,
+      rayon: hariIni.rayon || "",
+      terfilter: false
+    };
+    if (hariIni.rayon) {
+      try {
+        var rayonMap = getLoyaltiRayonMap_();
+        var outletIdx = findLoyaltiColumnIndex_(source.headers, ["KODE OUTLET", "KODEOUTLET", "KD OUTLET", "KODE TOKO"]);
+        if (rayonMap && outletIdx >= 0) {
+          var targetRayon = hariIni.rayon.toUpperCase();
+          source.rows = source.rows.filter(function(row) {
+            var cells = row && row.cells ? row.cells : [];
+            var kode = analisaTrim_(getLoyaltiCell_(cells, outletIdx)).toUpperCase();
+            var rayon = kode && rayonMap[kode] ? String(rayonMap[kode]).toUpperCase() : "";
+            return rayon === targetRayon;
+          });
+          rayonInfo.terfilter = true;
+        }
+      } catch (rayonErr) {
+        rayonInfo.error = rayonErr.message;
+      }
+    }
+  }
+
+  return { headers: source.headers || [], rows: source.rows || [], rayonInfo: rayonInfo, readError: "" };
+}
+
+function getAnalisaHarianData(filters) {
+  try {
+    filters = filters || {};
+    var todayKey = getLoyaltiTodayKey_();
+    var todayYear = Number(todayKey.slice(0, 4)) || new Date().getFullYear();
+    var dateKey = analisaDateKeyFromValue_(filters.date, todayYear) || todayKey;
+
+    // 1) Laporan Salesman utama + pending (staging)
+    var raw = getLaporanSalesmanDataOnce_();
+    if (!raw || !raw.success) {
+      return { success: false, message: raw && raw.message ? raw.message : "Gagal membaca Laporan Salesman." };
+    }
+
+    var entries = [];
+
+    function findEntry(kdSales, namaSales) {
+      var kd = analisaTrim_(kdSales).toUpperCase();
+      var nm = analisaNormName_(namaSales);
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        var ekd = analisaTrim_(e.kdSales).toUpperCase();
+        if (kd && ekd && kd === ekd) return e;
+        if (nm && e.namaSales && analisaNormName_(e.namaSales) === nm) return e;
+      }
+      return null;
+    }
+
+    function ensureEntry(kdSales, namaSales, depo) {
+      var existing = findEntry(kdSales, namaSales);
+      if (existing) {
+        if (!existing.kdSales && analisaTrim_(kdSales)) existing.kdSales = analisaTrim_(kdSales);
+        if (!existing.namaSales && analisaTrim_(namaSales)) existing.namaSales = analisaTrim_(namaSales);
+        if (!existing.depo && analisaTrim_(depo)) existing.depo = analisaTrim_(depo);
+        return existing;
+      }
+      var assName = getLaporanAssNameBackend_(kdSales, namaSales);
+      var entry = {
+        kdSales: analisaTrim_(kdSales),
+        namaSales: analisaTrim_(namaSales),
+        depo: analisaTrim_(depo),
+        kdAss: getLaporanAssKodeBackend_(assName),
+        namaAss: assName,
+        ass: assName,
+        laporanRows: 0,
+        ecKsni: 0,
+        ecAll: 0,
+        omset: 0,
+        noo: 0,
+        brands: {},
+        plan: 0,
+        real: 0,
+        target: 0,
+        stores: 0,
+        plannedStores: 0,
+        zeroRealStores: 0,
+        zeroRealPlan: 0,
+        upStores: 0,
+        downStores: 0,
+        pendingRows: 0,
+        pendingBatches: 0,
+        batchIds: []
+      };
+      entries.push(entry);
+      return entry;
+    }
+
+    var availableMap = {};
+    var laporanRowCount = 0;
+    var laporanEcKsni = 0;
+    var laporanEcAll = 0;
+    var laporanOmset = 0;
+    var laporanNoo = 0;
+
+    (raw.rows || []).forEach(function(row) {
+      var cells = row && row.cells ? row.cells : [];
+      var rowDate = analisaDateKeyFromValue_(cells[8], todayYear);
+      if (rowDate) availableMap[rowDate] = true;
+      if (rowDate !== dateKey) return;
+
+      var depo = analisaTrim_(cells[0]);
+      var kdSales = analisaTrim_(cells[1]);
+      var namaSales = analisaTrim_(cells[2]);
+      if (!kdSales && !namaSales) return;
+
+      var entry = ensureEntry(kdSales, namaSales, depo);
+      var canonAss = analisaCanonicalAssName_(cells[4]);
+      if (canonAss) {
+        entry.ass = canonAss;
+        entry.namaAss = canonAss;
+        if (analisaTrim_(cells[3])) entry.kdAss = analisaTrim_(cells[3]);
+        else if (!entry.kdAss) entry.kdAss = getLaporanAssKodeBackend_(canonAss);
+      }
+
+      var brand = analisaTrim_(cells[5]).toUpperCase() || "LAINNYA";
+      var ecVal = analisaToNumber_(cells[6]);
+      var omsetVal = analisaToNumber_(cells[7]);
+
+      entry.laporanRows++;
+      entry.ecAll += ecVal;
+      entry.omset += omsetVal;
+      if (brand === "KSNI") entry.ecKsni += ecVal;
+      if (brand === "NOO") entry.noo += ecVal;
+      if (!entry.brands[brand]) entry.brands[brand] = { ec: 0, omset: 0 };
+      entry.brands[brand].ec += ecVal;
+      entry.brands[brand].omset += omsetVal;
+
+      laporanRowCount++;
+      laporanEcAll += ecVal;
+      laporanOmset += omsetVal;
+      if (brand === "KSNI") laporanEcKsni += ecVal;
+      if (brand === "NOO") laporanNoo += ecVal;
+    });
+
+    var availableDates = Object.keys(availableMap).sort().reverse();
+
+    // Pending validasi ASS (hanya status MENUNGGU VALIDASI pada tanggal analisa)
+    var pendingRowsTotal = 0;
+    var pendingBatchesMap = {};
+    (raw.pending || []).forEach(function(p) {
+      if (!p) return;
+      var statusUpper = analisaTrim_(p.status).toUpperCase();
+      if (statusUpper && statusUpper !== LAPORAN_PENDING_STATUS.pending.toUpperCase()) return;
+      var pDate = analisaDateKeyFromValue_(p.tanggal, todayYear) || analisaTrim_(p.tanggal).slice(0, 10);
+      if (pDate !== dateKey) return;
+
+      var kdSales = analisaTrim_(p.kdSales);
+      var namaSales = analisaTrim_(p.namaSales);
+      if (!kdSales && !namaSales) return;
+
+      var entry = ensureEntry(kdSales, namaSales, p.depo);
+      var pAss = analisaCanonicalAssName_(p.namaAss);
+      if (pAss && entry.ass === "LAINNYA") {
+        entry.ass = pAss;
+        entry.namaAss = pAss;
+        if (!entry.kdAss) entry.kdAss = getLaporanAssKodeBackend_(pAss);
+      }
+      entry.pendingRows++;
+      pendingRowsTotal++;
+      var batchId = analisaTrim_(p.batchId);
+      if (batchId) {
+        if (entry.batchIds.indexOf(batchId) === -1) {
+          entry.batchIds.push(batchId);
+          entry.pendingBatches++;
+        }
+        pendingBatchesMap[batchId] = true;
+      }
+    });
+
+    // 2) Plan Loyalti 15jt UP & DOWN (samakan perilaku reset harian halaman Plan Loyalti)
+    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+    var segmentInfo = {};
+    var priorityStores = [];
+    var rayonInfo = null;
+
+    ["planUp", "planDown"].forEach(function(sourceKey) {
+      var isUp = sourceKey === "planUp";
+      var segment = isUp ? "UP" : "DOWN";
+      var seg = {
+        segment: segment,
+        available: true,
+        readError: "",
+        stores: 0,
+        plannedStores: 0,
+        zeroRealStores: 0,
+        zeroRealPlan: 0,
+        upStores: 0,
+        downStores: 0,
+        plan: 0,
+        real: 0,
+        target: 0
+      };
+
+      var src;
+      try {
+        src = analisaReadPlanRows_(sourceKey);
+        if (src.readError) {
+          seg.available = false;
+          seg.readError = src.readError;
+        }
+      } catch (readErr) {
+        src = { headers: [], rows: [], rayonInfo: null };
+        seg.available = false;
+        seg.readError = readErr.message;
+      }
+      if (sourceKey === "planDown" && src.rayonInfo) rayonInfo = src.rayonInfo;
+
+      var headers = src.headers || [];
+      var cKodeSales = findLoyaltiColumnIndex_(headers, ["KODE SALES", "KODESALES"]);
+      var cNamaSales = findLoyaltiColumnIndex_(headers, ["NAMA SALES", "NAMASALES"]);
+      var cArea = findLoyaltiColumnIndex_(headers, ["AREA", "DEPO"]);
+      var cKodeToko = findLoyaltiColumnIndex_(headers, ["KODE OUTLET", "KODEOUTLET", "KODE TOKO", "KODETOKO"]);
+      var cNamaToko = findLoyaltiColumnIndex_(headers, ["NAMA OUTLET", "NAMAOUTLET", "NAMA TOKO", "NAMATOKO", "NAMA STORE"]);
+      var cKelas = findLoyaltiColumnIndex_(headers, ["KELAS"]);
+      var cTarget = findLoyaltiColumnIndex_(headers, ["TARGET"]);
+      var cPlan = findLoyaltiColumnIndex_(headers, ["PLAN"]);
+      var cReal = findLoyaltiColumnIndex_(headers, ["REALISASI", "REAL"]);
+
+      (src.rows || []).forEach(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        var kdSales = cKodeSales >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cKodeSales)) : "";
+        var namaSales = cNamaSales >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cNamaSales)) : "";
+        if (!kdSales && !namaSales) return;
+
+        var area = cArea >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cArea)) : "";
+        var kodeToko = cKodeToko >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cKodeToko)) : "";
+        var namaToko = cNamaToko >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cNamaToko)) : "";
+        var kelas = cKelas >= 0 ? analisaTrim_(getLoyaltiCell_(cells, cKelas)) : "";
+        var plan = cPlan >= 0 ? toLoyaltiJuta_(getLoyaltiCell_(cells, cPlan)) : 0;
+        var real = cReal >= 0 ? toLoyaltiJuta_(getLoyaltiCell_(cells, cReal)) : 0;
+        var target = cTarget >= 0 ? toLoyaltiJuta_(getLoyaltiCell_(cells, cTarget)) : 0;
+        if (!isFinite(plan) || plan < 0) plan = 0;
+        if (!isFinite(real) || real < 0) real = 0;
+        if (!isFinite(target) || target < 0) target = 0;
+
+        var entry = ensureEntry(kdSales, namaSales, area);
+        entry.plan += plan;
+        entry.real += real;
+        entry.target += target;
+        entry.stores++;
+        if (plan > 0) entry.plannedStores++;
+        if (plan > 0 && real <= 0) {
+          entry.zeroRealStores++;
+          entry.zeroRealPlan += plan;
+        }
+        if (plan >= ANALISA_LOYALTI_THRESHOLD) entry.upStores++;
+        else entry.downStores++;
+
+        seg.stores++;
+        seg.plan += plan;
+        seg.real += real;
+        seg.target += target;
+        if (plan > 0) seg.plannedStores++;
+        if (plan > 0 && real <= 0) {
+          seg.zeroRealStores++;
+          seg.zeroRealPlan += plan;
+        }
+        if (plan >= ANALISA_LOYALTI_THRESHOLD) seg.upStores++;
+        else seg.downStores++;
+
+        if (plan > 0) {
+          var storeEntry = findEntry(kdSales, namaSales);
+          priorityStores.push({
+            kodeToko: kodeToko,
+            namaToko: namaToko,
+            area: area || (storeEntry ? storeEntry.depo : ""),
+            kdSales: (storeEntry && storeEntry.kdSales) ? storeEntry.kdSales : kdSales,
+            namaSales: (storeEntry && storeEntry.namaSales) ? storeEntry.namaSales : namaSales,
+            ass: storeEntry && storeEntry.ass ? storeEntry.ass : getLaporanAssNameBackend_(kdSales, namaSales),
+            kelas: kelas,
+            segment: segment,
+            plan: analisaRound_(plan),
+            real: analisaRound_(real),
+            target: analisaRound_(target),
+            achievement: plan > 0 ? analisaRound_((real / plan) * 100) : 0
+          });
+        }
+      });
+
+      seg.plan = analisaRound_(seg.plan);
+      seg.real = analisaRound_(seg.real);
+      seg.target = analisaRound_(seg.target);
+      seg.zeroRealPlan = analisaRound_(seg.zeroRealPlan);
+      seg.achievement = seg.plan > 0 ? analisaRound_((seg.real / seg.plan) * 100) : 0;
+      segmentInfo[sourceKey] = seg;
+    });
+
+    var loyaltiTotals = {
+      stores: 0,
+      plannedStores: 0,
+      zeroRealStores: 0,
+      zeroRealPlan: 0,
+      upStores: 0,
+      downStores: 0,
+      plan: 0,
+      real: 0,
+      target: 0,
+      achievement: 0
+    };
+    ["planUp", "planDown"].forEach(function(k) {
+      var seg = segmentInfo[k];
+      if (!seg) return;
+      loyaltiTotals.stores += seg.stores;
+      loyaltiTotals.plannedStores += seg.plannedStores;
+      loyaltiTotals.zeroRealStores += seg.zeroRealStores;
+      loyaltiTotals.zeroRealPlan += seg.zeroRealPlan;
+      loyaltiTotals.upStores += seg.upStores;
+      loyaltiTotals.downStores += seg.downStores;
+      loyaltiTotals.plan += seg.plan;
+      loyaltiTotals.real += seg.real;
+      loyaltiTotals.target += seg.target;
+    });
+    loyaltiTotals.plan = analisaRound_(loyaltiTotals.plan);
+    loyaltiTotals.real = analisaRound_(loyaltiTotals.real);
+    loyaltiTotals.target = analisaRound_(loyaltiTotals.target);
+    loyaltiTotals.zeroRealPlan = analisaRound_(loyaltiTotals.zeroRealPlan);
+    loyaltiTotals.achievement = loyaltiTotals.plan > 0 ? analisaRound_((loyaltiTotals.real / loyaltiTotals.plan) * 100) : 0;
+
+    // Toko prioritas: real 0 lebih dulu, lalu selisih plan-real terbesar.
+    priorityStores.sort(function(a, b) {
+      var az = a.real <= 0 ? 0 : 1;
+      var bz = b.real <= 0 ? 0 : 1;
+      if (az !== bz) return az - bz;
+      var ag = (a.plan - a.real) > 0 ? (a.plan - a.real) : 0;
+      var bg = (b.plan - b.real) > 0 ? (b.plan - b.real) : 0;
+      if (Math.abs(bg - ag) > 0.0001) return bg - ag;
+      return b.plan - a.plan;
+    });
+    priorityStores = priorityStores.slice(0, 150);
+
+    var salesmen = entries.map(function(e) {
+      var brandsOut = {};
+      Object.keys(e.brands || {}).forEach(function(b) {
+        brandsOut[b] = {
+          ec: analisaRound_(e.brands[b].ec),
+          omset: analisaRound_(e.brands[b].omset)
+        };
+      });
+      return {
+        kdSales: e.kdSales,
+        namaSales: e.namaSales,
+        depo: e.depo,
+        kdAss: e.kdAss,
+        namaAss: e.namaAss,
+        ass: e.ass,
+        laporanRows: e.laporanRows,
+        ecKsni: analisaRound_(e.ecKsni),
+        ecAll: analisaRound_(e.ecAll),
+        omset: analisaRound_(e.omset),
+        noo: analisaRound_(e.noo),
+        brands: brandsOut,
+        plan: analisaRound_(e.plan),
+        real: analisaRound_(e.real),
+        target: analisaRound_(e.target),
+        stores: e.stores,
+        plannedStores: e.plannedStores,
+        zeroRealStores: e.zeroRealStores,
+        zeroRealPlan: analisaRound_(e.zeroRealPlan),
+        upStores: e.upStores,
+        downStores: e.downStores,
+        pendingRows: e.pendingRows,
+        pendingBatches: e.pendingBatches,
+        batchIds: e.batchIds,
+        achievement: e.plan > 0 ? analisaRound_((e.real / e.plan) * 100) : 0,
+        gap: analisaRound_(e.omset - e.real)
+      };
+    });
+
+    var laporanSalesmanCount = 0;
+    var pendingSalesmanCount = 0;
+    salesmen.forEach(function(s) {
+      if (s.laporanRows > 0) laporanSalesmanCount++;
+      if (s.pendingRows > 0) pendingSalesmanCount++;
+    });
+
+    return {
+      success: true,
+      generatedAt: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss"),
+      date: dateKey,
+      today: todayKey,
+      latestDate: availableDates.length ? availableDates[0] : "",
+      availableDates: availableDates.slice(0, 14),
+      laporan: {
+        rowCount: laporanRowCount,
+        salesmanCount: laporanSalesmanCount,
+        totalEcKsni: analisaRound_(laporanEcKsni),
+        totalEcAll: analisaRound_(laporanEcAll),
+        totalOmset: analisaRound_(laporanOmset),
+        totalNoo: analisaRound_(laporanNoo)
+      },
+      pending: {
+        totalRows: pendingRowsTotal,
+        totalBatches: Object.keys(pendingBatchesMap).length,
+        salesmanCount: pendingSalesmanCount
+      },
+      loyalti: {
+        rayonInfo: rayonInfo,
+        totalStores: loyaltiTotals.stores,
+        plannedStores: loyaltiTotals.plannedStores,
+        zeroRealStores: loyaltiTotals.zeroRealStores,
+        zeroRealPlan: loyaltiTotals.zeroRealPlan,
+        upStores: loyaltiTotals.upStores,
+        downStores: loyaltiTotals.downStores,
+        totalPlan: loyaltiTotals.plan,
+        totalReal: loyaltiTotals.real,
+        totalTarget: loyaltiTotals.target,
+        achievement: loyaltiTotals.achievement,
+        planUp: segmentInfo.planUp || null,
+        planDown: segmentInfo.planDown || null,
+        priorityStores: priorityStores
+      },
+      salesmen: salesmen
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menyusun Analisa Harian: " + err.message };
   }
 }
 

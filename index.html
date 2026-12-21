@@ -4807,6 +4807,280 @@
             #app-view .report-toolbar-actions .btn { flex: 1 1 auto; }
             #app-view .report-field { min-width: 100%; }
         }
+        /* ============================================================
+           ANALISA LAPORAN HARIAN
+           ============================================================ */
+        #pane-analisa-harian .report-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0e7490 100%);
+        }
+        #pane-analisa-harian .an-date-quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 31px;
+            align-items: center;
+        }
+        #pane-analisa-harian .an-quick-btn {
+            border: 1px solid #dbe4f0;
+            background: #f8fafc;
+            color: #334155;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.66rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        #pane-analisa-harian .an-quick-btn:hover {
+            border-color: #0e7490;
+            color: #0e7490;
+            background: #ecfeff;
+        }
+        #pane-analisa-harian .an-quick-btn.active {
+            background: #0e7490;
+            border-color: #0e7490;
+            color: #ffffff;
+        }
+        #pane-analisa-harian .an-scope-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 0.68rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        #pane-analisa-harian .an-note {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0c4a6e;
+            font-size: 0.7rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+        #pane-analisa-harian .an-note i {
+            margin-top: 2px;
+            color: #0284c7;
+        }
+        #pane-analisa-harian .an-grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        #pane-analisa-harian .an-grid-2.an-grid-bottom {
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        }
+        #pane-analisa-harian .an-panel {
+            background: #ffffff;
+            border: 1px solid #e6ebf4;
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        #pane-analisa-harian .an-panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 15px 17px;
+            border-bottom: 1px solid #eef2f7;
+        }
+        #pane-analisa-harian .an-panel-head h5 {
+            margin: 0;
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        #pane-analisa-harian .an-panel-head small {
+            color: #94a3b8;
+            font-size: 0.64rem;
+        }
+        #pane-analisa-harian .an-insight-list,
+        #pane-analisa-harian .an-action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 13px 15px 15px;
+        }
+        #pane-analisa-harian .an-insight-item {
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid #e6ebf4;
+            border-left: 4px solid #94a3b8;
+            background: #ffffff;
+        }
+        #pane-analisa-harian .an-insight-item.tone-danger {
+            border-left-color: #dc2626;
+            background: #fef7f7;
+        }
+        #pane-analisa-harian .an-insight-item.tone-warning {
+            border-left-color: #d97706;
+            background: #fffcf5;
+        }
+        #pane-analisa-harian .an-insight-item.tone-success {
+            border-left-color: #059669;
+            background: #f6fefb;
+        }
+        #pane-analisa-harian .an-insight-item.tone-info {
+            border-left-color: #2563eb;
+            background: #f7faff;
+        }
+        #pane-analisa-harian .an-insight-icon {
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            font-size: 0.74rem;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        #pane-analisa-harian .an-insight-item.tone-danger .an-insight-icon { background: #fee2e2; color: #b91c1c; }
+        #pane-analisa-harian .an-insight-item.tone-warning .an-insight-icon { background: #fef3c7; color: #b45309; }
+        #pane-analisa-harian .an-insight-item.tone-success .an-insight-icon { background: #d1fae5; color: #047857; }
+        #pane-analisa-harian .an-insight-item.tone-info .an-insight-icon { background: #dbeafe; color: #1d4ed8; }
+        #pane-analisa-harian .an-insight-title {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+        #pane-analisa-harian .an-insight-text {
+            font-size: 0.7rem;
+            line-height: 1.5;
+            color: #475569;
+        }
+        #pane-analisa-harian .an-action-item {
+            border: 1px solid #e6ebf4;
+            border-radius: 12px;
+            padding: 11px 13px;
+            background: #ffffff;
+            border-left: 4px solid #94a3b8;
+        }
+        #pane-analisa-harian .an-action-item.prio-p1 { border-left-color: #dc2626; background: #fffafa; }
+        #pane-analisa-harian .an-action-item.prio-p2 { border-left-color: #d97706; background: #fffdf8; }
+        #pane-analisa-harian .an-action-item.prio-p3 { border-left-color: #2563eb; background: #fafcff; }
+        #pane-analisa-harian .an-action-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        #pane-analisa-harian .an-prio {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 30px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+        #pane-analisa-harian .an-prio.prio-p1 { background: #fee2e2; color: #b91c1c; }
+        #pane-analisa-harian .an-prio.prio-p2 { background: #fef3c7; color: #b45309; }
+        #pane-analisa-harian .an-prio.prio-p3 { background: #dbeafe; color: #1d4ed8; }
+        #pane-analisa-harian .an-action-title {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        #pane-analisa-harian .an-action-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 5px;
+            font-size: 0.63rem;
+            color: #64748b;
+        }
+        #pane-analisa-harian .an-action-detail {
+            margin-top: 6px;
+            font-size: 0.7rem;
+            line-height: 1.5;
+            color: #475569;
+        }
+        #pane-analisa-harian .an-table-card {
+            margin-bottom: 16px;
+        }
+        #pane-analisa-harian .an-table-wrap {
+            overflow-x: auto;
+            padding: 0 6px 6px;
+        }
+        #pane-analisa-harian .an-table {
+            min-width: 1180px;
+        }
+        #pane-analisa-harian .an-table.an-table-compact {
+            min-width: 760px;
+        }
+        #pane-analisa-harian .an-table td.an-num,
+        #pane-analisa-harian .an-table th.an-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        #pane-analisa-harian .an-name-main {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        #pane-analisa-harian .an-name-sub {
+            font-size: 0.62rem;
+            color: #94a3b8;
+            margin-top: 1px;
+        }
+        #pane-analisa-harian .an-badge,
+        #pane-analisa-harian .an-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        #pane-analisa-harian .tone-good { background: #d1fae5; color: #047857; }
+        #pane-analisa-harian .tone-warn { background: #fef3c7; color: #b45309; }
+        #pane-analisa-harian .tone-bad { background: #fee2e2; color: #b91c1c; }
+        #pane-analisa-harian .tone-info { background: #dbeafe; color: #1d4ed8; }
+        #pane-analisa-harian .tone-neutral { background: #f1f5f9; color: #475569; }
+        #pane-analisa-harian .an-seg-up { background: #dcfce7; color: #166534; }
+        #pane-analisa-harian .an-seg-down { background: #ffedd5; color: #9a3412; }
+        #pane-analisa-harian .an-table-tools {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        #pane-analisa-harian .an-search {
+            width: 210px;
+            font-size: 0.7rem;
+        }
+        @media (max-width: 1199.98px) {
+            #pane-analisa-harian .an-grid-2,
+            #pane-analisa-harian .an-grid-2.an-grid-bottom {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 767.98px) {
+            #pane-analisa-harian .an-search { width: 100%; }
+            #pane-analisa-harian .an-table-tools { width: 100%; }
+        }
     </style>
 
 </head>
@@ -4988,6 +5262,9 @@
                         </a>
                         <a class="nav-link py-1 px-2 small" data-tab="laporan-monitoring-loyalti" href="#" onclick="switchTab('laporan-monitoring-loyalti', this)">
                             <i class="fas fa-chart-pie me-1"></i>Monitoring Loyalti
+                        </a>
+                        <a class="nav-link py-1 px-2 small" data-tab="analisa-harian" href="#" onclick="switchTab('analisa-harian', this)">
+                            <i class="fas fa-lightbulb me-1"></i>Analisa Harian
                         </a>
                     </div>
                 </li>
@@ -6975,6 +7252,117 @@
                 </div>
             </div>
 
+            <!-- MENU ANALISA HARIAN -->
+            <div id="pane-analisa-harian" class="content-pane" style="display: none;">
+                <div class="report-hero">
+                    <div class="report-hero-copy">
+                        <span class="report-eyebrow"><i class="fas fa-chart-column"></i> Analisa Terpadu</span>
+                        <h2>Analisa Laporan Harian</h2>
+                        <p>Gabungan <strong>Laporan Salesman</strong> (EC &amp; Omset per brand) dan <strong>Plan Loyalti 15jt UP/DOWN</strong> (plan, realisasi, capaian toko) — lengkap dengan insight otomatis dan action plan.</p>
+                    </div>
+                    <div class="report-hero-actions">
+                        <div class="report-date-chip"><i class="far fa-clock"></i> <span id="analisaUpdateDate">Menunggu data...</span></div>
+                        <button class="btn btn-light btn-sm fw-semibold" onclick="loadAnalisaHarianData(true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="report-toolbar">
+                    <div class="report-field">
+                        <label for="analisaDateInput">Tanggal Analisa</label>
+                        <input type="date" id="analisaDateInput" class="form-control form-control-sm" onchange="onAnalisaHarianDateChange()">
+                    </div>
+                    <div class="report-field" style="flex: 1 1 260px;">
+                        <label>Pilihan Tanggal Cepat</label>
+                        <div id="analisaDateQuick" class="an-date-quick"><span class="text-muted small">Memuat...</span></div>
+                    </div>
+                    <div class="report-toolbar-actions">
+                        <span class="an-scope-chip" id="analisaScopeChip"><i class="fas fa-user-shield me-1"></i>Cakupan: -</span>
+                    </div>
+                </div>
+
+                <div class="an-note" id="analisaDateNote" style="display:none;"></div>
+
+                <div id="analisaEmptyState"></div>
+
+                <div id="analisaContent" style="display:none;">
+                    <div class="report-kpi-grid" id="analisaKpiGrid"></div>
+
+                    <div class="an-grid-2">
+                        <div class="an-panel">
+                            <div class="an-panel-head">
+                                <div>
+                                    <h5><i class="fas fa-lightbulb me-2 text-warning"></i>Insight Otomatis</h5>
+                                    <small>Dibaca langsung dari data laporan &amp; loyalti sesuai cakupan Anda.</small>
+                                </div>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="copyAnalisaSummary_(this)"><i class="fas fa-copy me-1"></i>Salin Ringkasan</button>
+                            </div>
+                            <div class="an-insight-list" id="analisaInsightList"></div>
+                        </div>
+                        <div class="an-panel">
+                            <div class="an-panel-head">
+                                <div>
+                                    <h5><i class="fas fa-list-check me-2 text-success"></i>Action Plan</h5>
+                                    <small>P1 = segera, P2 = hari ini, P3 = monitoring.</small>
+                                </div>
+                            </div>
+                            <div class="an-action-list" id="analisaActionList"></div>
+                        </div>
+                    </div>
+
+                    <div class="report-card an-table-card">
+                        <div class="report-card-head">
+                            <div>
+                                <h5><i class="fas fa-users me-2 text-primary"></i>Perbandingan Laporan Salesman vs Plan Loyalti per Salesman</h5>
+                                <small id="analisaSalesmanSubtitle">Menunggu data...</small>
+                            </div>
+                            <div class="an-table-tools">
+                                <input type="text" id="analisaSalesmanSearch" class="form-control form-control-sm an-search" placeholder="Cari salesman / depo / ASS..." oninput="filterAnalisaTable_('analisaSalesmanTable', this.value)">
+                                <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('analisaSalesmanTable', 'Analisa_Salesman')"><i class="fas fa-download me-1"></i>PNG</button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('analisaSalesmanTable', 'Analisa_Salesman')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                            </div>
+                        </div>
+                        <div class="report-table-wrap an-table-wrap" id="analisaSalesmanTableWrap"></div>
+                    </div>
+
+                    <div class="report-card an-table-card">
+                        <div class="report-card-head">
+                            <div>
+                                <h5><i class="fas fa-store me-2 text-danger"></i>Toko Prioritas — Plan Sudah Ada, Realisasi Rendah / Rp 0</h5>
+                                <small id="analisaPrioritySubtitle">Menunggu data...</small>
+                            </div>
+                            <div class="an-table-tools">
+                                <input type="text" id="analisaPrioritySearch" class="form-control form-control-sm an-search" placeholder="Cari toko / salesman / area..." oninput="filterAnalisaTable_('analisaPriorityTable', this.value)">
+                                <button class="btn btn-outline-secondary btn-sm" id="analisaPriorityToggleBtn" onclick="toggleAnalisaPriorityRows_()">Tampilkan semua</button>
+                                <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('analisaPriorityTable', 'Analisa_Toko_Prioritas')"><i class="fas fa-download me-1"></i>PNG</button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('analisaPriorityTable', 'Analisa_Toko_Prioritas')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                            </div>
+                        </div>
+                        <div class="report-table-wrap an-table-wrap" id="analisaPriorityTableWrap"></div>
+                    </div>
+
+                    <div class="an-grid-2 an-grid-bottom">
+                        <div class="report-card an-table-card" style="margin-bottom:0;">
+                            <div class="report-card-head">
+                                <div>
+                                    <h5><i class="fas fa-boxes-stacked me-2 text-info"></i>Rekap Brand — Laporan Salesman</h5>
+                                    <small id="analisaBrandSubtitle">Menunggu data...</small>
+                                </div>
+                            </div>
+                            <div class="report-table-wrap an-table-wrap" id="analisaBrandTableWrap"></div>
+                        </div>
+                        <div class="report-card an-table-card" id="analisaAssCard" style="margin-bottom:0;">
+                            <div class="report-card-head">
+                                <div>
+                                    <h5><i class="fas fa-people-group me-2 text-warning"></i>Rekap per Tim ASS</h5>
+                                    <small id="analisaAssSubtitle">Menunggu data...</small>
+                                </div>
+                            </div>
+                            <div class="report-table-wrap an-table-wrap" id="analisaAssTableWrap"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 </div>
@@ -7881,6 +8269,7 @@
       cachedBerandaAt = 0;
       berandaRequestSeq++;
       laporanRecapDateFilter = '';
+      try { cachedAnalisaHarian = null; analisaLastRender_ = null; analisaPriorityShowAll_ = false; } catch (analisaErr) {}
       try { updateMonitoringLoginMenuVisibility(null); } catch (menuErr) {}
       var recapDateInput = document.getElementById('laporanRecapDate');
       if (recapDateInput) recapDateInput.value = '';
@@ -7932,6 +8321,7 @@
         }
         loadLoyaltiReport('loginSalesman');
       }
+      else if (tabName === 'analisa-harian') loadAnalisaHarianData();
     }
 
     // Buka menu dari kartu Beranda (sekaligus membuka submenu collapse bila perlu).
@@ -15207,6 +15597,1163 @@
         }
       }
       return null;
+    }
+    /* ==========================================================================
+       ANALISA LAPORAN HARIAN
+       Menggabungkan Laporan Salesman + Plan Loyalti 15jt UP/DOWN menjadi
+       ringkasan KPI, insight otomatis, action plan, dan tabel perbandingan.
+       Cakupan data mengikuti role login (Manager/Admin, ASS, Salesman).
+       ========================================================================== */
+    var cachedAnalisaHarian = null;
+    var analisaHarianRequestSeq = 0;
+    var analisaLastRender_ = null;
+    var analisaPriorityShowAll_ = false;
+
+    function analisaEsc_(value) {
+      return escapeLaporanHtml(value === undefined || value === null ? '' : value);
+    }
+
+    function analisaNum_(value) {
+      var n = Number(value);
+      return isFinite(n) ? n : 0;
+    }
+
+    function analisaFmtNum_(value, digits) {
+      return formatLaporanNumber(analisaNum_(value), digits === undefined ? 2 : digits);
+    }
+
+    function analisaFmtRpJt_(value, digits) {
+      return 'Rp ' + analisaFmtNum_(value, digits === undefined ? 2 : digits) + ' jt';
+    }
+
+    function analisaFmtPct_(value, digits) {
+      return analisaFmtNum_(value, digits === undefined ? 1 : digits) + '%';
+    }
+
+    function analisaPctToneClass_(pct) {
+      var n = analisaNum_(pct);
+      if (n >= 100) return 'tone-good';
+      if (n >= 50) return 'tone-warn';
+      return 'tone-bad';
+    }
+
+    function analisaLocalIsoDate_(dateObj) {
+      var d = dateObj || new Date();
+      return d.getFullYear() + '-' + padLaporanDatePart(d.getMonth() + 1) + '-' + padLaporanDatePart(d.getDate());
+    }
+
+    function analisaDateParts_(iso) {
+      var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      return { y: y, mo: mo, d: d, date: new Date(y, mo - 1, d) };
+    }
+
+    function analisaShortMonth_(monthIndex) {
+      return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][monthIndex] || '';
+    }
+
+    function analisaLongMonth_(monthIndex) {
+      return ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][monthIndex] || '';
+    }
+
+    function formatAnalisaDateLong_(iso) {
+      var p = analisaDateParts_(iso);
+      if (!p) return iso ? String(iso) : '-';
+      var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return days[p.date.getDay()] + ', ' + p.d + ' ' + analisaLongMonth_(p.mo - 1) + ' ' + p.y;
+    }
+
+    function formatAnalisaDateShort_(iso, todayIso) {
+      var p = analisaDateParts_(iso);
+      if (!p) return iso ? String(iso) : '-';
+      if (todayIso && iso === todayIso) return 'Hari ini';
+      var year = '';
+      var tp = analisaDateParts_(todayIso);
+      if (!tp || tp.y !== p.y) year = ' ' + p.y;
+      return p.d + ' ' + analisaShortMonth_(p.mo - 1) + year;
+    }
+
+    function analisaNormText_(value) {
+      return String(value === undefined || value === null ? '' : value).toUpperCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function analisaCloneObj_(obj) {
+      var out = {};
+      if (!obj) return out;
+      for (var key in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, key)) out[key] = obj[key];
+      }
+      return out;
+    }
+
+    function getAnalisaScope_(user) {
+      if (!user) return { mode: 'none', label: 'Tanpa sesi' };
+      if (isLaporanAdminUser(user) || canViewAllDepoLoyalti_(user)) {
+        return { mode: 'all', label: 'Semua Tim (Manager/Admin)' };
+      }
+      var assName = getLoggedInAssdaName(user);
+      if (assName) {
+        return { mode: 'ass', assName: assName, label: 'Tim ' + assName };
+      }
+      if (isLaporanAssAccount(user) || isAssLoyaltiUser_(user)) {
+        return {
+          mode: 'depo',
+          depo: normalizeDepoName_(user.depo),
+          rawDepo: String(user.depo || ''),
+          label: 'Area ' + (user.depo || '-')
+        };
+      }
+      return {
+        mode: 'salesman',
+        user: user,
+        label: 'Data saya: ' + (user.namaSls || user.kdSls || '-')
+      };
+    }
+
+    function analisaEntryInScope_(kdSales, namaSales, assName, depo, scope) {
+      if (!scope || scope.mode === 'none') return false;
+      if (scope.mode === 'all') return true;
+      if (scope.mode === 'ass') {
+        return !!scope.assName && analisaNormText_(assName) === analisaNormText_(scope.assName);
+      }
+      if (scope.mode === 'depo') {
+        var d = normalizeDepoName_(depo);
+        return !!d && d === scope.depo;
+      }
+      if (scope.mode === 'salesman') {
+        if (loyaltiSalesMatchesUser_(kdSales, namaSales, scope.user)) return true;
+        var ukd = analisaNormText_(scope.user.kdSls);
+        var unm = analisaNormText_(scope.user.namaSls);
+        if (ukd && analisaNormText_(kdSales) === ukd) return true;
+        if (unm && analisaNormText_(namaSales) === unm) return true;
+        return false;
+      }
+      return false;
+    }
+
+    function analisaFindSalesmanForStore_(store, salesmen) {
+      if (!store) return null;
+      var kd = analisaNormText_(store.kdSales);
+      var nm = analisaNormText_(store.namaSales);
+      for (var i = 0; i < salesmen.length; i++) {
+        var s = salesmen[i];
+        if (kd && analisaNormText_(s.kdSales) === kd) return s;
+        if (nm && analisaNormText_(s.namaSales) === nm) return s;
+      }
+      return null;
+    }
+
+    function analisaStoreInScope_(store, scope, scopedSalesmen) {
+      if (!scope || scope.mode === 'none') return false;
+      if (scope.mode === 'all') return true;
+      if (analisaFindSalesmanForStore_(store, scopedSalesmen)) return true;
+      return analisaEntryInScope_(store.kdSales, store.namaSales, store.ass, store.area, scope);
+    }
+
+    function buildAnalisaContext_(response, scope) {
+      var raw = response || {};
+      var allSalesmen = raw.salesmen || [];
+      var salesmen = allSalesmen.filter(function(s) {
+        return analisaEntryInScope_(s.kdSales, s.namaSales, s.ass, s.depo, scope);
+      });
+
+      var rawStores = (raw.loyalti && raw.loyalti.priorityStores) ? raw.loyalti.priorityStores : [];
+      var stores = [];
+      rawStores.forEach(function(st) {
+        if (!st) return;
+        if (!analisaStoreInScope_(st, scope, salesmen)) return;
+        var clone = analisaCloneObj_(st);
+        var matched = analisaFindSalesmanForStore_(st, salesmen);
+        if (matched) {
+          if (matched.ass && (!clone.ass || clone.ass === 'LAINNYA')) clone.ass = matched.ass;
+          if (!clone.area && matched.depo) clone.area = matched.depo;
+        }
+        stores.push(clone);
+      });
+
+      var totals = {
+        salesmenCount: salesmen.length,
+        activeSalesmenCount: 0,
+        laporanRows: 0,
+        ecKsni: 0,
+        ecAll: 0,
+        omset: 0,
+        noo: 0,
+        pendingRows: 0,
+        pendingBatches: 0,
+        pendingSalesmenCount: 0,
+        stores: 0,
+        plannedStores: 0,
+        zeroRealStores: 0,
+        zeroRealPlan: 0,
+        upStores: 0,
+        downStores: 0,
+        plan: 0,
+        real: 0,
+        target: 0,
+        achievement: 0,
+        loyaltiGap: 0
+      };
+
+      var batchMap = {};
+      var brandMap = {};
+      var assMap = {};
+
+      salesmen.forEach(function(s) {
+        totals.laporanRows += analisaNum_(s.laporanRows);
+        totals.ecKsni += analisaNum_(s.ecKsni);
+        totals.ecAll += analisaNum_(s.ecAll);
+        totals.omset += analisaNum_(s.omset);
+        totals.noo += analisaNum_(s.noo);
+        totals.pendingRows += analisaNum_(s.pendingRows);
+        if (analisaNum_(s.pendingRows) > 0) totals.pendingSalesmenCount++;
+        (s.batchIds || []).forEach(function(b) { if (b) batchMap[b] = true; });
+        totals.stores += analisaNum_(s.stores);
+        totals.plannedStores += analisaNum_(s.plannedStores);
+        totals.zeroRealStores += analisaNum_(s.zeroRealStores);
+        totals.zeroRealPlan += analisaNum_(s.zeroRealPlan);
+        totals.upStores += analisaNum_(s.upStores);
+        totals.downStores += analisaNum_(s.downStores);
+        totals.plan += analisaNum_(s.plan);
+        totals.real += analisaNum_(s.real);
+        totals.target += analisaNum_(s.target);
+        if (analisaNum_(s.laporanRows) > 0) totals.activeSalesmenCount++;
+
+        var brands = s.brands || {};
+        Object.keys(brands).forEach(function(b) {
+          var src = brands[b] || {};
+          if (!brandMap[b]) brandMap[b] = { brand: b, ec: 0, omset: 0, activeSales: 0, salesMap: {} };
+          brandMap[b].ec += analisaNum_(src.ec);
+          brandMap[b].omset += analisaNum_(src.omset);
+          if (analisaNum_(src.ec) !== 0 || analisaNum_(src.omset) !== 0) {
+            var sk = (s.kdSales || '') + '|' + (s.namaSales || '');
+            if (!brandMap[b].salesMap[sk]) {
+              brandMap[b].salesMap[sk] = true;
+              brandMap[b].activeSales++;
+            }
+          }
+        });
+
+        var assKey = s.ass || s.namaAss || 'LAINNYA';
+        if (!assMap[assKey]) {
+          assMap[assKey] = {
+            ass: assKey, kdAss: s.kdAss || '', salesmanCount: 0, activeCount: 0,
+            laporanRows: 0, omset: 0, ecKsni: 0, ecAll: 0, noo: 0,
+            plan: 0, real: 0, stores: 0, plannedStores: 0, zeroRealStores: 0,
+            pendingRows: 0, pendingBatches: 0, batchMap: {}
+          };
+        }
+        var a = assMap[assKey];
+        a.salesmanCount++;
+        if (analisaNum_(s.laporanRows) > 0) a.activeCount++;
+        a.laporanRows += analisaNum_(s.laporanRows);
+        a.omset += analisaNum_(s.omset);
+        a.ecKsni += analisaNum_(s.ecKsni);
+        a.ecAll += analisaNum_(s.ecAll);
+        a.noo += analisaNum_(s.noo);
+        a.plan += analisaNum_(s.plan);
+        a.real += analisaNum_(s.real);
+        a.stores += analisaNum_(s.stores);
+        a.plannedStores += analisaNum_(s.plannedStores);
+        a.zeroRealStores += analisaNum_(s.zeroRealStores);
+        a.pendingRows += analisaNum_(s.pendingRows);
+        (s.batchIds || []).forEach(function(b) { if (b) a.batchMap[b] = true; });
+      });
+
+      totals.pendingBatches = Object.keys(batchMap).length;
+      totals.achievement = totals.plan > 0 ? (totals.real / totals.plan) * 100 : 0;
+      totals.loyaltiGap = Math.max(0, totals.plan - totals.real);
+
+      var brandSummary = Object.keys(brandMap).map(function(b) {
+        var row = brandMap[b];
+        return {
+          brand: row.brand,
+          ec: row.ec,
+          omset: row.omset,
+          activeSales: row.activeSales,
+          omsetShare: totals.omset > 0 ? (row.omset / totals.omset) * 100 : 0,
+          ecShare: totals.ecAll > 0 ? (row.ec / totals.ecAll) * 100 : 0
+        };
+      });
+      brandSummary.sort(function(a, b) {
+        if (Math.abs(b.omset - a.omset) > 0.0001) return b.omset - a.omset;
+        if (Math.abs(b.ec - a.ec) > 0.0001) return b.ec - a.ec;
+        return String(a.brand).localeCompare(String(b.brand));
+      });
+
+      var assSummary = Object.keys(assMap).map(function(k) {
+        var a = assMap[k];
+        a.pendingBatches = Object.keys(a.batchMap).length;
+        delete a.batchMap;
+        a.achievement = a.plan > 0 ? (a.real / a.plan) * 100 : 0;
+        a.loyaltiGap = Math.max(0, a.plan - a.real);
+        return a;
+      });
+      assSummary.sort(function(a, b) {
+        if (a.ass === 'LAINNYA' && b.ass !== 'LAINNYA') return 1;
+        if (b.ass === 'LAINNYA' && a.ass !== 'LAINNYA') return -1;
+        if (Math.abs(b.omset - a.omset) > 0.0001) return b.omset - a.omset;
+        return String(a.ass).localeCompare(String(b.ass));
+      });
+
+      var withLaporan = salesmen.filter(function(s) { return analisaNum_(s.laporanRows) > 0; });
+      var bestByOmset = withLaporan.slice().sort(function(a, b) {
+        if (Math.abs(analisaNum_(b.omset) - analisaNum_(a.omset)) > 0.0001) return analisaNum_(b.omset) - analisaNum_(a.omset);
+        return String(a.namaSales || a.kdSales).localeCompare(String(b.namaSales || b.kdSales));
+      })[0] || null;
+
+      var lowAchievers = salesmen.filter(function(s) {
+        return analisaNum_(s.plan) > 0 && analisaNum_(s.achievement) < 50;
+      }).sort(function(a, b) {
+        return analisaNum_(a.achievement) - analisaNum_(b.achievement);
+      });
+
+      var zeroOmsetSalesmen = withLaporan.filter(function(s) {
+        return analisaNum_(s.ecAll) > 0 && analisaNum_(s.omset) <= 0;
+      });
+
+      var zeroStores = stores.filter(function(st) {
+        return analisaNum_(st.plan) > 0 && analisaNum_(st.real) <= 0;
+      });
+
+      return {
+        response: raw,
+        scope: scope,
+        salesmen: salesmen,
+        allStores: rawStores,
+        priorityStores: stores,
+        zeroStores: zeroStores,
+        totals: totals,
+        brandSummary: brandSummary,
+        assSummary: assSummary,
+        bestByOmset: bestByOmset,
+        lowAchievers: lowAchievers,
+        zeroOmsetSalesmen: zeroOmsetSalesmen
+      };
+    }
+
+    function renderAnalisaHarianError_(message) {
+      var emptyEl = document.getElementById('analisaEmptyState');
+      var contentEl = document.getElementById('analisaContent');
+      var updateEl = document.getElementById('analisaUpdateDate');
+      if (updateEl) updateEl.textContent = 'Update: -';
+      if (contentEl) contentEl.style.display = 'none';
+      if (emptyEl) {
+        emptyEl.style.display = '';
+        emptyEl.innerHTML = '<div class="report-card"><div class="p-3">' +
+          buildReportEmpty_('fa-triangle-exclamation', 'Analisa Harian belum dapat ditampilkan', message || 'Terjadi kendala saat memuat data.') +
+          '</div></div>';
+      }
+    }
+
+    function loadAnalisaHarianData(forceRefresh) {
+      var dateInput = document.getElementById('analisaDateInput');
+      var dateVal = dateInput && dateInput.value ? String(dateInput.value) : '';
+      var seq = ++analisaHarianRequestSeq;
+
+      if (!hasLaporanServerFunction('getAnalisaHarianData')) {
+        cachedAnalisaHarian = null;
+        renderAnalisaHarianError_('Fungsi server getAnalisaHarianData belum tersedia di deployment. Paste Code.gs terbaru ke Apps Script, simpan, lalu Deploy → New version.');
+        return;
+      }
+
+      var scopeChip = document.getElementById('analisaScopeChip');
+      if (scopeChip && currentUserSession) {
+        var sc = getAnalisaScope_(currentUserSession);
+        scopeChip.innerHTML = '<i class="fas fa-user-shield me-1"></i>Cakupan: ' + analisaEsc_(sc.label);
+      }
+
+      showLoader('Menyusun Analisa Harian...');
+      try {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (seq !== analisaHarianRequestSeq) return;
+            hideLoader();
+            if (response && response.success) {
+              cachedAnalisaHarian = response;
+              if (dateInput && response.date) dateInput.value = response.date;
+              renderAnalisaHarianUI();
+            } else {
+              cachedAnalisaHarian = null;
+              renderAnalisaHarianError_((response && response.message) ? response.message : 'Respon kosong dari server.');
+            }
+          })
+          .withFailureHandler(function(err) {
+            if (seq !== analisaHarianRequestSeq) return;
+            hideLoader();
+            renderAnalisaHarianError_('Gagal memuat Analisa Harian: ' + (err && err.message ? err.message : err));
+          })
+          .getAnalisaHarianData({ date: dateVal });
+      } catch (err) {
+        if (seq !== analisaHarianRequestSeq) return;
+        hideLoader();
+        renderAnalisaHarianError_('Fungsi getAnalisaHarianData gagal dipanggil: ' + (err && err.message ? err.message : err));
+      }
+    }
+
+    function onAnalisaHarianDateChange() {
+      analisaPriorityShowAll_ = false;
+      loadAnalisaHarianData(true);
+    }
+
+    function selectAnalisaDate_(isoDate) {
+      var dateInput = document.getElementById('analisaDateInput');
+      if (!isoDate) return;
+      if (dateInput) dateInput.value = isoDate;
+      onAnalisaHarianDateChange();
+    }
+
+    function renderAnalisaDateQuick_(response) {
+      var el = document.getElementById('analisaDateQuick');
+      if (!el) return;
+      var dates = (response.availableDates || []).slice();
+      if (response.today && dates.indexOf(response.today) === -1) dates.unshift(response.today);
+      if (response.date && dates.indexOf(response.date) === -1) dates.unshift(response.date);
+      dates.sort().reverse();
+      if (!dates.length) {
+        el.innerHTML = '<span class="text-muted small">Belum ada tanggal laporan tersedia.</span>';
+        return;
+      }
+      el.innerHTML = dates.slice(0, 12).map(function(d) {
+        var active = d === response.date ? ' active' : '';
+        return '<button type="button" class="an-quick-btn' + active + '" title="Lihat analisa tanggal ' + analisaEsc_(d) + '" onclick="selectAnalisaDate_(\'' + analisaEsc_(d) + '\')">' + analisaEsc_(formatAnalisaDateShort_(d, response.today)) + '</button>';
+      }).join('');
+    }
+
+    function renderAnalisaDateNote_(response) {
+      var el = document.getElementById('analisaDateNote');
+      if (!el) return;
+      var parts = [];
+      if (response.date !== response.today) {
+        parts.push('Laporan Salesman & pending validasi mengikuti tanggal <strong>' + analisaEsc_(formatAnalisaDateLong_(response.date)) + '</strong>.');
+      }
+      parts.push('Plan/Realisasi Loyalti 15jt UP/DOWN adalah <strong>snapshot data hari ini (' + analisaEsc_(formatAnalisaDateLong_(response.today)) + ')</strong> karena input Plan/Real Loyalti di-reset harian.');
+      var rayon = response.loyalti && response.loyalti.rayonInfo ? response.loyalti.rayonInfo : null;
+      if (rayon && rayon.rayon) {
+        parts.push('Plan DOWN difilter rayon ' + analisaEsc_(rayon.hari || '-') + ' (' + analisaEsc_(rayon.rayon) + ')' + (rayon.terfilter ? '.' : ' — pemetaan rayon belum tersedia.'));
+      }
+      var available = response.availableDates || [];
+      if (response.date !== response.today && available.length && available.indexOf(response.date) === -1) {
+        parts.push('Belum ada baris Laporan Salesman pada tanggal ini.');
+      }
+      el.style.display = '';
+      el.innerHTML = '<i class="fas fa-circle-info"></i><div>' + parts.join(' ') + '</div>';
+    }
+
+    function renderAnalisaHarianUI() {
+      var response = cachedAnalisaHarian;
+      var emptyEl = document.getElementById('analisaEmptyState');
+      var contentEl = document.getElementById('analisaContent');
+      if (!response || !response.success) {
+        renderAnalisaHarianError_('Data analisa belum tersedia.');
+        return;
+      }
+
+      var scope = getAnalisaScope_(currentUserSession);
+      var scopeChip = document.getElementById('analisaScopeChip');
+      if (scopeChip) scopeChip.innerHTML = '<i class="fas fa-user-shield me-1"></i>Cakupan: ' + analisaEsc_(scope.label);
+
+      var updateEl = document.getElementById('analisaUpdateDate');
+      if (updateEl) updateEl.textContent = 'Update: ' + (response.generatedAt || '-');
+
+      renderAnalisaDateQuick_(response);
+      renderAnalisaDateNote_(response);
+
+      var ctx = buildAnalisaContext_(response, scope);
+      analisaLastRender_ = { response: response, ctx: ctx, scope: scope, insights: [], actions: [] };
+
+      if (!ctx.salesmen.length) {
+        if (emptyEl) {
+          emptyEl.style.display = '';
+          emptyEl.innerHTML = '<div class="report-card"><div class="p-3">' +
+            buildReportEmpty_('fa-user-slash', 'Belum ada data pada cakupan Anda',
+              'Tidak ditemukan data Laporan Salesman maupun Plan Loyalti untuk ' + scope.label + ' pada ' + formatAnalisaDateLong_(response.date) + '. Pilih tanggal lain atau hubungi Admin/ASS.') +
+            '</div></div>';
+        }
+        if (contentEl) contentEl.style.display = 'none';
+        return;
+      }
+
+      if (emptyEl) {
+        emptyEl.style.display = 'none';
+        emptyEl.innerHTML = '';
+      }
+      if (contentEl) contentEl.style.display = '';
+
+      var insights = buildAnalisaInsights_(ctx, response, scope);
+      var actions = buildAnalisaActions_(ctx, response, scope);
+      analisaLastRender_.insights = insights;
+      analisaLastRender_.actions = actions;
+
+      renderAnalisaKpi_(ctx);
+      renderAnalisaInsights_(insights);
+      renderAnalisaActions_(actions);
+      renderAnalisaSalesmanTable_(ctx);
+      renderAnalisaPriorityTable_(ctx);
+      renderAnalisaBrandTable_(ctx);
+      renderAnalisaAssTable_(ctx);
+    }
+
+    function renderAnalisaKpi_(ctx) {
+      var container = document.getElementById('analisaKpiGrid');
+      if (!container) return;
+      var t = ctx.totals;
+      var dateShort = formatAnalisaDateShort_(ctx.response.date, ctx.response.today);
+      var achTone = t.plan > 0 ? (t.achievement >= 100 ? '#059669' : (t.achievement >= 50 ? '#d97706' : '#dc2626')) : '#64748b';
+      var achBg = t.plan > 0 ? (t.achievement >= 100 ? '#ecfdf5' : (t.achievement >= 50 ? '#fffbeb' : '#fef2f2')) : '#f8fafc';
+      var html = '';
+      html += buildReportKpi_('Total EC KSNI', analisaFmtNum_(t.ecKsni, 0), 'Laporan Salesman • ' + dateShort, 'fas fa-bullseye', '#eff6ff', '#2563eb');
+      html += buildReportKpi_('Total Omset Laporan', 'Rp ' + analisaFmtNum_(t.omset, 2) + ' jt', t.laporanRows + ' baris • ' + t.activeSalesmenCount + '/' + t.salesmenCount + ' salesman lapor', 'fas fa-coins', '#ecfdf5', '#059669');
+      html += buildReportKpi_('NOO', analisaFmtNum_(t.noo, 0), 'EC brand NOO', 'fas fa-store', '#fff7ed', '#ea580c');
+      html += buildReportKpi_('Pending Validasi', analisaFmtNum_(t.pendingRows, 0), t.pendingBatches + ' batch • ' + t.pendingSalesmenCount + ' salesman', 'fas fa-hourglass-half', '#fffbeb', '#b45309');
+      html += buildReportKpi_('Plan Loyalti 15jt', 'Rp ' + analisaFmtNum_(t.plan, 2) + ' jt', t.plannedStores + ' dari ' + t.stores + ' toko terisi plan', 'fas fa-clipboard-list', '#eef2ff', '#4f46e5');
+      html += buildReportKpi_('Realisasi Loyalti', 'Rp ' + analisaFmtNum_(t.real, 2) + ' jt', 'Total target Rp ' + analisaFmtNum_(t.target, 1) + ' jt', 'fas fa-arrow-trend-up', '#ecfdf5', '#059669');
+      var achHint = 'Belum ada plan terisi';
+      if (t.plan > 0) {
+        if (t.loyaltiGap > 0.0001) achHint = 'Kurang ' + analisaFmtRpJt_(t.loyaltiGap, 2) + ' dari plan';
+        else if (t.real - t.plan > 0.0001) achHint = 'Di atas plan ' + analisaFmtRpJt_(t.real - t.plan, 2);
+        else achHint = 'Sesuai plan';
+      }
+      html += buildReportKpi_('Capaian Loyalti', t.plan > 0 ? analisaFmtPct_(t.achievement, 2) : '-', achHint, 'fas fa-gauge-high', achBg, achTone);
+      html += buildReportKpi_('Toko Real 0', analisaFmtNum_(t.zeroRealStores, 0), 'Potensi plan ' + analisaFmtRpJt_(t.zeroRealPlan, 2), 'fas fa-triangle-exclamation', '#fef2f2', '#dc2626');
+      container.innerHTML = html;
+    }
+
+    function buildAnalisaInsights_(ctx, response, scope) {
+      var list = [];
+      var t = ctx.totals;
+      var dateLong = formatAnalisaDateLong_(response.date);
+      var hasLaporan = t.laporanRows > 0;
+
+      function add(tone, icon, title, text) {
+        list.push({ tone: tone, icon: icon, title: title, text: text });
+      }
+
+      var belumLapor = ctx.salesmen.filter(function(s) {
+        return analisaNum_(s.laporanRows) === 0 && analisaNum_(s.pendingRows) === 0 && analisaNum_(s.stores) > 0;
+      });
+      var pendingOnly = ctx.salesmen.filter(function(s) {
+        return analisaNum_(s.laporanRows) === 0 && analisaNum_(s.pendingRows) > 0;
+      });
+
+      if (ctx.salesmen.length > 0) {
+        if (belumLapor.length === 0 && hasLaporan && pendingOnly.length === 0) {
+          add('success', 'fas fa-circle-check', 'Cakupan laporan lengkap',
+            t.activeSalesmenCount + ' dari ' + t.salesmenCount + ' salesman pada cakupan ' + scope.label + ' sudah memiliki laporan tervalidasi untuk ' + dateLong + ' (' + t.laporanRows + ' baris laporan).');
+        } else if (belumLapor.length > 0) {
+          var names = belumLapor.slice(0, 5).map(function(s) { return (s.namaSales || s.kdSales || '-'); }).join(', ');
+          add(hasLaporan ? 'warning' : 'danger', 'fas fa-user-clock', 'Belum ada laporan tervalidasi',
+            belumLapor.length + ' dari ' + ctx.salesmen.length + ' salesman belum mengirim laporan untuk ' + dateLong + ': ' + names +
+            (belumLapor.length > 5 ? ', +' + (belumLapor.length - 5) + ' lainnya' : '') + '. ' +
+            (hasLaporan ? ('Laporan tervalidasi yang sudah masuk: ' + t.laporanRows + ' baris dari ' + t.activeSalesmenCount + ' salesman.') : 'Belum ada laporan tervalidasi pada tanggal ini.'));
+        } else if (!hasLaporan && pendingOnly.length > 0) {
+          add('warning', 'fas fa-hourglass-half', 'Semua laporan masih menunggu validasi',
+            pendingOnly.length + ' salesman sudah mengirim laporan, tetapi belum ada yang tervalidasi ASS hingga saat ini.');
+        }
+      }
+
+      if (t.pendingRows > 0) {
+        var pNames = ctx.salesmen.filter(function(s) { return analisaNum_(s.pendingRows) > 0; })
+          .slice(0, 4).map(function(s) { return (s.namaSales || s.kdSales || '-') + ' (' + analisaNum_(s.pendingRows) + ' baris)'; }).join(', ');
+        add('warning', 'fas fa-hourglass-half', 'Laporan menunggu validasi ASS',
+          t.pendingRows + ' baris laporan dari ' + t.pendingSalesmenCount + ' salesman (' + t.pendingBatches + ' batch) masih berstatus MENUNGGU VALIDASI dan belum masuk rekap tervalidasi. Pengaju: ' + pNames + '.');
+      }
+
+      if (t.plan > 0) {
+        var ach = t.achievement;
+        var toneA = ach >= 100 ? 'success' : (ach >= 75 ? 'info' : (ach >= 50 ? 'warning' : 'danger'));
+        var iconA = ach >= 100 ? 'fas fa-trophy' : (ach >= 50 ? 'fas fa-chart-line' : 'fas fa-arrow-trend-down');
+        var achText = 'Capaian realisasi Loyalti ' + analisaFmtPct_(ach, 1) + ' (' + analisaFmtRpJt_(t.real, 2) + ' dari plan ' + analisaFmtRpJt_(t.plan, 2) + ') pada ' + t.plannedStores + ' toko ber-plan.';
+        if (t.loyaltiGap > 0.0001) achText += ' Kekurangan realisasi ' + analisaFmtRpJt_(t.loyaltiGap, 2) + ' masih perlu dikejar.';
+        else achText += ' Realisasi sudah memenuhi/melebihi plan.';
+        add(toneA, iconA, 'Capaian Plan vs Realisasi Loyalti 15jt', achText);
+      } else if (t.stores > 0) {
+        add('warning', 'fas fa-clipboard-question', 'Plan Loyalti 15jt belum diisi',
+          'Belum ada toko dengan PLAN > 0 dari ' + t.stores + ' toko yang terbaca pada sumber Plan UP/DOWN. Capaian tidak dapat dihitung sampai salesman mengisi plan.');
+      }
+
+      if (t.zeroRealStores > 0) {
+        var zNames = ctx.zeroStores.slice(0, 4).map(function(st) {
+          return (st.namaToko || st.kodeToko || '-') + ' (' + analisaFmtRpJt_(st.plan, 1) + ')';
+        }).join(', ');
+        add('danger', 'fas fa-triangle-exclamation', 'Toko ber-plan tanpa realisasi',
+          t.zeroRealStores + ' toko sudah memiliki plan total ' + analisaFmtRpJt_(t.zeroRealPlan, 2) + ' tetapi REALISASI masih Rp 0. Contoh: ' + zNames +
+          (ctx.zeroStores.length > 4 ? ', +' + (ctx.zeroStores.length - 4) + ' toko lain' : '') + '.');
+      } else if (t.plannedStores > 0) {
+        add('success', 'fas fa-store', 'Semua toko ber-plan sudah ada realisasi',
+          t.plannedStores + ' toko dengan PLAN > 0 telah memiliki REALISASI > Rp 0.');
+      }
+
+      if (hasLaporan && (t.plan > 0 || t.real > 0)) {
+        var diff = t.omset - t.real;
+        if (Math.abs(diff) < 0.01) {
+          add('success', 'fas fa-scale-balanced', 'Omset laporan selaras dengan realisasi loyalti',
+            'Total Omset Laporan ' + analisaFmtRpJt_(t.omset, 2) + ' sejalan dengan Realisasi Loyalti ' + analisaFmtRpJt_(t.real, 2) + '.');
+        } else if (diff > 0) {
+          add('warning', 'fas fa-scale-unbalanced', 'Omset laporan lebih tinggi dari realisasi loyalti',
+            'Omset Laporan ' + analisaFmtRpJt_(t.omset, 2) + ' lebih tinggi ' + analisaFmtRpJt_(diff, 2) + ' dibanding Realisasi Loyalti ' + analisaFmtRpJt_(t.real, 2) + '. Perlu dicek apakah ada realisasi loyalti yang belum tercatat atau perbedaan definisi omset.');
+        } else {
+          add('info', 'fas fa-scale-unbalanced-flip', 'Realisasi loyalti lebih tinggi dari omset laporan',
+            'Realisasi Loyalti ' + analisaFmtRpJt_(t.real, 2) + ' lebih tinggi ' + analisaFmtRpJt_(Math.abs(diff), 2) + ' dibanding Omset Laporan ' + analisaFmtRpJt_(t.omset, 2) + '. Kemungkinan ada omset loyalti yang belum dilaporkan salesman di Laporan Salesman.');
+        }
+      }
+
+      if (hasLaporan) {
+        var topBrand = ctx.brandSummary.length ? ctx.brandSummary[0] : null;
+        var brandText = '';
+        if (topBrand && (topBrand.omset > 0 || topBrand.ec > 0)) {
+          brandText += 'Kontributor terbesar: ' + topBrand.brand + ' (' +
+            (topBrand.omset > 0 ? ('omset ' + analisaFmtRpJt_(topBrand.omset, 2) + ' / ' + analisaFmtPct_(topBrand.omsetShare, 1) + ' dari total') : ('EC ' + analisaFmtNum_(topBrand.ec, 0))) + '). ';
+        }
+        brandText += 'Total EC semua brand ' + analisaFmtNum_(t.ecAll, 0) + ', EC KSNI ' + analisaFmtNum_(t.ecKsni, 0) + ', NOO ' + analisaFmtNum_(t.noo, 0) + '.';
+        if (t.noo <= 0) brandText += ' Belum ada EC NOO yang dilaporkan pada tanggal ini.';
+        add(t.noo > 0 ? 'info' : 'warning', 'fas fa-boxes-stacked', 'Komposisi brand & NOO', brandText);
+      }
+
+      if (ctx.zeroOmsetSalesmen.length > 0) {
+        var zo = ctx.zeroOmsetSalesmen.slice(0, 4).map(function(s) { return s.namaSales || s.kdSales || '-'; }).join(', ');
+        add('warning', 'fas fa-file-invoice-dollar', 'EC tercatat tetapi omset Rp 0',
+          ctx.zeroOmsetSalesmen.length + ' salesman memiliki total EC > 0 namun omset Rp 0: ' + zo +
+          (ctx.zeroOmsetSalesmen.length > 4 ? ', +' + (ctx.zeroOmsetSalesmen.length - 4) + ' lainnya' : '') + '. Cek kelengkapan input omset per brand.');
+      }
+
+      if (ctx.bestByOmset && analisaNum_(ctx.bestByOmset.omset) > 0) {
+        var b = ctx.bestByOmset;
+        add('success', 'fas fa-medal', 'Performa terbaik harian',
+          (b.namaSales || b.kdSales) + ' (' + (b.depo || '-') + ') mencatat omset tertinggi ' + analisaFmtRpJt_(b.omset, 2) +
+          ' dengan EC KSNI ' + analisaFmtNum_(b.ecKsni, 0) + '.' + (analisaNum_(b.plan) > 0 ? (' Capaian loyalti ' + analisaFmtPct_(b.achievement, 1) + '.') : ''));
+      }
+
+      if (ctx.lowAchievers.length > 0) {
+        var low = ctx.lowAchievers.slice(0, 4).map(function(s) {
+          return (s.namaSales || s.kdSales || '-') + ' (' + analisaFmtPct_(s.achievement, 0) + ')';
+        }).join(', ');
+        add('warning', 'fas fa-user-edit', 'Salesman dengan capaian loyalti < 50%',
+          ctx.lowAchievers.length + ' salesman memiliki plan > 0 dengan capaian realisasi di bawah 50%: ' + low +
+          (ctx.lowAchievers.length > 4 ? ', +' + (ctx.lowAchievers.length - 4) + ' lainnya' : '') + '.');
+      }
+
+      if (scope.mode === 'all' && ctx.assSummary.length > 1) {
+        var teams = ctx.assSummary.filter(function(a) { return analisaNum_(a.plan) > 0; }).slice().sort(function(a, b) {
+          return analisaNum_(a.achievement) - analisaNum_(b.achievement);
+        });
+        if (teams.length > 1) {
+          var lowTeam = teams[0], bestTeam = teams[teams.length - 1];
+          if (analisaNum_(lowTeam.achievement) < 50 || (analisaNum_(bestTeam.achievement) - analisaNum_(lowTeam.achievement)) >= 25) {
+            add('warning', 'fas fa-people-group', 'Kesenjangan capaian antar tim ASS',
+              bestTeam.ass + ' memimpin dengan capaian ' + analisaFmtPct_(bestTeam.achievement, 1) + ', sedangkan ' + lowTeam.ass + ' baru ' + analisaFmtPct_(lowTeam.achievement, 1) +
+              ' (selisih ' + analisaFmtPct_(analisaNum_(bestTeam.achievement) - analisaNum_(lowTeam.achievement), 1) + ').');
+          }
+        }
+      }
+
+      var toneOrder = { danger: 0, warning: 1, info: 2, success: 3 };
+      list.forEach(function(item, idx) { item._order = idx; });
+      list.sort(function(a, b) {
+        var ta = toneOrder[a.tone] === undefined ? 9 : toneOrder[a.tone];
+        var tb = toneOrder[b.tone] === undefined ? 9 : toneOrder[b.tone];
+        if (ta !== tb) return ta - tb;
+        return a._order - b._order;
+      });
+      list.forEach(function(item) { delete item._order; });
+      return list;
+    }
+
+    function buildAnalisaActions_(ctx, response, scope) {
+      var actions = [];
+      var t = ctx.totals;
+      var dateLong = formatAnalisaDateLong_(response.date);
+
+      function add(prio, tone, icon, title, owner, detail, due) {
+        actions.push({ prio: prio, tone: tone, icon: icon, title: title, owner: owner, detail: detail, due: due });
+      }
+
+      var pendingSales = ctx.salesmen.filter(function(s) { return analisaNum_(s.pendingRows) > 0; });
+      if (t.pendingRows > 0) {
+        var pNames = pendingSales.slice(0, 5).map(function(s) {
+          return (s.namaSales || s.kdSales || '-') + ' (' + analisaNum_(s.pendingRows) + ' baris)';
+        }).join(', ');
+        add('P1', 'danger', 'fas fa-check-double', 'Validasi laporan pending di menu Laporan Salesman', 'ASS / Manager',
+          'Selesaikan validasi ' + t.pendingRows + ' baris (' + t.pendingBatches + ' batch) dari ' + pNames +
+          (pendingSales.length > 5 ? ', +' + (pendingSales.length - 5) + ' salesman lain' : '') +
+          '. Setelah divalidasi, data otomatis masuk rekap dan analisa harian.', 'Hari ini sebelum closing');
+      }
+
+      var belumLapor = ctx.salesmen.filter(function(s) {
+        return analisaNum_(s.laporanRows) === 0 && analisaNum_(s.pendingRows) === 0 && analisaNum_(s.stores) > 0;
+      });
+      if (belumLapor.length > 0) {
+        var names = belumLapor.slice(0, 5).map(function(s) { return s.namaSales || s.kdSales || '-'; }).join(', ');
+        add('P1', 'danger', 'fas fa-clipboard-list', 'Lengkapi Laporan Salesman yang belum masuk', 'Salesman terkait + ASS',
+          belumLapor.length + ' salesman belum mengirim laporan untuk ' + dateLong + ': ' + names +
+          (belumLapor.length > 5 ? ', +' + (belumLapor.length - 5) + ' lainnya' : '') +
+          '. Minta input EC & Omset per brand melalui menu Laporan Salesman.', 'Segera — sebelum closing');
+      }
+
+      if (t.zeroRealStores > 0) {
+        var zList = ctx.zeroStores.slice(0, 3).map(function(st) {
+          return (st.namaToko || st.kodeToko || '-') + ' — plan ' + analisaFmtRpJt_(st.plan, 1) + ' (' + (st.namaSales || st.kdSales || '-') + ')';
+        }).join('; ');
+        add('P1', 'danger', 'fas fa-store-slash', 'Kunjungi & follow-up toko dengan realisasi Rp 0', 'Salesman terkait + ' + (scope.mode === 'ass' ? scope.assName : 'ASS'),
+          t.zeroRealStores + ' toko ber-plan dengan total ' + analisaFmtRpJt_(t.zeroRealPlan, 2) + ' belum memiliki realisasi. Prioritas: ' + zList +
+          (ctx.zeroStores.length > 3 ? '; +' + (ctx.zeroStores.length - 3) + ' toko lain di tabel Toko Prioritas' : '') +
+          '. Pastikan kunjungan dan input realisasi hari ini.', 'Hari ini — kunjungan lapangan');
+      }
+
+      if (t.plan > 0) {
+        if (t.achievement < 100) {
+          var prio = t.achievement < 50 ? 'P1' : 'P2';
+          var lowNames = ctx.lowAchievers.slice(0, 4).map(function(s) {
+            return (s.namaSales || s.kdSales || '-') + ' (' + analisaFmtPct_(s.achievement, 0) + ')';
+          }).join(', ');
+          add(prio, t.achievement < 50 ? 'danger' : 'warning', 'fas fa-bullseye', 'Kejar kekurangan realisasi Loyalti 15jt', 'ASS + Salesman',
+            'Realisasi ' + analisaFmtRpJt_(t.real, 2) + ' dari plan ' + analisaFmtRpJt_(t.plan, 2) + ' (capaian ' + analisaFmtPct_(t.achievement, 1) + '). Kekurangan ' + analisaFmtRpJt_(t.loyaltiGap, 2) +
+            ' perlu dikejar melalui toko ber-plan yang belum realisasi.' + (lowNames ? ' Fokus salesman capaian < 50%: ' + lowNames + '.' : ''),
+            t.achievement < 50 ? 'Hari ini — prioritas utama' : 'Hari ini / besok');
+        } else {
+          add('P3', 'info', 'fas fa-trophy', 'Pertahankan capaian & dorong toko tersisa', 'ASS / Salesman',
+            'Capaian loyalti sudah ' + analisaFmtPct_(t.achievement, 1) + '. Fokus pada toko ber-plan yang belum realisasi' +
+            (t.zeroRealStores > 0 ? ' (' + t.zeroRealStores + ' toko)' : '') + ' agar target harian tetap terjaga.', 'Monitoring harian');
+        }
+      } else if (t.stores > 0) {
+        add('P2', 'warning', 'fas fa-clipboard-question', 'Isi Plan Loyalti 15jt UP/DOWN', 'Salesman (didampingi ASS)',
+          'Belum ada toko dengan PLAN > 0 dari ' + t.stores + ' toko yang terbaca. Isi PLAN per toko di menu Plan Loyalti 15jt UP/DOWN agar target, realisasi, dan capaian harian dapat diukur.', 'Hari ini');
+      }
+
+      if (t.laporanRows > 0 && (t.plan > 0 || t.real > 0)) {
+        var diff = t.omset - t.real;
+        if (Math.abs(diff) >= 0.01) {
+          if (diff > 0) {
+            add('P2', 'warning', 'fas fa-scale-unbalanced', 'Rekonsiliasi omset laporan vs realisasi loyalti', 'ASS / Admin',
+              'Selisih ' + analisaFmtRpJt_(diff, 2) + ': Omset Laporan ' + analisaFmtRpJt_(t.omset, 2) + ' lebih tinggi dari Realisasi Loyalti ' + analisaFmtRpJt_(t.real, 2) +
+              '. Cek toko dengan omset laporan tinggi tetapi realisasi loyalti 0/belum diinput, atau pastikan definisi omset laporan vs realisasi loyalti.', 'Hari ini / besok');
+          } else {
+            add('P2', 'warning', 'fas fa-scale-unbalanced-flip', 'Lengkapi laporan omset loyalti yang belum tercatat', 'ASS / Salesman',
+              'Realisasi Loyalti ' + analisaFmtRpJt_(t.real, 2) + ' lebih tinggi ' + analisaFmtRpJt_(Math.abs(diff), 2) + ' dari Omset Laporan ' + analisaFmtRpJt_(t.omset, 2) +
+              '. Cek salesman yang belum melapor atau brand loyalti yang belum diinput di Laporan Salesman.', 'Hari ini sebelum closing');
+          }
+        }
+      }
+
+      if (t.laporanRows > 0 && t.noo <= 0) {
+        add('P2', 'warning', 'fas fa-store', 'Dorong program NOO', 'Salesman',
+          'Belum ada EC NOO yang dicatat pada laporan ' + dateLong + '. Arahkan salesman menawarkan produk NOO ke toko sasaran dan mencatat EC NOO di Laporan Salesman.', 'Hari ini / besok');
+      }
+
+      if (ctx.zeroOmsetSalesmen.length > 0) {
+        var zoNames = ctx.zeroOmsetSalesmen.slice(0, 4).map(function(s) { return s.namaSales || s.kdSales || '-'; }).join(', ');
+        add('P2', 'warning', 'fas fa-file-invoice-dollar', 'Lengkapi nilai omset pada laporan', 'Salesman: ' + zoNames,
+          ctx.zeroOmsetSalesmen.length + ' salesman memiliki EC > 0 tetapi omset Rp 0: ' + zoNames +
+          (ctx.zeroOmsetSalesmen.length > 4 ? ', +' + (ctx.zeroOmsetSalesmen.length - 4) + ' lainnya' : '') +
+          '. Cek dan lengkapi input omset per brand di menu Laporan Salesman.', 'Hari ini sebelum closing');
+      }
+
+      if (ctx.bestByOmset && analisaNum_(ctx.bestByOmset.omset) > 0) {
+        var b = ctx.bestByOmset;
+        add('P3', 'info', 'fas fa-share-nodes', 'Apresiasi & bagikan best practice', 'Manager / ASS',
+          'Apresiasi ' + (b.namaSales || b.kdSales) + ' (' + (b.depo || '-') + ') sebagai kontributor omset tertinggi ' + analisaFmtRpJt_(b.omset, 2) +
+          '. Minta yang bersangkutan membagikan pola kunjungan/penawaran terbaik di briefing tim.', 'Briefing berikutnya');
+      }
+
+      if (scope.mode === 'all' && ctx.assSummary.length > 1) {
+        var teams = ctx.assSummary.filter(function(a) { return analisaNum_(a.plan) > 0; }).slice().sort(function(a, b) {
+          return analisaNum_(a.achievement) - analisaNum_(b.achievement);
+        });
+        if (teams.length > 1 && analisaNum_(teams[0].achievement) < 75) {
+          var lowTeam = teams[0];
+          add('P2', 'warning', 'fas fa-people-group', 'Pendampingan tim ASS dengan capaian terendah', 'Manager / Supervisor',
+            lowTeam.ass + ' mencatat capaian ' + analisaFmtPct_(lowTeam.achievement, 1) + ' (realisasi ' + analisaFmtRpJt_(lowTeam.real, 2) + ' dari plan ' + analisaFmtRpJt_(lowTeam.plan, 2) +
+            '). Lakukan review pipeline toko & dampingi salesman di tim tersebut.', 'Hari ini / minggu ini');
+        }
+      }
+
+      if (!actions.length) {
+        add('P3', 'info', 'fas fa-circle-info', 'Monitor & lengkapi data harian', 'Manager / ASS',
+          'Belum ada temuan prioritas pada ' + dateLong + '. Pastikan salesman mengisi laporan dan plan loyalti secara rutin.', 'Monitoring harian');
+      }
+
+      var prioOrder = { P1: 0, P2: 1, P3: 2 };
+      actions.forEach(function(item, idx) { item._order = idx; });
+      actions.sort(function(a, b) {
+        var pa = prioOrder[a.prio] === undefined ? 9 : prioOrder[a.prio];
+        var pb = prioOrder[b.prio] === undefined ? 9 : prioOrder[b.prio];
+        if (pa !== pb) return pa - pb;
+        return a._order - b._order;
+      });
+      actions.forEach(function(item) { delete item._order; });
+      return actions;
+    }
+
+    function renderAnalisaInsights_(insights) {
+      var el = document.getElementById('analisaInsightList');
+      if (!el) return;
+      if (!insights || !insights.length) {
+        el.innerHTML = '<div class="text-muted small py-3">Belum ada insight yang dapat disusun dari data saat ini.</div>';
+        return;
+      }
+      el.innerHTML = insights.map(function(it) {
+        return '<div class="an-insight-item tone-' + analisaEsc_(it.tone) + '">' +
+          '<div class="an-insight-icon"><i class="' + analisaEsc_(it.icon) + '"></i></div>' +
+          '<div class="an-insight-body">' +
+            '<div class="an-insight-title">' + analisaEsc_(it.title) + '</div>' +
+            '<div class="an-insight-text">' + analisaEsc_(it.text) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderAnalisaActions_(actions) {
+      var el = document.getElementById('analisaActionList');
+      if (!el) return;
+      if (!actions || !actions.length) {
+        el.innerHTML = '<div class="text-muted small py-3">Belum ada action plan.</div>';
+        return;
+      }
+      el.innerHTML = actions.map(function(ac) {
+        return '<div class="an-action-item prio-' + analisaEsc_(ac.prio.toLowerCase()) + '">' +
+          '<div class="an-action-top">' +
+            '<span class="an-prio prio-' + analisaEsc_(ac.prio.toLowerCase()) + '">' + analisaEsc_(ac.prio) + '</span>' +
+            '<span class="an-action-title"><i class="' + analisaEsc_(ac.icon) + ' me-1"></i>' + analisaEsc_(ac.title) + '</span>' +
+          '</div>' +
+          '<div class="an-action-meta">' +
+            '<span><i class="fas fa-user me-1"></i>' + analisaEsc_(ac.owner) + '</span>' +
+            '<span><i class="far fa-clock me-1"></i>' + analisaEsc_(ac.due || '-') + '</span>' +
+          '</div>' +
+          '<div class="an-action-detail">' + analisaEsc_(ac.detail) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function getAnalisaSalesmanStatus_(s) {
+      var rows = analisaNum_(s.laporanRows);
+      var pending = analisaNum_(s.pendingRows);
+      var plan = analisaNum_(s.plan);
+      var ach = analisaNum_(s.achievement);
+      var zero = analisaNum_(s.zeroRealStores);
+      var stores = analisaNum_(s.stores);
+      if (rows === 0 && pending > 0) return { label: 'Pending validasi', cls: 'tone-warn' };
+      if (rows === 0 && stores === 0 && pending === 0) return { label: 'Tidak ada data', cls: 'tone-neutral' };
+      if (rows === 0) return { label: 'Belum lapor', cls: 'tone-bad' };
+      if (pending > 0) return { label: 'Lapor + pending', cls: 'tone-warn' };
+      if (zero > 0 && plan > 0) return { label: 'Toko real 0', cls: 'tone-bad' };
+      if (plan > 0 && ach < 50) return { label: 'Capaian < 50%', cls: 'tone-bad' };
+      if (plan > 0 && ach < 100) return { label: 'Capaian ' + analisaFmtPct_(ach, 0), cls: 'tone-warn' };
+      if (plan > 0 && ach >= 100) return { label: 'Target tercapai', cls: 'tone-good' };
+      return { label: 'Lapor (tanpa plan)', cls: 'tone-neutral' };
+    }
+
+    function getAnalisaStorePriority_(st) {
+      var plan = analisaNum_(st.plan);
+      var real = analisaNum_(st.real);
+      var ach = plan > 0 ? (real / plan) * 100 : 0;
+      if (plan > 0 && real <= 0) return { label: 'Kunjungan darurat', cls: 'tone-bad' };
+      if (plan > 0 && ach < 50) return { label: 'Follow-up intensif', cls: 'tone-bad' };
+      if (plan > 0 && ach < 100) return { label: 'Kejar kekurangan', cls: 'tone-warn' };
+      return { label: 'Sudah tercapai', cls: 'tone-good' };
+    }
+
+    function renderAnalisaSalesmanTable_(ctx) {
+      var wrap = document.getElementById('analisaSalesmanTableWrap');
+      var sub = document.getElementById('analisaSalesmanSubtitle');
+      if (!wrap) return;
+      var t = ctx.totals;
+      if (sub) {
+        sub.textContent = ctx.salesmen.length + ' salesman dalam cakupan • ' + t.activeSalesmenCount + ' sudah lapor (' + t.laporanRows + ' baris) • ' + t.pendingRows + ' baris pending validasi';
+      }
+      var list = ctx.salesmen.slice();
+      list.sort(function(a, b) {
+        var ar = analisaNum_(a.laporanRows) > 0 ? 0 : 1;
+        var br = analisaNum_(b.laporanRows) > 0 ? 0 : 1;
+        if (ar !== br) return ar - br;
+        var om = analisaNum_(b.omset) - analisaNum_(a.omset);
+        if (Math.abs(om) > 0.0001) return om;
+        return String(a.namaSales || a.kdSales || '').localeCompare(String(b.namaSales || b.kdSales || ''));
+      });
+      if (!list.length) {
+        wrap.innerHTML = buildReportEmpty_('fa-users-slash', 'Tidak ada salesman', 'Tidak ada data salesman pada cakupan ini.');
+        return;
+      }
+
+      var html = '<table class="report-table an-table" id="analisaSalesmanTable"><thead><tr>' +
+        '<th>Salesman</th><th>Depo</th><th>ASS</th>' +
+        '<th class="an-num">Baris Lapor</th><th class="an-num">EC KSNI</th><th class="an-num">Total EC</th><th class="an-num">Omset (jt)</th><th class="an-num">NOO</th>' +
+        '<th class="an-num">Toko</th><th class="an-num">Plan (jt)</th><th class="an-num">Real (jt)</th><th class="an-num">Capaian</th><th class="an-num">Toko Real 0</th>' +
+        '<th class="an-num">Pending</th><th>Status</th>' +
+        '</tr></thead><tbody>';
+
+      list.forEach(function(s) {
+        var status = getAnalisaSalesmanStatus_(s);
+        var name = s.namaSales || s.kdSales || '-';
+        var subName = s.kdSales ? ('Kode: ' + s.kdSales) : '';
+        var plan = analisaNum_(s.plan);
+        var real = analisaNum_(s.real);
+        var ach = plan > 0 ? (real / plan) * 100 : null;
+        html += '<tr>' +
+          '<td><div class="an-name-main">' + analisaEsc_(name) + '</div>' + (subName ? '<div class="an-name-sub">' + analisaEsc_(subName) + '</div>' : '') + '</td>' +
+          '<td>' + analisaEsc_(s.depo || '-') + '</td>' +
+          '<td>' + analisaEsc_(s.ass || s.namaAss || '-') + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.laporanRows, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.ecKsni, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.ecAll, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.omset, 2) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.noo, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(s.stores, 0) + '</td>' +
+          '<td class="an-num">' + (plan > 0 ? analisaFmtNum_(plan, 2) : '-') + '</td>' +
+          '<td class="an-num">' + (plan > 0 ? analisaFmtNum_(real, 2) : (analisaNum_(s.stores) > 0 ? '0' : '-')) + '</td>' +
+          '<td class="an-num">' + (ach === null ? '-' : '<span class="an-badge ' + analisaPctToneClass_(ach) + '">' + analisaFmtPct_(ach, 1) + '</span>') + '</td>' +
+          '<td class="an-num">' + (analisaNum_(s.zeroRealStores) > 0 ? '<span class="an-badge tone-bad">' + analisaFmtNum_(s.zeroRealStores, 0) + '</span>' : '0') + '</td>' +
+          '<td class="an-num">' + (analisaNum_(s.pendingRows) > 0 ? '<span class="an-badge tone-warn">' + analisaFmtNum_(s.pendingRows, 0) + '</span>' : '0') + '</td>' +
+          '<td><span class="an-status ' + status.cls + '">' + analisaEsc_(status.label) + '</span></td>' +
+        '</tr>';
+      });
+
+      html += '</tbody><tfoot><tr>' +
+        '<td colspan="3">TOTAL (' + list.length + ' salesman)</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.laporanRows, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.ecKsni, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.ecAll, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.omset, 2) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.noo, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.stores, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.plan, 2) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.real, 2) + '</td>' +
+        '<td class="an-num">' + (t.plan > 0 ? analisaFmtPct_(t.achievement, 1) : '-') + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.zeroRealStores, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(t.pendingRows, 0) + '</td>' +
+        '<td></td>' +
+        '</tr></tfoot></table>';
+
+      wrap.innerHTML = html;
+      var searchEl = document.getElementById('analisaSalesmanSearch');
+      if (searchEl && searchEl.value) filterAnalisaTable_('analisaSalesmanTable', searchEl.value);
+    }
+
+    function renderAnalisaPriorityTable_(ctx) {
+      var wrap = document.getElementById('analisaPriorityTableWrap');
+      var sub = document.getElementById('analisaPrioritySubtitle');
+      var toggleBtn = document.getElementById('analisaPriorityToggleBtn');
+      if (!wrap) return;
+      var stores = ctx.priorityStores || [];
+      if (sub) {
+        sub.textContent = stores.length + ' toko ber-plan > 0 dalam cakupan • ' + ctx.totals.zeroRealStores + ' toko real 0 • potensi plan belum terealisasi ' + analisaFmtRpJt_(ctx.totals.zeroRealPlan, 2);
+      }
+      if (!stores.length) {
+        wrap.innerHTML = buildReportEmpty_('fa-shop-slash', 'Belum ada toko prioritas', 'Belum ada toko dengan PLAN > 0 pada data Loyalti 15jt UP/DOWN untuk cakupan ini.');
+        if (toggleBtn) toggleBtn.style.display = 'none';
+        return;
+      }
+
+      var limit = 40;
+      var shown = analisaPriorityShowAll_ ? stores : stores.slice(0, limit);
+      if (toggleBtn) {
+        toggleBtn.style.display = '';
+        toggleBtn.innerHTML = analisaPriorityShowAll_
+          ? '<i class="fas fa-compress me-1"></i>Tampilkan 40 teratas'
+          : '<i class="fas fa-expand me-1"></i>Tampilkan semua (' + stores.length + ' toko)';
+      }
+
+      var html = '<table class="report-table an-table" id="analisaPriorityTable"><thead><tr>' +
+        '<th>No</th><th>Toko</th><th>Area / Depo</th><th>Salesman</th><th>ASS</th><th>Segmen</th><th>Kelas</th>' +
+        '<th class="an-num">Plan (jt)</th><th class="an-num">Real (jt)</th><th class="an-num">Gap (jt)</th><th class="an-num">Capaian</th><th>Prioritas</th>' +
+        '</tr></thead><tbody>';
+
+      shown.forEach(function(st, idx) {
+        var plan = analisaNum_(st.plan);
+        var real = analisaNum_(st.real);
+        var ach = plan > 0 ? (real / plan) * 100 : 0;
+        var gap = Math.max(0, plan - real);
+        var prio = getAnalisaStorePriority_(st);
+        var seg = String(st.segment || '').toUpperCase() === 'UP'
+          ? '<span class="an-badge an-seg-up">UP</span>'
+          : '<span class="an-badge an-seg-down">DOWN</span>';
+        html += '<tr>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><div class="an-name-main">' + analisaEsc_(st.namaToko || '-') + '</div>' + (st.kodeToko ? '<div class="an-name-sub">Kode: ' + analisaEsc_(st.kodeToko) + '</div>' : '') + '</td>' +
+          '<td>' + analisaEsc_(st.area || '-') + '</td>' +
+          '<td>' + analisaEsc_(st.namaSales || st.kdSales || '-') + '</td>' +
+          '<td>' + analisaEsc_(st.ass || '-') + '</td>' +
+          '<td>' + seg + '</td>' +
+          '<td>' + analisaEsc_(st.kelas || '-') + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(plan, 2) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(real, 2) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(gap, 2) + '</td>' +
+          '<td class="an-num"><span class="an-badge ' + analisaPctToneClass_(ach) + '">' + analisaFmtPct_(ach, 1) + '</span></td>' +
+          '<td><span class="an-status ' + prio.cls + '">' + prio.label + '</span></td>' +
+        '</tr>';
+      });
+
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+      var searchEl = document.getElementById('analisaPrioritySearch');
+      if (searchEl && searchEl.value) filterAnalisaTable_('analisaPriorityTable', searchEl.value);
+    }
+
+    function renderAnalisaBrandTable_(ctx) {
+      var wrap = document.getElementById('analisaBrandTableWrap');
+      var sub = document.getElementById('analisaBrandSubtitle');
+      if (!wrap) return;
+      var list = ctx.brandSummary || [];
+      if (sub) sub.textContent = list.length + ' brand • total ' + analisaFmtNum_(ctx.totals.ecAll, 0) + ' EC • omset ' + analisaFmtRpJt_(ctx.totals.omset, 2);
+      if (!list.length) {
+        wrap.innerHTML = buildReportEmpty_('fa-boxes-stacked', 'Belum ada data brand', 'Belum ada laporan salesman pada cakupan & tanggal ini.');
+        return;
+      }
+      var html = '<table class="report-table an-table an-table-compact" id="analisaBrandTable"><thead><tr>' +
+        '<th>Brand</th><th class="an-num">Total EC</th><th class="an-num">Total Omset (jt)</th><th class="an-num">Kontribusi Omset</th><th class="an-num">Kontribusi EC</th><th class="an-num">Salesman Aktif</th>' +
+        '</tr></thead><tbody>';
+      list.forEach(function(b) {
+        html += '<tr>' +
+          '<td><span class="an-name-main">' + analisaEsc_(b.brand) + '</span></td>' +
+          '<td class="an-num">' + analisaFmtNum_(b.ec, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(b.omset, 2) + '</td>' +
+          '<td class="an-num">' + analisaFmtPct_(b.omsetShare, 1) + '</td>' +
+          '<td class="an-num">' + analisaFmtPct_(b.ecShare, 1) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(b.activeSales, 0) + '</td>' +
+        '</tr>';
+      });
+      html += '</tbody><tfoot><tr>' +
+        '<td>TOTAL</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.ecAll, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.omset, 2) + '</td>' +
+        '<td class="an-num">100,0%</td>' +
+        '<td class="an-num">100,0%</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.activeSalesmenCount, 0) + '</td>' +
+        '</tr></tfoot></table>';
+      wrap.innerHTML = html;
+    }
+
+    function renderAnalisaAssTable_(ctx) {
+      var card = document.getElementById('analisaAssCard');
+      var wrap = document.getElementById('analisaAssTableWrap');
+      var sub = document.getElementById('analisaAssSubtitle');
+      if (!wrap) return;
+      var list = ctx.assSummary || [];
+      if (card) card.style.display = list.length > 1 ? '' : 'none';
+      if (list.length <= 1) {
+        wrap.innerHTML = '';
+        return;
+      }
+      if (sub) sub.textContent = list.length + ' tim ASS • ' + ctx.totals.activeSalesmenCount + '/' + ctx.totals.salesmenCount + ' salesman sudah lapor';
+      var html = '<table class="report-table an-table an-table-compact" id="analisaAssTable"><thead><tr>' +
+        '<th>Tim ASS</th><th class="an-num">Salesman</th><th class="an-num">Baris Lapor</th><th class="an-num">Omset (jt)</th><th class="an-num">EC KSNI</th>' +
+        '<th class="an-num">Plan (jt)</th><th class="an-num">Real (jt)</th><th class="an-num">Capaian</th><th class="an-num">Toko Real 0</th><th class="an-num">Pending</th>' +
+        '</tr></thead><tbody>';
+      list.forEach(function(a) {
+        var hasPlan = analisaNum_(a.plan) > 0;
+        html += '<tr>' +
+          '<td><span class="an-name-main">' + analisaEsc_(a.ass) + '</span></td>' +
+          '<td class="an-num">' + analisaFmtNum_(a.activeCount, 0) + '/' + analisaFmtNum_(a.salesmanCount, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(a.laporanRows, 0) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(a.omset, 2) + '</td>' +
+          '<td class="an-num">' + analisaFmtNum_(a.ecKsni, 0) + '</td>' +
+          '<td class="an-num">' + (hasPlan ? analisaFmtNum_(a.plan, 2) : '-') + '</td>' +
+          '<td class="an-num">' + (hasPlan ? analisaFmtNum_(a.real, 2) : '-') + '</td>' +
+          '<td class="an-num">' + (hasPlan ? '<span class="an-badge ' + analisaPctToneClass_(a.achievement) + '">' + analisaFmtPct_(a.achievement, 1) + '</span>' : '-') + '</td>' +
+          '<td class="an-num">' + (analisaNum_(a.zeroRealStores) > 0 ? '<span class="an-badge tone-bad">' + analisaFmtNum_(a.zeroRealStores, 0) + '</span>' : '0') + '</td>' +
+          '<td class="an-num">' + (analisaNum_(a.pendingRows) > 0 ? '<span class="an-badge tone-warn">' + analisaFmtNum_(a.pendingRows, 0) + '</span>' : '0') + '</td>' +
+        '</tr>';
+      });
+      html += '</tbody><tfoot><tr>' +
+        '<td>TOTAL</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.activeSalesmenCount, 0) + '/' + analisaFmtNum_(ctx.totals.salesmenCount, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.laporanRows, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.omset, 2) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.ecKsni, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.plan, 2) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.real, 2) + '</td>' +
+        '<td class="an-num">' + (ctx.totals.plan > 0 ? analisaFmtPct_(ctx.totals.achievement, 1) : '-') + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.zeroRealStores, 0) + '</td>' +
+        '<td class="an-num">' + analisaFmtNum_(ctx.totals.pendingRows, 0) + '</td>' +
+        '</tr></tfoot></table>';
+      wrap.innerHTML = html;
+    }
+
+    function toggleAnalisaPriorityRows_() {
+      analisaPriorityShowAll_ = !analisaPriorityShowAll_;
+      if (analisaLastRender_ && analisaLastRender_.ctx) renderAnalisaPriorityTable_(analisaLastRender_.ctx);
+    }
+
+    function filterAnalisaTable_(tableId, query) {
+      var table = document.getElementById(tableId);
+      if (!table) return;
+      var q = String(query === undefined || query === null ? '' : query).toLowerCase().trim();
+      var rows = table.querySelectorAll('tbody tr');
+      for (var i = 0; i < rows.length; i++) {
+        rows[i].style.display = (!q || rows[i].innerText.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+      }
+    }
+
+    function buildAnalisaSummaryText_() {
+      var state = analisaLastRender_;
+      if (!state || !state.response || !state.ctx) return '';
+      var r = state.response;
+      var t = state.ctx.totals;
+      var lines = [];
+      lines.push('*ANALISA LAPORAN HARIAN — ' + formatAnalisaDateLong_(r.date) + '*');
+      lines.push('Cakupan: ' + state.scope.label);
+      lines.push('Diperbarui: ' + (r.generatedAt || '-'));
+      lines.push('');
+      lines.push('*Ringkasan Angka*');
+      lines.push('- Laporan Salesman: ' + t.laporanRows + ' baris • ' + t.activeSalesmenCount + '/' + t.salesmenCount + ' salesman lapor');
+      lines.push('- EC KSNI: ' + analisaFmtNum_(t.ecKsni, 0) + ' • Total EC: ' + analisaFmtNum_(t.ecAll, 0) + ' • NOO: ' + analisaFmtNum_(t.noo, 0));
+      lines.push('- Omset Laporan: ' + analisaFmtRpJt_(t.omset, 2));
+      lines.push('- Pending validasi: ' + t.pendingRows + ' baris / ' + t.pendingBatches + ' batch / ' + t.pendingSalesmenCount + ' salesman');
+      lines.push('- Loyalti 15jt: Plan ' + analisaFmtRpJt_(t.plan, 2) + ' • Real ' + analisaFmtRpJt_(t.real, 2) + ' • Capaian ' + (t.plan > 0 ? analisaFmtPct_(t.achievement, 1) : '-') +
+        ' (' + t.plannedStores + ' toko ber-plan, ' + t.zeroRealStores + ' toko real 0)');
+      lines.push('');
+      lines.push('*INSIGHT*');
+      (state.insights || []).forEach(function(it, i) {
+        lines.push((i + 1) + '. [' + String(it.tone).toUpperCase() + '] ' + it.title + ' — ' + it.text);
+      });
+      lines.push('');
+      lines.push('*ACTION PLAN*');
+      (state.actions || []).forEach(function(ac, i) {
+        lines.push((i + 1) + '. [' + ac.prio + '] ' + ac.title + ' | PIC: ' + ac.owner + ' | ' + (ac.due || '-') + ' — ' + ac.detail);
+      });
+      if (r.date !== r.today) {
+        lines.push('');
+        lines.push('_Catatan: Plan/Realisasi Loyalti adalah snapshot hari ini (' + formatAnalisaDateLong_(r.today) + ')._');
+      }
+      return lines.join('\n');
+    }
+
+    function copyAnalisaText_(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function copyAnalisaSummary_(btn) {
+      var text = buildAnalisaSummaryText_();
+      if (!text) return;
+      var oldHtml = btn ? btn.innerHTML : '';
+      function showCopied(ok) {
+        if (!btn) return;
+        btn.innerHTML = ok ? '<i class="fas fa-check me-1"></i>Tersalin' : '<i class="fas fa-times me-1"></i>Gagal';
+        setTimeout(function() { btn.innerHTML = oldHtml; }, 1800);
+        if (!ok) alert('Gagal menyalin ringkasan. Gunakan tombol PNG/Excel pada tabel.');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showCopied(true);
+        }, function() {
+          showCopied(copyAnalisaText_(text));
+        });
+      } else {
+        showCopied(copyAnalisaText_(text));
+      }
     }
 </script>
 </body>

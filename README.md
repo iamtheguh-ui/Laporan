@@ -21,6 +21,7 @@ Repo ini berisi source code aplikasi:
   2. Plan Loyalti 15jt UP
   3. Plan Loyalti 15jt Down
   4. Monitoring Loyalti
+  5. **Analisa Harian** — gabungan Laporan Salesman + Plan Loyalti 15jt UP/DOWN dengan insight & action plan otomatis
 - Sidebar dengan tampilan yang lebih profesional, navigasi collapse, active state, dan drawer mobile.
 
 ## Struktur File
@@ -196,6 +197,28 @@ Tanggal laporan:
 - **Salesman** hanya melihat status pending miliknya dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap. Selama status masih **`MENUNGGU VALIDASI`**, salesman pemilik laporan mendapat tombol **Edit** pada kolom AKSI untuk memperbaiki EC/Omset/Tanggal (boleh menambah/mengurangi brand). Perubahan mengganti baris batch tersebut di sheet staging dan status tetap `MENUNGGU VALIDASI`; setelah `TERVALIDASI`/`DITOLAK` laporan tidak bisa diedit lagi. ASS/Manager tidak mengedit laporan pending (hanya Validasi/Tolak).
 - Rekap, KPI, dan tabel Detail hanya menghitung laporan yang sudah **TERVALIDASI** (sheet utama). Fungsi server baru: `validateLaporanPending(batchId, validator)`, `rejectLaporanPending(batchId, validator)`, dan `updateLaporanPendingBatch(batchId, formData, editor)` — perlu **Deploy → New version** setelah paste `Code.gs`.
 - Kolom sheet staging: `BATCH ID, WAKTU INPUT, DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
+
+## Analisa Harian
+
+Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti). Halaman ini menggabungkan **Laporan Salesman** dan **Plan Loyalti 15jt UP/DOWN** menjadi ringkasan KPI, insight otomatis, action plan, dan tabel perbandingan per salesman.
+
+- **Fungsi backend baru:** `getAnalisaHarianData(filters)` (mengembalikan data agregat siap pakai; tanpa nilai `Date`). Setelah paste `Code.gs` + `index.html`, **Save → Deploy → New version** wajib dilakukan agar fungsi ini tersedia di web app. Bila deployment belum diperbarui, halaman menampilkan petunjuk deploy.
+- **Sumber data & tanggal:**
+  - **Laporan Salesman** utama (hanya tervalidasi) difilter sesuai **Tanggal Analisa** yang dipilih. Pilihan tanggal cepat diambil dari 14 tanggal terakhir yang memiliki data laporan.
+  - **Pending Laporan Salesman** berstatus `MENUNGGU VALIDASI` pada tanggal analisa ikut dihitung sebagai pending (belum masuk KPI EC/Omset).
+  - **Plan Loyalti 15jt UP** (`gid=218046208`) dan **DOWN** (`gid=214133200`, difilter rayon hari ini) adalah **snapshot data hari ini** karena input Plan/Real Loyalti di-reset harian. Saat melihat tanggal lampau, halaman menampilkan catatan bahwa Plan/Realisasi Loyalti tetap snapshot hari ini.
+  - Halaman memanggil `ensureLoyaltiDailyReset_()` sebelum membaca Plan UP/DOWN agar status reset harian sama dengan halaman Plan Loyalti.
+- **Cakupan user:**
+  - **Manager/Admin** (`1005`, divisi admin/manager): semua tim.
+  - **ASS** (`1001`–`1004`, `1006` atau nama `ASSDA - ...`): hanya salesman & toko pada tim ASS tersebut.
+  - **Supervisor/area lain:** difilter berdasarkan depo user.
+  - **Salesman:** hanya data miliknya sendiri.
+- **Isi halaman:**
+  - **8 KPI:** Total EC KSNI, Total Omset Laporan, NOO, Pending Validasi, Plan Loyalti 15jt, Realisasi Loyalti, Capaian Loyalti, dan Toko Real 0 (beserta potensi plan belum terealisasi).
+  - **Insight Otomatis:** kelengkapan laporan per salesman, pending validasi, capaian plan vs realisasi, toko ber-plan tanpa realisasi, selisih omset laporan vs realisasi loyalti, komposisi brand & NOO, salesman dengan capaian < 50%, kesenjangan antar tim ASS, dan performa terbaik.
+  - **Action Plan:** daftar tindak lanjut dengan prioritas **P1** (segera), **P2** (hari ini/besok), **P3** (monitoring), lengkap dengan PIC dan tenggat.
+  - **Tabel:** perbandingan per salesman (dengan baris TOTAL), **Toko Prioritas** (PLAN > 0; realisasi Rp 0 lebih dulu lalu gap terbesar; 40 teratas + tombol **Tampilkan semua**, backend membatasi maks. 150 toko), **Rekap Brand**, dan **Rekap per Tim ASS** (ditampilkan bila cakupan mencakup lebih dari satu tim).
+  - Tombol **Salin Ringkasan** (teks siap kirim), pencarian per tabel, serta export **PNG/Excel** untuk tabel salesman dan toko prioritas.
 
 ## Keamanan
 
