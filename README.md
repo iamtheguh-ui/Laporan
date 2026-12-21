@@ -188,6 +188,15 @@ Tanggal laporan:
 - Input di form ditampilkan **dd/mm/yyyy** dan dikirim sebagai **ISO (YYYY-MM-DD)** agar Google Sheets tidak tertukar hari/bulan.
 - Popup **Edit Laporan** punya field **TANGGAL** untuk memperbaiki tanggal baris lama.
 
+### Alur Validasi ASS (Pending → Google Sheet)
+- **Salesman** mengisi form lalu menekan **Kirim Laporan**. Data **belum** masuk ke sheet utama; data disimpan ke sheet staging **`PENDING LAPORAN SALESMAN`** (dibuat otomatis di spreadsheet Laporan Salesman) dengan status **MENUNGGU VALIDASI** dan ID batch per pengiriman.
+- **ASS** (timnya sendiri) atau **Manager/Admin** membuka menu Laporan Salesman. Muncul bagian **Menunggu Validasi ASS** berisi ringkasan per pengiriman (salesman, tanggal, brand, total EC, total omset, waktu input) dengan tombol:
+  - **Validasi** → seluruh baris batch dipindahkan otomatis ke sheet **Laporan Salesman** utama (kolom A–I: DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL). Status pending menjadi **TERVALIDASI** beserta nama validator dan waktunya.
+  - **Tolak** → status menjadi **DITOLAK** dan data tidak masuk ke sheet utama.
+- **Salesman** hanya melihat status pending miliknya (tanpa tombol aksi) dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap.
+- Rekap, KPI, dan tabel Detail hanya menghitung laporan yang sudah **TERVALIDASI** (sheet utama). Fungsi server baru: `validateLaporanPending(batchId, validator)` dan `rejectLaporanPending(batchId, validator)` — perlu **Deploy → New version** setelah paste `Code.gs`.
+- Kolom sheet staging: `BATCH ID, WAKTU INPUT, DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
+
 ## Keamanan
 
 - File ini tidak menyimpan token atau kredensial.

@@ -806,6 +806,149 @@ function getLaporanSalesmanSheet_() {
   return getSheetByGid(ss, LAPORAN_SALESMAN_GID);
 }
 
+/* ==========================================================================
+   VALIDASI LAPORAN SALESMAN (alur: Salesman kirim -> Pending -> ASS validasi)
+   --------------------------------------------------------------------------
+   - Salesman menekan "Kirim Laporan": data disimpan ke sheet staging
+     "PENDING LAPORAN SALESMAN" (di spreadsheet yang sama) dengan status
+     MENUNGGU VALIDASI, BELUM masuk ke sheet Laporan Salesman utama.
+   - ASS / Manager membuka menu Laporan Salesman lalu menekan "Validasi":
+     baris pada batch tersebut dipindahkan secara otomatis ke sheet utama
+     (kolom A–I: DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND,
+     EC, OMSET, TANGGAL) dan status pending menjadi TERVALIDASI.
+   ========================================================================== */
+var LAPORAN_PENDING_SHEET_NAME = "PENDING LAPORAN SALESMAN";
+var LAPORAN_PENDING_HEADERS = [
+  "BATCH ID", "WAKTU INPUT", "DEPO", "KODE SALES", "NAMA SALES",
+  "KODE ASS", "NAMA ASS", "BRAND", "EC", "OMSET", "TANGGAL",
+  "STATUS", "DIVALIDASI OLEH", "WAKTU VALIDASI"
+];
+var LAPORAN_PENDING_STATUS = {
+  pending: "MENUNGGU VALIDASI",
+  validated: "TERVALIDASI",
+  rejected: "DITOLAK"
+};
+
+function getLaporanPendingSheet_(createIfMissing) {
+  var ss = SpreadsheetApp.openById(LAPORAN_SALESMAN_SS_ID);
+  var sheet = ss.getSheetByName(LAPORAN_PENDING_SHEET_NAME);
+  if (!sheet && createIfMissing) {
+    try {
+      sheet = ss.insertSheet(LAPORAN_PENDING_SHEET_NAME);
+    } catch (createErr) {
+      // Bisa terjadi bila dua eksekusi membuat sheet bersamaan.
+      sheet = ss.getSheetByName(LAPORAN_PENDING_SHEET_NAME);
+    }
+    if (sheet) {
+      try {
+        sheet.getRange(1, 1, 1, LAPORAN_PENDING_HEADERS.length).setValues([LAPORAN_PENDING_HEADERS]);
+        try { sheet.setFrozenRows(1); } catch (freezeErr) {}
+      } catch (headerErr) {}
+    }
+  }
+  return sheet;
+}
+
+function getLaporanPendingData_() {
+  var sheet = getLaporanPendingSheet_(false);
+  if (!sheet) return [];
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  var lastCol = Math.max(sheet.getLastColumn(), LAPORAN_PENDING_HEADERS.length);
+  // Ambil maksimal 400 baris terakhir agar payload tetap ringan.
+  var startRow = Math.max(2, lastRow - 399);
+  var data = sheet.getRange(startRow, 1, lastRow - startRow + 1, lastCol).getValues();
+  var list = [];
+
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i] || [];
+    var batchId = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+    var brand = String(r[7] === undefined || r[7] === null ? "" : r[7]).trim();
+    if (!batchId && !brand) continue;
+
+    var tglRaw = r[10];
+    var tglIso = "";
+    if (Object.prototype.toString.call(tglRaw) === "[object Date]" && !isNaN(tglRaw.getTime())) {
+      tglIso = Utilities.formatDate(tglRaw, "GMT+7", "yyyy-MM-dd");
+    } else {
+      var tglParsed = parseLaporanTanggalValue_(tglRaw);
+      if (Object.prototype.toString.call(tglParsed) === "[object Date]" && !isNaN(tglParsed.getTime())) {
+        tglIso = Utilities.formatDate(tglParsed, "GMT+7", "yyyy-MM-dd");
+      } else {
+        tglIso = String(tglRaw === undefined || tglRaw === null ? "" : tglRaw).trim();
+      }
+    }
+
+    var waktuRaw = r[1];
+    var waktuInput = "";
+    if (Object.prototype.toString.call(waktuRaw) === "[object Date]" && !isNaN(waktuRaw.getTime())) {
+      waktuInput = Utilities.formatDate(waktuRaw, "GMT+7", "dd/MM/yyyy HH:mm:ss");
+    } else {
+      waktuInput = String(waktuRaw === undefined || waktuRaw === null ? "" : waktuRaw).trim();
+    }
+
+    list.push({
+      sheetRow: startRow + i,
+      batchId: batchId,
+      waktuInput: waktuInput,
+      depo: String(r[2] === undefined || r[2] === null ? "" : r[2]).trim(),
+      kdSales: String(r[3] === undefined || r[3] === null ? "" : r[3]).trim(),
+      namaSales: String(r[4] === undefined || r[4] === null ? "" : r[4]).trim(),
+      kdAss: String(r[5] === undefined || r[5] === null ? "" : r[5]).trim(),
+      namaAss: String(r[6] === undefined || r[6] === null ? "" : r[6]).trim(),
+      brand: brand,
+      ec: (r[8] === "" || r[8] === null || r[8] === undefined) ? "" : Number(r[8]),
+      omset: (r[9] === "" || r[9] === null || r[9] === undefined) ? "" : Number(r[9]),
+      tanggal: tglIso,
+      status: String(r[11] === undefined || r[11] === null ? LAPORAN_PENDING_STATUS.pending : r[11]).trim() || LAPORAN_PENDING_STATUS.pending,
+      validatedBy: String(r[12] === undefined || r[12] === null ? "" : r[12]).trim(),
+      validatedAt: Object.prototype.toString.call(r[13]) === "[object Date]" && !isNaN(r[13].getTime())
+        ? Utilities.formatDate(r[13], "GMT+7", "dd/MM/yyyy HH:mm:ss")
+        : String(r[13] === undefined || r[13] === null ? "" : r[13]).trim()
+    });
+  }
+  return list;
+}
+
+/* Validator = ASS pemilik tim atau Manager/Admin. */
+function getLaporanValidatorInfo_(validator) {
+  var info = { allowed: false, isAdmin: false, assName: "", label: "" };
+  if (!validator) return info;
+  var code = String(validator.kdSls || validator.kode || "").trim();
+  var div = String(validator.divisi || "").trim().toLowerCase();
+  var name = String(validator.namaSls || validator.nama || "").trim();
+  var nameLower = name.toLowerCase();
+
+  if (code === "1005" || div.indexOf("admin") !== -1 || div.indexOf("manager") !== -1 ||
+      div.indexOf("mgr") !== -1 || nameLower.indexOf("admin") !== -1 || nameLower.indexOf("manager") !== -1) {
+    info.allowed = true;
+    info.isAdmin = true;
+    info.label = name || "Manager";
+    return info;
+  }
+
+  var keys = Object.keys(LAPORAN_ASSDA_BACKEND);
+  var upperName = name.toUpperCase();
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    var keyUpper = key.toUpperCase();
+    var kode = String(LAPORAN_ASSDA_BACKEND[key].kode || "").trim();
+    if ((kode && code && kode === code) ||
+        (upperName && (keyUpper === upperName || keyUpper.indexOf(upperName) !== -1 || upperName.indexOf(keyUpper) !== -1))) {
+      info.allowed = true;
+      info.assName = key;
+      info.label = name || key;
+      return info;
+    }
+  }
+
+  if (div.indexOf("supervisor") !== -1 || div.indexOf("spv") !== -1 || div.indexOf("assda") !== -1) {
+    info.allowed = true;
+    info.label = name || "ASS";
+  }
+  return info;
+}
+
 /* Pemetaan salesman -> ASS (mirror dari assdaConfig di frontend).
    Dipakai untuk mengisi otomatis kolom Kode ASS / Nama ASS. */
 var LAPORAN_ASSDA_BACKEND = {
@@ -1020,17 +1163,172 @@ function submitLaporanSalesman(formData) {
       return { success: false, message: "Isi minimal satu nilai EC atau Omset yang valid." };
     }
 
-    var sheet = getLaporanSalesmanSheet_();
-    ensureLaporanSalesmanLayout_(sheet);
-    var targetRow = getNextRowInCol(sheet, 2, 2);
-    sheet.getRange(targetRow, 1, values.length, 9).setValues(values);
+    // Simpan ke sheet staging (pending) — belum masuk ke sheet Laporan Salesman utama.
+    var pendingSheet = getLaporanPendingSheet_(true);
+    if (!pendingSheet) {
+      return { success: false, message: "Sheet staging PENDING LAPORAN SALESMAN tidak dapat dibuat." };
+    }
+
+    var now = new Date();
+    var batchId = Utilities.formatDate(now, "GMT+7", "yyyyMMddHHmmss") + "-" +
+      String(kdSales || "0").replace(/\s+/g, "") + "-" +
+      String(Math.floor(Math.random() * 9000) + 1000);
+    var pendingValues = values.map(function(v) {
+      return [batchId, now, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], LAPORAN_PENDING_STATUS.pending, "", ""];
+    });
+    var targetRow = getNextRowInCol(pendingSheet, 1, 2);
+    pendingSheet.getRange(targetRow, 1, pendingValues.length, LAPORAN_PENDING_HEADERS.length).setValues(pendingValues);
 
     return {
       success: true,
-      message: values.length + " baris laporan berhasil dikirim ke spreadsheet Laporan Salesman."
+      batchId: batchId,
+      rowCount: values.length,
+      message: values.length + " baris laporan berhasil dikirim dan menunggu validasi ASS."
     };
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Laporan Salesman: " + err.message };
+  }
+}
+
+/**
+ * Validasi laporan pending oleh ASS/Manager.
+ * Memindahkan seluruh baris pada batchId ke sheet Laporan Salesman utama (A–I)
+ * lalu menandai baris pending sebagai TERVALIDASI.
+ */
+function validateLaporanPending(batchId, validator) {
+  try {
+    var batch = String(batchId || "").trim();
+    if (!batch) return { success: false, message: "Batch laporan tidak valid." };
+
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat memvalidasi laporan." };
+    }
+
+    var pendingSheet = getLaporanPendingSheet_(false);
+    if (!pendingSheet) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+    var lastRow = pendingSheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+
+    var width = LAPORAN_PENDING_HEADERS.length;
+    var data = pendingSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var matched = [];
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      var rStatus = String(r[11] === undefined || r[11] === null ? "" : r[11]).trim().toUpperCase();
+      if (rBatch !== batch) continue;
+      if (rStatus && rStatus !== LAPORAN_PENDING_STATUS.pending) continue;
+      matched.push({ index: i, row: r });
+    }
+
+    if (!matched.length) {
+      return { success: false, message: "Laporan tidak ditemukan atau sudah divalidasi. Muat ulang data." };
+    }
+
+    if (!auth.isAdmin && auth.assName) {
+      var authUpper = auth.assName.toUpperCase();
+      for (var m = 0; m < matched.length; m++) {
+        var rowAss = String(matched[m].row[6] === undefined || matched[m].row[6] === null ? "" : matched[m].row[6]).trim();
+        if (!rowAss) rowAss = getLaporanAssNameBackend_(matched[m].row[3], matched[m].row[4]);
+        if (String(rowAss).toUpperCase() !== authUpper) {
+          return { success: false, message: "Laporan ini milik tim ASS lain, tidak dapat Anda validasi." };
+        }
+      }
+    }
+
+    var mainSheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(mainSheet);
+    var mainValues = matched.map(function(item) {
+      var r = item.row;
+      return [r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]];
+    });
+    var targetRow = getNextRowInCol(mainSheet, 2, 2);
+    mainSheet.getRange(targetRow, 1, mainValues.length, 9).setValues(mainValues);
+
+    var now = new Date();
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    for (var k = 0; k < matched.length; k++) {
+      var pendingRowNumber = matched[k].index + 2;
+      pendingSheet.getRange(pendingRowNumber, 12, 1, 3).setValues([[
+        LAPORAN_PENDING_STATUS.validated,
+        validatorLabel,
+        now
+      ]]);
+    }
+
+    return {
+      success: true,
+      rowCount: mainValues.length,
+      targetRow: targetRow,
+      message: mainValues.length + " baris laporan berhasil divalidasi dan masuk ke Google Sheet Laporan Salesman."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memvalidasi laporan: " + err.message };
+  }
+}
+
+/** Tolak laporan pending (tidak masuk ke sheet utama). */
+function rejectLaporanPending(batchId, validator) {
+  try {
+    var batch = String(batchId || "").trim();
+    if (!batch) return { success: false, message: "Batch laporan tidak valid." };
+
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat menolak laporan." };
+    }
+
+    var pendingSheet = getLaporanPendingSheet_(false);
+    if (!pendingSheet) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+    var lastRow = pendingSheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+
+    var width = LAPORAN_PENDING_HEADERS.length;
+    var data = pendingSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var matched = [];
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      var rStatus = String(r[11] === undefined || r[11] === null ? "" : r[11]).trim().toUpperCase();
+      if (rBatch !== batch) continue;
+      if (rStatus && rStatus !== LAPORAN_PENDING_STATUS.pending) continue;
+      matched.push({ index: i, row: r });
+    }
+
+    if (!matched.length) {
+      return { success: false, message: "Laporan tidak ditemukan atau sudah diproses. Muat ulang data." };
+    }
+
+    if (!auth.isAdmin && auth.assName) {
+      var authUpper = auth.assName.toUpperCase();
+      for (var m = 0; m < matched.length; m++) {
+        var rowAss = String(matched[m].row[6] === undefined || matched[m].row[6] === null ? "" : matched[m].row[6]).trim();
+        if (!rowAss) rowAss = getLaporanAssNameBackend_(matched[m].row[3], matched[m].row[4]);
+        if (String(rowAss).toUpperCase() !== authUpper) {
+          return { success: false, message: "Laporan ini milik tim ASS lain, tidak dapat Anda tolak." };
+        }
+      }
+    }
+
+    var now = new Date();
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    for (var k = 0; k < matched.length; k++) {
+      var pendingRowNumber = matched[k].index + 2;
+      pendingSheet.getRange(pendingRowNumber, 12, 1, 3).setValues([[
+        LAPORAN_PENDING_STATUS.rejected,
+        validatorLabel,
+        now
+      ]]);
+    }
+
+    return {
+      success: true,
+      rowCount: matched.length,
+      message: matched.length + " baris laporan ditolak dan tidak masuk ke Google Sheet Laporan Salesman."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menolak laporan: " + err.message };
   }
 }
 
@@ -1061,10 +1359,13 @@ function getLaporanSalesmanDataOnce_() {
     var data = sheet.getDataRange().getValues();
 
     if (!data || data.length === 0) {
+      var pendingOnly = [];
+      try { pendingOnly = getLaporanPendingData_(); } catch (pendingErr1) { pendingOnly = []; }
       return {
         success: true,
         headers: [],
         rows: [],
+        pending: pendingOnly,
         lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
       };
     }
@@ -1087,10 +1388,15 @@ function getLaporanSalesmanDataOnce_() {
 
     rows.reverse();
 
+    // Data staging yang belum/tidak divalidasi ASS (status MENUNGGU VALIDASI / DITOLAK).
+    var pending = [];
+    try { pending = getLaporanPendingData_(); } catch (pendingErr) { pending = []; }
+
     return {
       success: true,
       headers: headers,
       rows: rows,
+      pending: pending,
       lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
     };
   } catch (err) {

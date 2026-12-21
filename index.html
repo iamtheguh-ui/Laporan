@@ -5429,7 +5429,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
                     <div>
                         <h2 class="fw-bold text-dark mb-1"><i class="fas fa-clipboard-list me-2 text-success"></i>LAPORAN SALESMAN</h2>
-                        <p class="text-muted mb-0" id="laporanPageSubtitle">Input laporan EC &amp; Omset per brand. Data otomatis masuk ke spreadsheet laporan.</p>
+                        <p class="text-muted mb-0" id="laporanPageSubtitle">Input laporan EC &amp; Omset per brand. Data masuk ke Google Sheet setelah divalidasi ASS.</p>
                     </div>
                     <div class="d-flex flex-column align-items-end">
                         <div class="small fw-bold text-primary mb-1" id="laporanUpdateDate">Update: Memuat...</div>
@@ -5557,6 +5557,20 @@
                 </div>
 
                 <div class="row g-3 mb-3" id="laporanKpiRow"></div>
+
+                <!-- Laporan salesman yang menunggu validasi ASS (belum masuk sheet utama) -->
+                <div class="table-container" id="laporanPendingSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
+                            <small class="text-muted" id="laporanPendingSubtitle">Laporan salesman yang baru masuk ke Google Sheet Laporan Salesman setelah divalidasi ASS.</small>
+                        </div>
+                        <span class="badge bg-warning text-dark" id="laporanPendingBadge">0 menunggu</span>
+                    </div>
+                    <div id="laporanPendingWrapper">
+                        <p class="text-muted text-center py-3">Memuat data validasi...</p>
+                    </div>
+                </div>
 
                 <div class="table-container" id="laporanRecapSection" style="display: none;">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -7403,7 +7417,7 @@
       var subtitle = document.getElementById('laporanPageSubtitle');
       if (subtitle) {
         subtitle.textContent = showForm
-          ? 'Input laporan EC & Omset per brand. Data otomatis masuk ke spreadsheet laporan.'
+          ? 'Input laporan EC & Omset per brand. Data masuk ke Google Sheet setelah divalidasi ASS.'
           : 'Rekap laporan EC & Omset salesman per brand dan ASS.';
       }
     }
@@ -11069,7 +11083,7 @@
 
     function loadLaporanSalesmanData(forceRefresh, retryAttempt) {
       retryAttempt = Number(retryAttempt) || 0;
-      var localKey = 'cache_laporan_salesman_data_v5';
+      var localKey = 'cache_laporan_salesman_data_v6';
       var cached = localStorage.getItem(localKey);
 
       if (cached && !forceRefresh) {
@@ -11146,6 +11160,7 @@
       renderLaporanSalesmanKpi();
       renderLaporanSalesmanRecap();
       renderLaporanSalesmanDetail();
+      renderLaporanPendingValidasi();
       try { updateAutoFieldsAllForms(); } catch (autoErr) {}
     }
 
@@ -11575,6 +11590,203 @@
 
       wrapper.innerHTML = html;
       try { applyFrozenNameColumns(wrapper); } catch (freezeErr) {}
+    }
+
+    /* ==========================================================================
+       VALIDASI LAPORAN SALESMAN (pending -> divalidasi ASS -> masuk sheet)
+       ========================================================================== */
+    function getLaporanPendingStatusKey_(status) {
+      var s = String(status || '').trim().toUpperCase();
+      if (s.indexOf('TERVALIDASI') !== -1) return 'validated';
+      if (s.indexOf('TOLAK') !== -1) return 'rejected';
+      return 'pending';
+    }
+
+    function buildLaporanPendingGroups_() {
+      var pending = (cachedLaporanSalesman && cachedLaporanSalesman.pending) || [];
+      var user = currentUserSession;
+      var isAdmin = isLaporanAdminUser(user);
+      var loggedInAss = getLoggedInAssdaName(user);
+      var groups = {};
+      var order = [];
+
+      pending.forEach(function(item) {
+        if (!item) return;
+        var assName = String(item.namaAss || '').trim() || getLaporanAssName(item.kdSales, item.namaSales);
+        if (!isAdmin) {
+          if (loggedInAss) {
+            if (assName !== loggedInAss) return;
+          } else {
+            var kd = user ? String(user.kdSls || '').trim() : '';
+            var nm = user ? String(user.namaSls || '').trim() : '';
+            if (!(kd && String(item.kdSales || '').trim() === kd) &&
+                !(nm && String(item.namaSales || '').trim() === nm)) return;
+          }
+        }
+
+        var statusKey = getLaporanPendingStatusKey_(item.status);
+        // ASS/Manager hanya melihat yang masih menunggu validasi; salesman
+        // melihat status menunggu/ditolak miliknya; TERVALIDASI sudah tampil
+        // di tabel detail (sheet utama).
+        if ((isAdmin || loggedInAss) && statusKey !== 'pending') return;
+        if (!isAdmin && !loggedInAss && statusKey === 'validated') return;
+
+        var batchId = String(item.batchId || '').trim() || ('ROW-' + item.sheetRow);
+        if (!groups[batchId]) {
+          groups[batchId] = {
+            batchId: batchId,
+            waktuInput: item.waktuInput || '',
+            depo: item.depo || '',
+            kdSales: item.kdSales || '',
+            namaSales: item.namaSales || '',
+            kdAss: item.kdAss || '',
+            namaAss: assName || '',
+            tanggal: item.tanggal || '',
+            statusKey: statusKey,
+            status: item.status || 'MENUNGGU VALIDASI',
+            validatedBy: item.validatedBy || '',
+            brands: [],
+            ec: 0,
+            omset: 0,
+            rowCount: 0
+          };
+          order.push(batchId);
+        }
+        var g = groups[batchId];
+        if (item.brand) g.brands.push(item.brand);
+        g.ec += parseLaporanNumber(item.ec);
+        g.omset += parseLaporanNumber(item.omset);
+        g.rowCount++;
+      });
+
+      return order.map(function(id) { return groups[id]; });
+    }
+
+    function renderLaporanPendingValidasi() {
+      var section = document.getElementById('laporanPendingSection');
+      var wrapper = document.getElementById('laporanPendingWrapper');
+      var badge = document.getElementById('laporanPendingBadge');
+      var subtitle = document.getElementById('laporanPendingSubtitle');
+      if (!section || !wrapper) return;
+
+      var groups = buildLaporanPendingGroups_();
+      var user = currentUserSession;
+      var canValidate = isLaporanAdminUser(user) || !!getLoggedInAssdaName(user);
+
+      if (!groups.length) {
+        section.style.display = 'none';
+        wrapper.innerHTML = '';
+        if (badge) badge.textContent = '0 menunggu';
+        return;
+      }
+      section.style.display = '';
+
+      var waiting = groups.filter(function(g) { return g.statusKey === 'pending'; }).length;
+      if (badge) {
+        badge.textContent = waiting + ' menunggu';
+        badge.className = waiting ? 'badge bg-warning text-dark' : 'badge bg-secondary';
+      }
+      if (subtitle) {
+        subtitle.textContent = canValidate
+          ? 'Klik Validasi agar laporan otomatis masuk ke Google Sheet Laporan Salesman (kolom A–I).'
+          : 'Laporan Anda baru masuk ke Google Sheet Laporan Salesman setelah divalidasi ASS.';
+      }
+
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="laporanPendingTable"><thead><tr>' +
+        '<th class="text-center">TANGGAL</th>' +
+        '<th class="text-center">WAKTU INPUT</th>' +
+        '<th class="text-center">DEPO</th>' +
+        '<th class="text-center">KODE SALES</th>' +
+        '<th class="text-center">NAMA SALES</th>' +
+        '<th class="text-center">NAMA ASS</th>' +
+        '<th class="text-center">BRAND</th>' +
+        '<th class="text-center">TOTAL EC</th>' +
+        '<th class="text-center">TOTAL OMSET (jt)</th>' +
+        '<th class="text-center">STATUS</th>' +
+        (canValidate ? '<th class="text-center">AKSI VALIDASI</th>' : '') +
+        '</tr></thead><tbody>';
+
+      groups.forEach(function(g, idx) {
+        var bg = (idx % 2 === 0) ? '#ffffff' : '#f8fafc';
+        var statusBadge = '<span class="badge bg-warning text-dark">MENUNGGU VALIDASI</span>';
+        if (g.statusKey === 'rejected') {
+          statusBadge = '<span class="badge bg-danger">DITOLAK</span>' +
+            (g.validatedBy ? '<div class="small text-muted mt-1">oleh ' + escapeLaporanHtml(g.validatedBy) + '</div>' : '');
+        }
+        var actionHtml = '';
+        if (canValidate && g.statusKey === 'pending') {
+          actionHtml = '<td class="text-center" style="background-color:' + bg + ' !important;">' +
+            '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
+              '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'VALIDASI\')" title="Validasi & masukkan ke Google Sheet"><i class="fas fa-check me-1"></i>Validasi</button>' +
+              '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'TOLAK\')" title="Tolak laporan"><i class="fas fa-times me-1"></i>Tolak</button>' +
+            '</div>' +
+          '</td>';
+        } else if (canValidate) {
+          actionHtml = '<td class="text-center text-muted small" style="background-color:' + bg + ' !important;">-</td>';
+        }
+        html += '<tr style="background-color:' + bg + ' !important;">' +
+          '<td class="text-center">' + escapeLaporanHtml(formatLaporanDateDisplay(g.tanggal)) + '</td>' +
+          '<td class="text-center">' + escapeLaporanHtml(g.waktuInput || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(g.depo) + '</td>' +
+          '<td>' + escapeLaporanHtml(g.kdSales) + '</td>' +
+          '<td>' + escapeLaporanHtml(g.namaSales) + '</td>' +
+          '<td>' + escapeLaporanHtml(g.namaAss) + '</td>' +
+          '<td>' + escapeLaporanHtml(g.brands.join(', ')) + '</td>' +
+          '<td class="text-end">' + formatLaporanNumber(g.ec) + '</td>' +
+          '<td class="text-end">' + formatLaporanNumber(g.omset) + ' jt</td>' +
+          '<td class="text-center">' + statusBadge + '</td>' +
+          actionHtml +
+          '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      wrapper.innerHTML = html;
+    }
+
+    function handleValidasiLaporanPending(batchId, aksi) {
+      var isTolak = String(aksi || '').toUpperCase() === 'TOLAK';
+      var confirmMsg = isTolak
+        ? 'Tolak laporan ini? Laporan tidak akan masuk ke Google Sheet Laporan Salesman.'
+        : 'Validasi laporan ini dan masukkan datanya ke Google Sheet Laporan Salesman?';
+      if (!confirm(confirmMsg)) return;
+
+      if (!currentUserSession) {
+        alert('Sesi login tidak ditemukan. Silakan login kembali.');
+        return;
+      }
+      var targetFn = isTolak ? 'rejectLaporanPending' : 'validateLaporanPending';
+      if (!hasLaporanServerFunction(targetFn)) {
+        alert('Fungsi validasi server (' + targetFn + ') belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
+        return;
+      }
+
+      var validator = {
+        kdSls: currentUserSession.kdSls || '',
+        namaSls: currentUserSession.namaSls || '',
+        divisi: currentUserSession.divisi || ''
+      };
+
+      showLoader(isTolak ? 'Menolak laporan...' : 'Memvalidasi laporan...');
+      var runner = google.script.run
+        .withSuccessHandler(function(res) {
+          hideLoader();
+          if (res && res.message) showInfoToast(res.message);
+          if (res && res.success) {
+            loadLaporanSalesmanData(true);
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideLoader();
+          alert('Gagal memproses validasi: ' + (err && err.message ? err.message : err));
+        });
+
+      try {
+        if (isTolak) runner.rejectLaporanPending(batchId, validator);
+        else runner.validateLaporanPending(batchId, validator);
+      } catch (err) {
+        hideLoader();
+        alert('Fungsi validasi laporan gagal dipanggil: ' + err.message);
+      }
     }
 
     /* ==========================================================================
@@ -13478,7 +13690,7 @@
       }
 
       cachedLaporanSalesman.lastUpdate = new Date().toLocaleString('id-ID');
-      localStorage.setItem('cache_laporan_salesman_data_v5', JSON.stringify(cachedLaporanSalesman));
+      localStorage.setItem('cache_laporan_salesman_data_v6', JSON.stringify(cachedLaporanSalesman));
       renderLaporanSalesmanUI();
     }
 
