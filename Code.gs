@@ -1600,7 +1600,9 @@ function updateLaporanSalesmanRow(formData) {
       message: "Laporan baris " + sheetRow + " berhasil diperbarui tanpa menambah baris baru.",
       row: {
         sheetRow: sheetRow,
-        cells: newValues
+        // google.script.run tidak boleh menerima Date di return value;
+        // samakan format sel dengan getLaporanSalesmanData (tanggal jadi teks).
+        cells: newValues.map(function(cell) { return normalizeLaporanResponseValue_(cell); })
       }
     };
   } catch (err) {
