@@ -2560,12 +2560,17 @@ function getLoyaltiReportData(reportType) {
    ANALISA LAPORAN HARIAN
    --------------------------------------------------------------------------
    Menggabungkan data:
-   - Laporan Salesman (sheet utama, hanya tervalidasi) per tanggal analisa
+   - Laporan Salesman (sheet utama, hanya tervalidasi) per tanggal analisa.
+     Total EC & Omset utama hanya dihitung dari baris brand KSNI
+     (EC KSNI & Omset KSNI); rekap per brand tetap memuat semua brand.
    - Pending Laporan Salesman (status MENUNGGU VALIDASI) per tanggal analisa
    - Plan Loyalti 15jt UP (gid 218046208) & DOWN (gid 214133200) per toko/sales
+     (perbandingan loyalti = PLAN vs REALISASI dari sumber ini)
+   - Monitoring Loyalti (gid 1655065432, area terpilih) untuk capaian toko:
+     TARGET, REAL, %, kelas, status, SO DO H+0/H+1.
 
    Fungsi ini hanya mengembalikan data agregat; penyaringan cakupan user
-   (Manager/ASS/Salesman), insight, dan action plan disusun di frontend.
+   (Manager/ASS), insight, dan action plan disusun di frontend.
    ========================================================================== */
 var ANALISA_LOYALTI_THRESHOLD = 15;
 
@@ -2589,6 +2594,54 @@ function analisaToNumber_(value) {
   if (typeof value === "number") return isFinite(value) ? value : 0;
   var num = parseLoyaltiNumber_(value);
   return isFinite(num) ? num : 0;
+}
+
+/** TARGET Monitoring Loyalti tersimpan dalam rupiah penuh -> satuan juta. */
+function analisaMonitoringTargetJuta_(value) {
+  return analisaToNumber_(value) / 1000000;
+}
+
+/**
+ * REAL Monitoring Loyalti tersimpan dalam rupiah penuh -> satuan juta.
+ * Sebagian sel berformat persen (mis. "329985000.00%" = 3.299.850),
+ * sehingga nilai yang mengandung "%" dibagi 100 terlebih dahulu.
+ */
+function analisaMonitoringRealJuta_(value) {
+  if (value === undefined || value === null || value === "") return 0;
+  var raw = String(value);
+  var num = analisaToNumber_(value);
+  if (raw.indexOf("%") !== -1) num = num / 100;
+  return num / 1000000;
+}
+
+/**
+ * Baca Monitoring Loyalti (hanya area yang dikonfigurasi, sama seperti
+ * halaman Monitoring Loyalti) untuk analisa capaian toko.
+ */
+function analisaReadMonitoringRows_() {
+  var config = LOYALTI_DATA_SOURCES.monitoring;
+  if (!config || !config.ssId || !config.gid) {
+    return { headers: [], rows: [], readError: "Sumber Monitoring Loyalti belum dikonfigurasi." };
+  }
+  var source = readLoyaltiSource_({
+    ssId: config.ssId,
+    gid: config.gid,
+    headerRow: config.headerRow,
+    subHeaderRow: config.subHeaderRow,
+    dataStartRow: config.dataStartRow,
+    startColumn: config.startColumn,
+    endColumn: config.endColumn,
+    columnRanges: config.columnRanges,
+    rowFilterColumn: config.rowFilterColumn,
+    rowFilterValues: config.rowFilterValues
+  });
+  if (config.skipBlankFirstColumn) {
+    source.rows = (source.rows || []).filter(function(row) {
+      var first = row && row.cells ? row.cells[0] : "";
+      return analisaTrim_(first) !== "";
+    });
+  }
+  return { headers: source.headers || [], rows: source.rows || [], readError: "" };
 }
 
 function analisaPad2_(value) {
@@ -2791,19 +2844,29 @@ function getAnalisaHarianData(filters) {
         ass: assName,
         laporanRows: 0,
         ecKsni: 0,
+        omsetKsni: 0,
         ecAll: 0,
-        omset: 0,
+        omsetAll: 0,
         noo: 0,
         brands: {},
         plan: 0,
         real: 0,
         target: 0,
+        planUp: 0,
+        realUp: 0,
+        planDown: 0,
+        realDown: 0,
         stores: 0,
         plannedStores: 0,
         zeroRealStores: 0,
         zeroRealPlan: 0,
         upStores: 0,
         downStores: 0,
+        monStores: 0,
+        monTarget: 0,
+        monReal: 0,
+        monAchievedStores: 0,
+        monZeroStores: 0,
         pendingRows: 0,
         pendingBatches: 0,
         batchIds: []
@@ -2815,8 +2878,9 @@ function getAnalisaHarianData(filters) {
     var availableMap = {};
     var laporanRowCount = 0;
     var laporanEcKsni = 0;
+    var laporanOmsetKsni = 0;
     var laporanEcAll = 0;
-    var laporanOmset = 0;
+    var laporanOmsetAll = 0;
     var laporanNoo = 0;
 
     (raw.rows || []).forEach(function(row) {
@@ -2845,8 +2909,11 @@ function getAnalisaHarianData(filters) {
 
       entry.laporanRows++;
       entry.ecAll += ecVal;
-      entry.omset += omsetVal;
-      if (brand === "KSNI") entry.ecKsni += ecVal;
+      entry.omsetAll += omsetVal;
+      if (brand === "KSNI") {
+        entry.ecKsni += ecVal;
+        entry.omsetKsni += omsetVal;
+      }
       if (brand === "NOO") entry.noo += ecVal;
       if (!entry.brands[brand]) entry.brands[brand] = { ec: 0, omset: 0 };
       entry.brands[brand].ec += ecVal;
@@ -2854,8 +2921,11 @@ function getAnalisaHarianData(filters) {
 
       laporanRowCount++;
       laporanEcAll += ecVal;
-      laporanOmset += omsetVal;
-      if (brand === "KSNI") laporanEcKsni += ecVal;
+      laporanOmsetAll += omsetVal;
+      if (brand === "KSNI") {
+        laporanEcKsni += ecVal;
+        laporanOmsetKsni += omsetVal;
+      }
       if (brand === "NOO") laporanNoo += ecVal;
     });
 
@@ -2898,6 +2968,7 @@ function getAnalisaHarianData(filters) {
     try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
     var segmentInfo = {};
     var priorityStores = [];
+    var planStoreMap = {};
     var rayonInfo = null;
 
     ["planUp", "planDown"].forEach(function(sourceKey) {
@@ -2965,6 +3036,13 @@ function getAnalisaHarianData(filters) {
         entry.real += real;
         entry.target += target;
         entry.stores++;
+        if (isUp) {
+          entry.planUp += plan;
+          entry.realUp += real;
+        } else {
+          entry.planDown += plan;
+          entry.realDown += real;
+        }
         if (plan > 0) entry.plannedStores++;
         if (plan > 0 && real <= 0) {
           entry.zeroRealStores++;
@@ -2987,7 +3065,7 @@ function getAnalisaHarianData(filters) {
 
         if (plan > 0) {
           var storeEntry = findEntry(kdSales, namaSales);
-          priorityStores.push({
+          var storeRec = {
             kodeToko: kodeToko,
             namaToko: namaToko,
             area: area || (storeEntry ? storeEntry.depo : ""),
@@ -3000,7 +3078,35 @@ function getAnalisaHarianData(filters) {
             real: analisaRound_(real),
             target: analisaRound_(target),
             achievement: plan > 0 ? analisaRound_((real / plan) * 100) : 0
-          });
+          };
+          priorityStores.push(storeRec);
+
+          var storeKey = analisaTrim_(kodeToko).toUpperCase();
+          if (storeKey) {
+            if (!planStoreMap[storeKey]) {
+              planStoreMap[storeKey] = {
+                kodeToko: kodeToko,
+                namaToko: namaToko,
+                area: storeRec.area,
+                kdSales: storeRec.kdSales,
+                namaSales: storeRec.namaSales,
+                ass: storeRec.ass,
+                kelas: kelas,
+                segment: segment,
+                plan: plan,
+                real: real,
+                target: target
+              };
+            } else {
+              var existingPlan = planStoreMap[storeKey];
+              existingPlan.plan += plan;
+              existingPlan.real += real;
+              existingPlan.target += target;
+              if (existingPlan.segment.indexOf(segment) === -1) {
+                existingPlan.segment += "+" + segment;
+              }
+            }
+          }
         }
       });
 
@@ -3043,6 +3149,143 @@ function getAnalisaHarianData(filters) {
     loyaltiTotals.zeroRealPlan = analisaRound_(loyaltiTotals.zeroRealPlan);
     loyaltiTotals.achievement = loyaltiTotals.plan > 0 ? analisaRound_((loyaltiTotals.real / loyaltiTotals.plan) * 100) : 0;
 
+    // 3) Monitoring Loyalti — capaian toko (TARGET, REAL, %, kelas, status, SO DO)
+    var monitoringInfo = {
+      available: true,
+      readError: "",
+      totalStores: 0,
+      achievedStores: 0,
+      zeroRealStores: 0,
+      totalTarget: 0,
+      totalReal: 0,
+      achievement: 0,
+      stores: []
+    };
+    var monitoringStores = [];
+    var monitoringStoreMap = {};
+    var monSrc;
+    try {
+      monSrc = analisaReadMonitoringRows_();
+      if (monSrc.readError) {
+        monitoringInfo.available = false;
+        monitoringInfo.readError = monSrc.readError;
+      }
+    } catch (monReadErr) {
+      monSrc = { headers: [], rows: [], readError: monReadErr.message };
+      monitoringInfo.available = false;
+      monitoringInfo.readError = monReadErr.message;
+    }
+
+    if (monitoringInfo.available) {
+      var monHeaders = monSrc.headers || [];
+      var mKodeSales = findLoyaltiColumnIndex_(monHeaders, ["KODE SALES", "KODESALES"]);
+      var mNamaSales = findLoyaltiColumnIndex_(monHeaders, ["NAMA SALES", "NAMASALES"]);
+      var mArea = findLoyaltiColumnIndex_(monHeaders, ["AREA", "DEPO"]);
+      var mKodeOutlet = findLoyaltiColumnIndex_(monHeaders, ["KODEOUTLET", "KD OUTLET", "KODE TOKO"]);
+      var mNamaOutlet = findLoyaltiColumnIndex_(monHeaders, ["NAMA OUTLET", "NAMA TOKO"]);
+      var mStatus = findLoyaltiColumnIndex_(monHeaders, ["STATUS"]);
+      var mTarget = findLoyaltiColumnIndex_(monHeaders, ["TARGET"]);
+      var mKelas = findLoyaltiColumnIndex_(monHeaders, ["KELAS"]);
+      var mReal = findLoyaltiColumnIndex_(monHeaders, ["REAL", "REALISASI"]);
+      var mSoDoH0 = findLoyaltiColumnIndex_(monHeaders, ["SO DO H+0", "SODO H+0"]);
+      var mSoDoH1 = findLoyaltiColumnIndex_(monHeaders, ["SO DO H+1", "SODO H+1"]);
+
+      var monTargetSum = 0;
+      var monRealSum = 0;
+      (monSrc.rows || []).forEach(function(row) {
+        var cells = row && row.cells ? row.cells : [];
+        var kodeOutlet = analisaTrim_(getLoyaltiCell_(cells, mKodeOutlet));
+        if (!kodeOutlet) return;
+
+        var kdSales = analisaTrim_(getLoyaltiCell_(cells, mKodeSales));
+        var namaSales = analisaTrim_(getLoyaltiCell_(cells, mNamaSales));
+        var area = analisaTrim_(getLoyaltiCell_(cells, mArea));
+        var namaOutlet = analisaTrim_(getLoyaltiCell_(cells, mNamaOutlet));
+        var status = analisaTrim_(getLoyaltiCell_(cells, mStatus));
+        var kelas = analisaTrim_(getLoyaltiCell_(cells, mKelas));
+        var target = analisaMonitoringTargetJuta_(getLoyaltiCell_(cells, mTarget));
+        var real = analisaMonitoringRealJuta_(getLoyaltiCell_(cells, mReal));
+        if (!isFinite(target) || target < 0) target = 0;
+        if (!isFinite(real) || real < 0) real = 0;
+        var pct = target > 0 ? (real / target) * 100 : 0;
+        var soDoH0 = analisaMonitoringTargetJuta_(getLoyaltiCell_(cells, mSoDoH0));
+        var soDoH1 = analisaMonitoringTargetJuta_(getLoyaltiCell_(cells, mSoDoH1));
+        if (!isFinite(soDoH0) || soDoH0 < 0) soDoH0 = 0;
+        if (!isFinite(soDoH1) || soDoH1 < 0) soDoH1 = 0;
+
+        var monEntry = null;
+        if (kdSales || namaSales) {
+          monEntry = ensureEntry(kdSales, namaSales, area);
+          monEntry.monStores++;
+          monEntry.monTarget += target;
+          monEntry.monReal += real;
+          if (target > 0 && real >= target) monEntry.monAchievedStores++;
+          if (target > 0 && real <= 0) monEntry.monZeroStores++;
+        }
+
+        var monAss = monEntry && monEntry.ass ? monEntry.ass : getLaporanAssNameBackend_(kdSales, namaSales);
+        if (!monAss) monAss = "LAINNYA";
+        var planInfo = planStoreMap[kodeOutlet.toUpperCase()];
+        var monRec = {
+          kodeToko: kodeOutlet,
+          namaToko: namaOutlet,
+          area: area,
+          kdSales: kdSales,
+          namaSales: namaSales,
+          ass: monAss,
+          status: status,
+          kelas: kelas,
+          target: analisaRound_(target),
+          real: analisaRound_(real),
+          pct: analisaRound_(pct),
+          soDoH0: analisaRound_(soDoH0),
+          soDoH1: analisaRound_(soDoH1),
+          planLoyalti: 0,
+          realLoyalti: 0,
+          planSegment: "",
+          planAchievement: 0
+        };
+        if (planInfo) {
+          monRec.planLoyalti = analisaRound_(planInfo.plan);
+          monRec.realLoyalti = analisaRound_(planInfo.real);
+          monRec.planSegment = planInfo.segment;
+          monRec.planAchievement = planInfo.plan > 0 ? analisaRound_((planInfo.real / planInfo.plan) * 100) : 0;
+        }
+        monitoringStores.push(monRec);
+        monitoringStoreMap[kodeOutlet.toUpperCase()] = monRec;
+        monTargetSum += target;
+        monRealSum += real;
+        if (target > 0 && real >= target) monitoringInfo.achievedStores++;
+        if (target > 0 && real <= 0) monitoringInfo.zeroRealStores++;
+      });
+
+      // Toko dengan capaian terendah / real 0 tampil lebih dulu.
+      monitoringStores.sort(function(a, b) {
+        var az = (a.target > 0 && a.real <= 0) ? 0 : 1;
+        var bz = (b.target > 0 && b.real <= 0) ? 0 : 1;
+        if (az !== bz) return az - bz;
+        if (Math.abs(a.pct - b.pct) > 0.0001) return a.pct - b.pct;
+        return b.target - a.target;
+      });
+      monitoringInfo.totalStores = monitoringStores.length;
+      monitoringInfo.totalTarget = analisaRound_(monTargetSum);
+      monitoringInfo.totalReal = analisaRound_(monRealSum);
+      monitoringInfo.achievement = monTargetSum > 0 ? analisaRound_((monRealSum / monTargetSum) * 100) : 0;
+      monitoringInfo.stores = monitoringStores.slice(0, 400);
+    }
+
+    // Lengkapi toko prioritas dengan capaian Monitoring Loyalti (bila toko ada di monitoring).
+    priorityStores.forEach(function(st) {
+      var monKey = analisaTrim_(st.kodeToko).toUpperCase();
+      var mon = monKey ? monitoringStoreMap[monKey] : null;
+      st.monFound = !!mon;
+      st.monTarget = mon ? mon.target : 0;
+      st.monReal = mon ? mon.real : 0;
+      st.monPct = mon ? mon.pct : 0;
+      st.monStatus = mon ? mon.status : "";
+      st.monKelas = mon ? mon.kelas : "";
+    });
+
     // Toko prioritas: real 0 lebih dulu, lalu selisih plan-real terbesar.
     priorityStores.sort(function(a, b) {
       var az = a.real <= 0 ? 0 : 1;
@@ -3072,24 +3315,36 @@ function getAnalisaHarianData(filters) {
         ass: e.ass,
         laporanRows: e.laporanRows,
         ecKsni: analisaRound_(e.ecKsni),
+        omsetKsni: analisaRound_(e.omsetKsni),
         ecAll: analisaRound_(e.ecAll),
-        omset: analisaRound_(e.omset),
+        omsetAll: analisaRound_(e.omsetAll),
+        omset: analisaRound_(e.omsetKsni),
         noo: analisaRound_(e.noo),
         brands: brandsOut,
         plan: analisaRound_(e.plan),
         real: analisaRound_(e.real),
         target: analisaRound_(e.target),
+        planUp: analisaRound_(e.planUp),
+        realUp: analisaRound_(e.realUp),
+        planDown: analisaRound_(e.planDown),
+        realDown: analisaRound_(e.realDown),
         stores: e.stores,
         plannedStores: e.plannedStores,
         zeroRealStores: e.zeroRealStores,
         zeroRealPlan: analisaRound_(e.zeroRealPlan),
         upStores: e.upStores,
         downStores: e.downStores,
+        monStores: e.monStores,
+        monTarget: analisaRound_(e.monTarget),
+        monReal: analisaRound_(e.monReal),
+        monAchievedStores: e.monAchievedStores,
+        monZeroStores: e.monZeroStores,
+        monAchievement: e.monTarget > 0 ? analisaRound_((e.monReal / e.monTarget) * 100) : 0,
         pendingRows: e.pendingRows,
         pendingBatches: e.pendingBatches,
         batchIds: e.batchIds,
         achievement: e.plan > 0 ? analisaRound_((e.real / e.plan) * 100) : 0,
-        gap: analisaRound_(e.omset - e.real)
+        gap: analisaRound_(Math.max(0, e.plan - e.real))
       };
     });
 
@@ -3111,8 +3366,10 @@ function getAnalisaHarianData(filters) {
         rowCount: laporanRowCount,
         salesmanCount: laporanSalesmanCount,
         totalEcKsni: analisaRound_(laporanEcKsni),
+        totalOmsetKsni: analisaRound_(laporanOmsetKsni),
         totalEcAll: analisaRound_(laporanEcAll),
-        totalOmset: analisaRound_(laporanOmset),
+        totalOmsetAll: analisaRound_(laporanOmsetAll),
+        totalOmset: analisaRound_(laporanOmsetKsni),
         totalNoo: analisaRound_(laporanNoo)
       },
       pending: {
@@ -3136,6 +3393,7 @@ function getAnalisaHarianData(filters) {
         planDown: segmentInfo.planDown || null,
         priorityStores: priorityStores
       },
+      monitoring: monitoringInfo,
       salesmen: salesmen
     };
   } catch (err) {

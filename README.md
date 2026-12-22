@@ -200,25 +200,25 @@ Tanggal laporan:
 
 ## Analisa Harian
 
-Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti). Halaman ini menggabungkan **Laporan Salesman** dan **Plan Loyalti 15jt UP/DOWN** menjadi ringkasan KPI, insight otomatis, action plan, dan tabel perbandingan per salesman.
+Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti) dan **hanya dapat diakses oleh ASS dan Manager/Admin** (menu disembunyikan untuk salesman/role lain). Halaman ini menggabungkan **Laporan Salesman** (EC & Omset KSNI), **Plan Loyalti 15jt UP/DOWN** (plan vs realisasi), dan **Monitoring Loyalti** (capaian toko) menjadi ringkasan KPI, insight otomatis, action plan, dan tabel analisa.
 
-- **Fungsi backend baru:** `getAnalisaHarianData(filters)` (mengembalikan data agregat siap pakai; tanpa nilai `Date`). Setelah paste `Code.gs` + `index.html`, **Save → Deploy → New version** wajib dilakukan agar fungsi ini tersedia di web app. Bila deployment belum diperbarui, halaman menampilkan petunjuk deploy.
+- **Fungsi backend:** `getAnalisaHarianData(filters)` (mengembalikan data agregat siap pakai; tanpa nilai `Date`). Setelah paste `Code.gs` + `index.html`, **Save → Deploy → New version** wajib dilakukan agar fungsi ini tersedia di web app. Bila deployment belum diperbarui, halaman menampilkan petunjuk deploy.
 - **Sumber data & tanggal:**
-  - **Laporan Salesman** utama (hanya tervalidasi) difilter sesuai **Tanggal Analisa** yang dipilih. Pilihan tanggal cepat diambil dari 14 tanggal terakhir yang memiliki data laporan.
+  - **Laporan Salesman** utama (hanya tervalidasi) difilter sesuai **Tanggal Analisa** yang dipilih. Pilihan tanggal cepat diambil dari 14 tanggal terakhir yang memiliki data laporan. **Total EC dan Total Omset** pada KPI, tabel salesman, dan rekap tim ASS hanya dihitung dari baris **brand KSNI** (EC KSNI & Omset KSNI); rekap brand tetap memuat semua brand.
   - **Pending Laporan Salesman** berstatus `MENUNGGU VALIDASI` pada tanggal analisa ikut dihitung sebagai pending (belum masuk KPI EC/Omset).
-  - **Plan Loyalti 15jt UP** (`gid=218046208`) dan **DOWN** (`gid=214133200`, difilter rayon hari ini) adalah **snapshot data hari ini** karena input Plan/Real Loyalti di-reset harian. Saat melihat tanggal lampau, halaman menampilkan catatan bahwa Plan/Realisasi Loyalti tetap snapshot hari ini.
+  - **Plan Loyalti 15jt UP** (`gid=218046208`) dan **DOWN** (`gid=214133200`, difilter rayon hari ini) adalah **snapshot data hari ini** karena input Plan/Real Loyalti di-reset harian. Perbandingan loyalti memakai **PLAN vs REALISASI** dari sumber ini, termasuk rincian UP dan DOWN. Saat melihat tanggal lampau, halaman menampilkan catatan bahwa Plan/Realisasi Loyalti tetap snapshot hari ini.
+  - **Monitoring Loyalti** (`gid=1655065432`, area terpilih) dibaca dengan filter area yang sama seperti halaman Monitoring Loyalti untuk capaian toko: TARGET, REAL, %, kelas, status, SO DO H+0/H+1. Datanya juga digabungkan ke KPI, insight, action plan, tabel salesman, dan tabel toko prioritas.
   - Halaman memanggil `ensureLoyaltiDailyReset_()` sebelum membaca Plan UP/DOWN agar status reset harian sama dengan halaman Plan Loyalti.
 - **Cakupan user:**
   - **Manager/Admin** (`1005`, divisi admin/manager): semua tim.
   - **ASS** (`1001`–`1004`, `1006` atau nama `ASSDA - ...`): hanya salesman & toko pada tim ASS tersebut.
-  - **Supervisor/area lain:** difilter berdasarkan depo user.
-  - **Salesman:** hanya data miliknya sendiri.
+  - **Salesman/role lain:** tidak memiliki akses ke menu Analisa Harian.
 - **Isi halaman:**
-  - **8 KPI:** Total EC KSNI, Total Omset Laporan, NOO, Pending Validasi, Plan Loyalti 15jt, Realisasi Loyalti, Capaian Loyalti, dan Toko Real 0 (beserta potensi plan belum terealisasi).
-  - **Insight Otomatis:** kelengkapan laporan per salesman, pending validasi, capaian plan vs realisasi, toko ber-plan tanpa realisasi, selisih omset laporan vs realisasi loyalti, komposisi brand & NOO, salesman dengan capaian < 50%, kesenjangan antar tim ASS, dan performa terbaik.
+  - **KPI:** Total EC KSNI, Total Omset KSNI, NOO, Pending Validasi, Plan Loyalti 15jt, Realisasi Loyalti 15jt, Capaian Loyalti, Toko Real 0, dan Capaian Toko (Monitoring Loyalti).
+  - **Insight Otomatis:** kelengkapan laporan per salesman, pending validasi, capaian plan vs realisasi loyalti UP/DOWN, toko ber-plan tanpa realisasi, capaian toko Monitoring Loyalti beserta toko capaian rendah, komposisi brand & NOO, salesman dengan capaian < 50%, kesenjangan antar tim ASS, dan performa terbaik.
   - **Action Plan:** daftar tindak lanjut dengan prioritas **P1** (segera), **P2** (hari ini/besok), **P3** (monitoring), lengkap dengan PIC dan tenggat.
-  - **Tabel:** perbandingan per salesman (dengan baris TOTAL), **Toko Prioritas** (PLAN > 0; realisasi Rp 0 lebih dulu lalu gap terbesar; 40 teratas + tombol **Tampilkan semua**, backend membatasi maks. 150 toko), **Rekap Brand**, dan **Rekap per Tim ASS** (ditampilkan bila cakupan mencakup lebih dari satu tim).
-  - Tombol **Salin Ringkasan** (teks siap kirim), pencarian per tabel, serta export **PNG/Excel** untuk tabel salesman dan toko prioritas.
+  - **Tabel:** perbandingan Plan vs Realisasi per salesman (dengan baris TOTAL), **Toko Prioritas** (PLAN > 0; realisasi Rp 0 lebih dulu lalu gap terbesar; dilengkapi capaian Monitoring Loyalti; 40 teratas + tombol **Tampilkan semua**, backend membatasi maks. 150 toko), **Capaian Toko — Monitoring Loyalti**, **Rekap Brand** (semua brand), dan **Rekap per Tim ASS** (ditampilkan bila cakupan mencakup lebih dari satu tim).
+  - Tombol **Kirim WA** (ringkasan teks siap kirim ke WhatsApp), **Salin Ringkasan**, pencarian per tabel, serta export **PNG/Excel** untuk tabel salesman, toko prioritas, dan capaian toko Monitoring.
 
 ## Keamanan
 
