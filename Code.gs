@@ -1746,6 +1746,32 @@ var LOYALTI_REPORT_HEADERS = [
   "PASTA 500"
 ];
 
+/* ==========================================================================
+   VALIDASI PLAN LOYALTI 15JT UP/DOWN (alur: Salesman input -> Pending -> ASS validasi)
+   --------------------------------------------------------------------------
+   - Salesman menyimpan input Plan UP/DOWN: data masuk ke sheet staging
+     "PENDING PLAN LOYALTI" (di spreadsheet loyalti yang sama) dengan status
+     MENUNGGU VALIDASI, BELUM masuk ke sheet Plan UP/DOWN.
+   - ASS / Manager menekan "Validasi": data pending diterapkan ke sheet
+     Plan UP/DOWN (dan KONSEP ditulis ulang untuk UP), lalu status menjadi
+     TERVALIDASI. Tombol "Tolak" menandai status DITOLAK.
+   - Input oleh ASS / Manager tetap langsung disimpan ke sheet Plan.
+   ========================================================================== */
+var LOYALTI_PENDING_SHEET_NAME = "PENDING PLAN LOYALTI";
+var LOYALTI_PENDING_HEADERS = [
+  "BATCH ID", "WAKTU INPUT", "TANGGAL", "JENIS", "SHEET ROW",
+  "KODE TOKO", "NAMA TOKO", "AREA", "KODE SALES", "NAMA SALES",
+  "KODE ASS", "NAMA ASS", "PLAN", "REAL", "VOUCHER", "KETERANGAN",
+  "WFR2K", "WFR1K", "NEXTAR 2K", "NEXTAR CHOCOPIE", "AHH 500",
+  "SIIP 1K", "SIIP2K", "PASTA 500",
+  "STATUS", "DIVALIDASI OLEH", "WAKTU VALIDASI"
+];
+var LOYALTI_PENDING_STATUS = {
+  pending: "MENUNGGU VALIDASI",
+  validated: "TERVALIDASI",
+  rejected: "DITOLAK"
+};
+
 function normalizeLoyaltiHeader_(value) {
   return String(value === undefined || value === null ? "" : value)
     .toUpperCase()
@@ -2478,7 +2504,11 @@ function getLoyaltiReportData(reportType) {
     }
 
     if (config.storeList && config.storeList.ssId && config.storeList.gid) {
-      return getLoyaltiMergedReport_(config);
+      var mergedResult = getLoyaltiMergedReport_(config);
+      if (mergedResult && mergedResult.success && (key === "planUp" || key === "planDown")) {
+        mergedResult.pending = getLoyaltiPendingData_(key === "planUp" ? "UP" : "DOWN");
+      }
+      return mergedResult;
     }
 
     var source = readLoyaltiSource_({
@@ -2544,6 +2574,9 @@ function getLoyaltiReportData(reportType) {
       lastUpdate: Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss")
     };
     if (rayonInfo) result.rayonInfo = rayonInfo;
+    if (key === "planUp" || key === "planDown") {
+      result.pending = getLoyaltiPendingData_(key === "planUp" ? "UP" : "DOWN");
+    }
     return result;
   } catch (err) {
     return {
@@ -3401,6 +3434,552 @@ function getAnalisaHarianData(filters) {
   }
 }
 
+function getLoyaltiPendingSheet_(createIfMissing) {
+  var ss = SpreadsheetApp.openById(LOYALTI_SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(LOYALTI_PENDING_SHEET_NAME);
+  if (!sheet && createIfMissing) {
+    try {
+      sheet = ss.insertSheet(LOYALTI_PENDING_SHEET_NAME);
+    } catch (createErr) {
+      sheet = ss.getSheetByName(LOYALTI_PENDING_SHEET_NAME);
+    }
+    if (sheet) {
+      try {
+        sheet.getRange(1, 1, 1, LOYALTI_PENDING_HEADERS.length).setValues([LOYALTI_PENDING_HEADERS]);
+        try { sheet.setFrozenRows(1); } catch (freezeErr) {}
+      } catch (headerErr) {}
+    }
+  }
+  return sheet;
+}
+
+function loyaltiPendingNum_(value) {
+  if (value === "" || value === null || value === undefined) return "";
+  var num = Number(value);
+  return isNaN(num) ? "" : num;
+}
+
+function loyaltiPendingObjectFromRow_(r, rowNumber) {
+  var row = r || [];
+  function txt(idx) {
+    return String(row[idx] === undefined || row[idx] === null ? "" : row[idx]).trim();
+  }
+  var tglRaw = row[2];
+  var tanggal = "";
+  if (Object.prototype.toString.call(tglRaw) === "[object Date]" && !isNaN(tglRaw.getTime())) {
+    tanggal = Utilities.formatDate(tglRaw, "GMT+7", "yyyy-MM-dd");
+  } else {
+    tanggal = txt(2);
+  }
+  var waktuRaw = row[1];
+  var waktuInput = "";
+  if (Object.prototype.toString.call(waktuRaw) === "[object Date]" && !isNaN(waktuRaw.getTime())) {
+    waktuInput = Utilities.formatDate(waktuRaw, "GMT+7", "dd/MM/yyyy HH:mm:ss");
+  } else {
+    waktuInput = txt(1);
+  }
+  var validRaw = row[26];
+  var validatedAt = "";
+  if (Object.prototype.toString.call(validRaw) === "[object Date]" && !isNaN(validRaw.getTime())) {
+    validatedAt = Utilities.formatDate(validRaw, "GMT+7", "dd/MM/yyyy HH:mm:ss");
+  } else {
+    validatedAt = txt(26);
+  }
+  return {
+    sheetRow: rowNumber,
+    batchId: txt(0),
+    waktuInput: waktuInput,
+    tanggal: tanggal,
+    jenis: txt(3).toUpperCase(),
+    targetSheetRow: Number(row[4]) || 0,
+    kodeToko: txt(5),
+    namaToko: txt(6),
+    area: txt(7),
+    kodeSales: txt(8),
+    namaSales: txt(9),
+    kodeAss: txt(10),
+    namaAss: txt(11),
+    plan: loyaltiPendingNum_(row[12]),
+    real: loyaltiPendingNum_(row[13]),
+    voucher: txt(14),
+    keterangan: txt(15),
+    stok: {
+      wfr2k: loyaltiPendingNum_(row[16]),
+      wfr1k: loyaltiPendingNum_(row[17]),
+      nextar2k: loyaltiPendingNum_(row[18]),
+      nextarChocopie: loyaltiPendingNum_(row[19]),
+      ahh500: loyaltiPendingNum_(row[20]),
+      siip1k: loyaltiPendingNum_(row[21]),
+      siip2k: loyaltiPendingNum_(row[22]),
+      pasta500: loyaltiPendingNum_(row[23])
+    },
+    status: txt(24) || LOYALTI_PENDING_STATUS.pending,
+    validatedBy: txt(25),
+    validatedAt: validatedAt
+  };
+}
+
+/** Ambil data pending Plan Loyalti (hanya tanggal hari ini, karena reset harian). */
+function getLoyaltiPendingData_(jenis) {
+  var sheet = getLoyaltiPendingSheet_(false);
+  if (!sheet) return [];
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  var width = Math.max(sheet.getLastColumn(), LOYALTI_PENDING_HEADERS.length);
+  var startRow = Math.max(2, lastRow - 399);
+  var data = sheet.getRange(startRow, 1, lastRow - startRow + 1, width).getValues();
+  var todayKey = getLoyaltiTodayKey_();
+  var filterJenis = String(jenis || "").trim().toUpperCase();
+  var list = [];
+
+  for (var i = 0; i < data.length; i++) {
+    var item = loyaltiPendingObjectFromRow_(data[i] || [], startRow + i);
+    if (!item.batchId) continue;
+    if (filterJenis && item.jenis !== filterJenis) continue;
+    if (item.tanggal && item.tanggal !== todayKey) continue;
+    list.push(item);
+  }
+  return list;
+}
+
+function loyaltiBuildBatchId_(kode) {
+  var now = new Date();
+  return Utilities.formatDate(now, "GMT+7", "yyyyMMddHHmmss") + "-" +
+    String(kode || "0").replace(/[^A-Za-z0-9]/g, "").slice(0, 14) + "-" +
+    String(Math.floor(Math.random() * 9000) + 1000);
+}
+
+/**
+ * Simpan input salesman ke sheet staging PENDING PLAN LOYALTI.
+ * Bila sudah ada data pending hari ini untuk jenis + kode toko yang sama,
+ * baris pending tersebut diperbarui (bukan menambah baris baru).
+ */
+function insertLoyaltiPending_(jenis, p) {
+  try {
+    var sheet = getLoyaltiPendingSheet_(true);
+    if (!sheet) {
+      return { success: false, message: "Sheet staging PENDING PLAN LOYALTI tidak dapat dibuat." };
+    }
+    var jenisUpper = String(jenis || "").trim().toUpperCase();
+    var kodeUpper = String(p.kodeToko || "").trim().toUpperCase();
+    var todayKey = getLoyaltiTodayKey_();
+    var now = new Date();
+    var width = LOYALTI_PENDING_HEADERS.length;
+    var lastRow = sheet.getLastRow();
+    var existingRow = 0;
+    var existingBatch = "";
+
+    if (lastRow >= 2) {
+      var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+      for (var i = 0; i < data.length; i++) {
+        var r = data[i] || [];
+        var rStatus = String(r[24] === undefined || r[24] === null ? "" : r[24]).trim().toUpperCase();
+        var rJenis = String(r[3] === undefined || r[3] === null ? "" : r[3]).trim().toUpperCase();
+        var rKode = String(r[5] === undefined || r[5] === null ? "" : r[5]).trim().toUpperCase();
+        if (rStatus !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
+        if (rJenis !== jenisUpper) continue;
+        if (rKode !== kodeUpper) continue;
+        var tglRaw = r[2];
+        var tanggal = Object.prototype.toString.call(tglRaw) === "[object Date]" && !isNaN(tglRaw.getTime())
+          ? Utilities.formatDate(tglRaw, "GMT+7", "yyyy-MM-dd")
+          : String(tglRaw === undefined || tglRaw === null ? "" : tglRaw).trim();
+        if (tanggal && tanggal !== todayKey) continue;
+        existingRow = i + 2;
+        existingBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+        break;
+      }
+    }
+
+    var batchId = existingBatch || loyaltiBuildBatchId_(p.kodeToko);
+    var stok = p.stokValues || ["", "", "", "", "", "", "", ""];
+    var rowValues = [
+      batchId,
+      now,
+      todayKey,
+      jenisUpper,
+      p.targetSheetRow || "",
+      p.kodeToko || "",
+      p.namaToko || "",
+      p.area || "",
+      p.kodeSales || "",
+      p.namaSales || "",
+      p.kodeAss || "",
+      p.namaAss || "",
+      p.planNum === "" ? "" : p.planNum,
+      p.realNum === "" ? "" : p.realNum,
+      p.voucherText || "",
+      p.keteranganText || "",
+      stok[0] === undefined ? "" : stok[0],
+      stok[1] === undefined ? "" : stok[1],
+      stok[2] === undefined ? "" : stok[2],
+      stok[3] === undefined ? "" : stok[3],
+      stok[4] === undefined ? "" : stok[4],
+      stok[5] === undefined ? "" : stok[5],
+      stok[6] === undefined ? "" : stok[6],
+      stok[7] === undefined ? "" : stok[7],
+      LOYALTI_PENDING_STATUS.pending,
+      "",
+      ""
+    ];
+    var targetRow = existingRow || getNextRowInCol(sheet, 1, 2);
+    sheet.getRange(targetRow, 1, 1, width).setValues([rowValues]);
+
+    return {
+      success: true,
+      pending: true,
+      batchId: batchId,
+      sheetRow: targetRow,
+      message: (existingRow ? "Perubahan data " : "Data ") + "Plan Loyalti " + jenisUpper +
+        " berhasil dikirim dan menunggu validasi ASS."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal mengirim data ke antrian validasi: " + err.message };
+  }
+}
+
+function loyaltiNormDepo_(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .toUpperCase()
+    .replace(/\bPMA\b/g, " ")
+    .replace(/[0-9]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function loyaltiPendingBelongsToValidator_(item, auth, validator) {
+  if (!auth || !auth.allowed) return false;
+  if (auth.isAdmin) return true;
+
+  var authAss = String(auth.assName || "").trim().toUpperCase();
+  var rowAss = String(item.namaAss || "").trim().toUpperCase();
+  if (!rowAss) {
+    var mapped = getLaporanAssNameBackend_(item.kodeSales, item.namaSales);
+    rowAss = (mapped && mapped !== "LAINNYA") ? String(mapped).toUpperCase() : "";
+  }
+  if (authAss && rowAss) return rowAss === authAss;
+
+  var userDepo = loyaltiNormDepo_(validator && validator.depo);
+  var rowDepo = loyaltiNormDepo_(item.area);
+  if (userDepo && rowDepo) return userDepo === rowDepo;
+  if (authAss && !rowAss) return false;
+  return true;
+}
+
+function applyLoyaltiPlanDownToSheet_(config, sheetRow, kodeToko, planNum, realNum) {
+  var rowNum = Number(sheetRow);
+  var firstDataRow = Number(config.dataStartRow) || ((Number(config.headerRow) || 1) + 1);
+  if (!rowNum || rowNum < firstDataRow) {
+    return { success: false, message: "Baris data tidak valid." };
+  }
+  var ss = SpreadsheetApp.openById(config.ssId);
+  var sheet = getSheetByGid(ss, config.gid);
+
+  if (kodeToko) {
+    // KODE OUTLET ada di kolom F (6).
+    var rowKode = String(sheet.getRange(rowNum, 6).getDisplayValue() || "").trim();
+    if (rowKode && rowKode.toUpperCase() !== String(kodeToko).trim().toUpperCase()) {
+      return { success: false, message: "Kode toko tidak cocok dengan baris yang dipilih." };
+    }
+  }
+
+  // PLAN di kolom J (10), REAL di kolom K (11).
+  var planCell = sheet.getRange(rowNum, 10);
+  var realCell = sheet.getRange(rowNum, 11);
+  if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
+  if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+
+  return {
+    success: true,
+    message: "PLAN dan REAL berhasil disimpan.",
+    sheetRow: rowNum,
+    plan: planNum,
+    real: realNum
+  };
+}
+
+function applyLoyaltiPlanUpToSheet_(config, p) {
+  var ss = SpreadsheetApp.openById(config.ssId);
+  var sheet = getSheetByGid(ss, config.gid);
+  var headerRow = Number(config.headerRow) || 1;
+  var firstDataRow = Number(config.dataStartRow) || (headerRow + 1);
+  var lastRow = sheet.getLastRow();
+  var targetRow = 0;
+  var kode = String(p.kode || "").trim();
+
+  if (lastRow >= firstDataRow) {
+    // KODE OUTLET ada di kolom F (6).
+    var kodeColumn = sheet.getRange(firstDataRow, 6, lastRow - firstDataRow + 1, 1).getDisplayValues();
+    for (var i = 0; i < kodeColumn.length; i++) {
+      var rowKode = String(kodeColumn[i][0] === undefined || kodeColumn[i][0] === null ? "" : kodeColumn[i][0]).trim();
+      if (rowKode.toUpperCase() === kode.toUpperCase()) {
+        targetRow = firstDataRow + i;
+        break;
+      }
+    }
+  }
+
+  var stokValues = p.stokValues || ["", "", "", "", "", "", "", ""];
+  if (!targetRow) {
+    // Baris baru: tulis blok B–W (kolom 2–23).
+    targetRow = Math.max(lastRow + 1, firstDataRow);
+    var newValues = [];
+    for (var c = 0; c < 22; c++) newValues.push("");
+    newValues[0] = String(p.kodeSales || "").trim();   // B KODE SALES
+    newValues[1] = String(p.namaSales || "").trim();   // C NAMA SALES
+    newValues[2] = String(p.kodeAss || "").trim();     // D KODE ASS
+    newValues[3] = String(p.depo || "").trim();        // E AREA
+    newValues[4] = kode;                               // F KODE OUTLET
+    newValues[5] = String(p.namaToko || "").trim();    // G NAMA OUTLET
+    newValues[8] = p.planNum;                          // J PLAN
+    newValues[9] = p.realNum;                          // K REAL
+    // L (VOUCHER) tidak ditulis agar rumus di sheet tetap utuh.
+    newValues[13] = String(p.keteranganText || "");    // O KETERANGAN
+    for (var st = 0; st < 8; st++) newValues[14 + st] = stokValues[st] === undefined ? "" : stokValues[st]; // P–W Stok
+    sheet.getRange(targetRow, 2, 1, 22).setValues([newValues]);
+  } else {
+    // Lengkapi identitas yang belum ada pada baris yang sudah tersimpan.
+    if (p.kodeSales) {
+      if (!String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 2).setValue(String(p.kodeSales).trim());
+    }
+    if (p.namaSales) {
+      if (!String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 3).setValue(String(p.namaSales).trim());
+    }
+    if (p.kodeAss) {
+      if (!String(sheet.getRange(targetRow, 4).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 4).setValue(String(p.kodeAss).trim());
+    }
+    if (p.depo) {
+      if (!String(sheet.getRange(targetRow, 5).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 5).setValue(String(p.depo).trim());
+    }
+    if (p.namaToko) {
+      if (!String(sheet.getRange(targetRow, 7).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 7).setValue(String(p.namaToko).trim());
+    }
+
+    // J PLAN, K REAL, O KETERANGAN.
+    // L VOUCHER, M TOTAL, N % dibiarkan agar rumus di sheet tidak tertimpa.
+    sheet.getRange(targetRow, 10).setValue(p.planNum === "" ? "" : p.planNum);
+    sheet.getRange(targetRow, 11).setValue(p.realNum === "" ? "" : p.realNum);
+    sheet.getRange(targetRow, 15).setValue(String(p.keteranganText || ""));
+
+    // P–W Stok Toko (8 kolom).
+    sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
+  }
+
+  // Tulis ulang seluruh sheet KONSEP (gid 639460321) dari data Plan UP yang sudah terisi.
+  var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
+  try {
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    mirrorResult = rebuildLoyaltiKonsepFromPlanUp_(config.mirror);
+  } catch (mirrorErr) {
+    mirrorResult = { success: false, message: mirrorErr.message };
+  }
+
+  return {
+    success: true,
+    message: "Data Plan Loyalti UP berhasil disimpan." +
+      (mirrorResult.success
+        ? " KONSEP diperbarui (" + mirrorResult.rowCount + " toko terisi)."
+        : " Sinkron KONSEP gagal: " + mirrorResult.message),
+    sheetRow: targetRow,
+    plan: p.planNum,
+    real: p.realNum,
+    konsepUpdated: !!mirrorResult.success,
+    konsepRowCount: mirrorResult.rowCount || 0
+  };
+}
+
+/**
+ * Validasi data pending Plan Loyalti UP/DOWN oleh ASS/Manager.
+ * Data diterapkan ke sheet Plan UP/DOWN lalu status pending menjadi TERVALIDASI.
+ */
+function validateLoyaltiPending(batchId, validator) {
+  try {
+    var batch = String(batchId || "").trim();
+    if (!batch) return { success: false, message: "Batch data tidak valid." };
+
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat memvalidasi Plan Loyalti." };
+    }
+
+    var sheet = getLoyaltiPendingSheet_(false);
+    if (!sheet) return { success: false, message: "Belum ada data yang menunggu validasi." };
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada data yang menunggu validasi." };
+
+    var width = LOYALTI_PENDING_HEADERS.length;
+    var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var foundRowNumber = 0;
+    var foundItem = null;
+    var todayKey = getLoyaltiTodayKey_();
+
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      if (rBatch !== batch) continue;
+      var rStatus = String(r[24] === undefined || r[24] === null ? "" : r[24]).trim().toUpperCase();
+      if (rStatus && rStatus !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
+      var item = loyaltiPendingObjectFromRow_(r, i + 2);
+      if (item.tanggal !== todayKey) {
+        return { success: false, message: "Data pending berasal dari tanggal sebelumnya dan tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian." };
+      }
+      foundRowNumber = i + 2;
+      foundItem = item;
+      break;
+    }
+
+    if (!foundItem) {
+      return { success: false, message: "Data tidak ditemukan atau sudah diproses. Muat ulang data." };
+    }
+    if (!loyaltiPendingBelongsToValidator_(foundItem, auth, validator)) {
+      return { success: false, message: "Data ini milik tim ASS lain, tidak dapat Anda validasi." };
+    }
+
+    var planNum = parseLoyaltiInputNumber_(foundItem.plan);
+    var realNum = parseLoyaltiInputNumber_(foundItem.real);
+    if (planNum === null || realNum === null) {
+      return { success: false, message: "PLAN dan REAL harus berupa angka." };
+    }
+    if (planNum !== "" && planNum < 0) return { success: false, message: "PLAN tidak boleh negatif." };
+    if (realNum !== "" && realNum < 0) return { success: false, message: "REAL tidak boleh negatif." };
+
+    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+
+    var result = null;
+    if (foundItem.jenis === "UP") {
+      var upCfg = LOYALTI_DATA_SOURCES.planUp;
+      if (!upCfg || !upCfg.ssId || !upCfg.gid) {
+        return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
+      }
+      var stokKeys = ["wfr2k", "wfr1k", "nextar2k", "nextarChocopie", "ahh500", "siip1k", "siip2k", "pasta500"];
+      var stokValues = [];
+      for (var s = 0; s < stokKeys.length; s++) {
+        var sv = parseLoyaltiInputNumber_(foundItem.stok[stokKeys[s]]);
+        if (sv === null) return { success: false, message: "Nilai stok toko tidak valid." };
+        if (sv !== "" && sv < 0) return { success: false, message: "Stok tidak boleh negatif." };
+        stokValues.push(sv);
+      }
+      var kodeAssTxt = String(foundItem.kodeAss || "").trim();
+      var namaAssTxt = String(foundItem.namaAss || "").trim();
+      if (!namaAssTxt && (foundItem.namaSales || foundItem.kodeSales)) {
+        var assNameBackend = getLaporanAssNameBackend_(foundItem.kodeSales, foundItem.namaSales);
+        if (assNameBackend && assNameBackend !== "LAINNYA") {
+          namaAssTxt = assNameBackend;
+          if (!kodeAssTxt) kodeAssTxt = getLaporanAssKodeBackend_(namaAssTxt) || "";
+        }
+      }
+      var depoTxt = String(foundItem.area || "").trim();
+      if (!depoTxt) depoTxt = resolveLoyaltiDepoByKode_(foundItem.kodeToko);
+      result = applyLoyaltiPlanUpToSheet_(upCfg, {
+        kode: foundItem.kodeToko,
+        namaToko: foundItem.namaToko,
+        depo: depoTxt,
+        kodeSales: foundItem.kodeSales,
+        namaSales: foundItem.namaSales,
+        kodeAss: kodeAssTxt,
+        namaAss: namaAssTxt,
+        planNum: planNum,
+        realNum: realNum,
+        voucherText: foundItem.voucher,
+        keteranganText: foundItem.keterangan,
+        stokValues: stokValues
+      });
+    } else if (foundItem.jenis === "DOWN") {
+      var downCfg = LOYALTI_DATA_SOURCES.planDown;
+      if (!downCfg || !downCfg.ssId || !downCfg.gid) {
+        return { success: false, message: "Sumber Plan DOWN belum dikonfigurasi." };
+      }
+      result = applyLoyaltiPlanDownToSheet_(downCfg, foundItem.targetSheetRow, foundItem.kodeToko, planNum, realNum);
+    } else {
+      return { success: false, message: "Jenis Plan Loyalti tidak dikenal." };
+    }
+
+    if (!result || !result.success) {
+      return result || { success: false, message: "Gagal memvalidasi data." };
+    }
+
+    var now = new Date();
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    sheet.getRange(foundRowNumber, 25, 1, 3).setValues([[
+      LOYALTI_PENDING_STATUS.validated,
+      validatorLabel,
+      now
+    ]]);
+
+    return {
+      success: true,
+      rowCount: 1,
+      batchId: batch,
+      message: "Data Plan Loyalti " + foundItem.jenis + " (" + foundItem.kodeToko + ") berhasil divalidasi dan masuk ke sheet Plan " + foundItem.jenis + "." +
+        (foundItem.jenis === "UP"
+          ? (result.konsepUpdated
+            ? " KONSEP diperbarui (" + result.konsepRowCount + " toko terisi)."
+            : " Sinkron KONSEP gagal: " + (result.message || "-"))
+          : ""),
+      result: result
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memvalidasi Plan Loyalti: " + err.message };
+  }
+}
+
+/** Tolak data pending Plan Loyalti (tidak masuk ke sheet Plan). */
+function rejectLoyaltiPending(batchId, validator) {
+  try {
+    var batch = String(batchId || "").trim();
+    if (!batch) return { success: false, message: "Batch data tidak valid." };
+
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat menolak Plan Loyalti." };
+    }
+
+    var sheet = getLoyaltiPendingSheet_(false);
+    if (!sheet) return { success: false, message: "Belum ada data yang menunggu validasi." };
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada data yang menunggu validasi." };
+
+    var width = LOYALTI_PENDING_HEADERS.length;
+    var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var foundRowNumber = 0;
+    var foundItem = null;
+
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      if (rBatch !== batch) continue;
+      var rStatus = String(r[24] === undefined || r[24] === null ? "" : r[24]).trim().toUpperCase();
+      if (rStatus && rStatus !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
+      foundRowNumber = i + 2;
+      foundItem = loyaltiPendingObjectFromRow_(r, i + 2);
+      break;
+    }
+
+    if (!foundItem) {
+      return { success: false, message: "Data tidak ditemukan atau sudah diproses. Muat ulang data." };
+    }
+    if (!loyaltiPendingBelongsToValidator_(foundItem, auth, validator)) {
+      return { success: false, message: "Data ini milik tim ASS lain, tidak dapat Anda tolak." };
+    }
+
+    var now = new Date();
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    sheet.getRange(foundRowNumber, 25, 1, 3).setValues([[
+      LOYALTI_PENDING_STATUS.rejected,
+      validatorLabel,
+      now
+    ]]);
+
+    return {
+      success: true,
+      rowCount: 1,
+      batchId: batch,
+      message: "Data Plan Loyalti " + foundItem.jenis + " (" + foundItem.kodeToko + ") ditolak dan tidak masuk ke sheet Plan."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menolak Plan Loyalti: " + err.message };
+  }
+}
+
 function parseLoyaltiInputNumber_(value) {
   if (value === undefined || value === null || String(value).trim() === "") return "";
   var str = String(value).trim().replace(",", ".");
@@ -3414,7 +3993,8 @@ function parseLoyaltiInputNumber_(value) {
  * (gid 214133200, kolom B–O, data mulai baris 9).
  * Hanya dipakai oleh halaman Plan Loyalti 15jt Down.
  */
-function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
+function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko, extras) {
+  var ex = extras || {};
   try {
     var config = LOYALTI_DATA_SOURCES.planDown;
     if (!config || !config.ssId || !config.gid) {
@@ -3447,27 +4027,50 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko) {
     var ss = SpreadsheetApp.openById(config.ssId);
     var sheet = getSheetByGid(ss, config.gid);
 
+    var rowKode = String(sheet.getRange(rowNum, 6).getDisplayValue() || "").trim();
     if (kodeToko) {
       // KODE OUTLET ada di kolom F (6).
-      var rowKode = String(sheet.getRange(rowNum, 6).getDisplayValue() || "").trim();
       if (rowKode && rowKode.toUpperCase() !== String(kodeToko).trim().toUpperCase()) {
         return { success: false, message: "Kode toko tidak cocok dengan baris yang dipilih." };
       }
     }
 
-    // PLAN di kolom J (10), REAL di kolom K (11).
-    var planCell = sheet.getRange(rowNum, 10);
-    var realCell = sheet.getRange(rowNum, 11);
-    if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
-    if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+    var submitter = ex.submitter || null;
+    if (submitter && !getLaporanValidatorInfo_(submitter).allowed) {
+      // Salesman: simpan ke antrian validasi ASS, belum menulis ke sheet Plan DOWN.
+      var kodeSalesVal = String(ex.kodeSales || "").trim();
+      if (!kodeSalesVal) kodeSalesVal = String(sheet.getRange(rowNum, 2).getDisplayValue() || "").trim();
+      var namaSalesVal = String(ex.namaSales || "").trim();
+      if (!namaSalesVal) namaSalesVal = String(sheet.getRange(rowNum, 3).getDisplayValue() || "").trim();
+      var kodeAssVal = String(ex.kodeAss || "").trim();
+      if (!kodeAssVal) kodeAssVal = String(sheet.getRange(rowNum, 4).getDisplayValue() || "").trim();
+      var namaAssVal = String(ex.namaAss || "").trim();
+      if (!namaAssVal && (kodeSalesVal || namaSalesVal)) {
+        var assNameDown = getLaporanAssNameBackend_(kodeSalesVal, namaSalesVal);
+        if (assNameDown && assNameDown !== "LAINNYA") namaAssVal = assNameDown;
+      }
+      var areaVal = String(ex.depo || "").trim();
+      if (!areaVal) areaVal = String(sheet.getRange(rowNum, 5).getDisplayValue() || "").trim();
+      var namaTokoVal = String(ex.namaToko || "").trim();
+      if (!namaTokoVal) namaTokoVal = String(sheet.getRange(rowNum, 7).getDisplayValue() || "").trim();
+      return insertLoyaltiPending_("DOWN", {
+        kodeToko: String(kodeToko || rowKode || "").trim(),
+        namaToko: namaTokoVal,
+        area: areaVal,
+        kodeSales: kodeSalesVal,
+        namaSales: namaSalesVal,
+        kodeAss: kodeAssVal,
+        namaAss: namaAssVal,
+        targetSheetRow: rowNum,
+        planNum: planNum,
+        realNum: realNum,
+        voucherText: "",
+        keteranganText: "",
+        stokValues: ["", "", "", "", "", "", "", ""]
+      });
+    }
 
-    return {
-      success: true,
-      message: "PLAN dan REAL berhasil disimpan.",
-      sheetRow: rowNum,
-      plan: planNum,
-      real: realNum
-    };
+    return applyLoyaltiPlanDownToSheet_(config, rowNum, kodeToko, planNum, realNum);
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Plan Down: " + err.message };
   }
@@ -3598,91 +4201,40 @@ function saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, nama
       return { success: false, message: "Isi minimal salah satu data PLAN, REALISASI, atau Stok Toko." };
     }
 
-    var ss = SpreadsheetApp.openById(config.ssId);
-    var sheet = getSheetByGid(ss, config.gid);
-    var headerRow = Number(config.headerRow) || 1;
-    var firstDataRow = Number(config.dataStartRow) || (headerRow + 1);
-    var lastRow = sheet.getLastRow();
-    var targetRow = 0;
-
-    if (lastRow >= firstDataRow) {
-      // KODE OUTLET ada di kolom F (6).
-      var kodeColumn = sheet.getRange(firstDataRow, 6, lastRow - firstDataRow + 1, 1).getDisplayValues();
-      for (var i = 0; i < kodeColumn.length; i++) {
-        var rowKode = String(kodeColumn[i][0] === undefined || kodeColumn[i][0] === null ? "" : kodeColumn[i][0]).trim();
-        if (rowKode.toUpperCase() === kode.toUpperCase()) {
-          targetRow = firstDataRow + i;
-          break;
-        }
-      }
+    var submitter = ex.submitter || null;
+    if (submitter && !getLaporanValidatorInfo_(submitter).allowed) {
+      // Salesman: simpan ke antrian validasi ASS, belum menulis ke sheet Plan UP.
+      return insertLoyaltiPending_("UP", {
+        kodeToko: kode,
+        namaToko: String(namaToko === undefined || namaToko === null ? "" : namaToko).trim(),
+        area: depoTxt,
+        kodeSales: kodeSalesTxt,
+        namaSales: namaSalesTxt,
+        kodeAss: kodeAssTxt,
+        namaAss: namaAssTxt,
+        targetSheetRow: "",
+        planNum: planNum,
+        realNum: realNum,
+        voucherText: voucherText,
+        keteranganText: keteranganText,
+        stokValues: stokValues
+      });
     }
 
-    if (!targetRow) {
-      // Baris baru: tulis blok B–W (kolom 2–23).
-      targetRow = Math.max(lastRow + 1, firstDataRow);
-      var newValues = [];
-      for (var c = 0; c < 22; c++) newValues.push("");
-      newValues[0] = String(kodeSales || "").trim();   // B KODE SALES
-      newValues[1] = String(namaSales || "").trim();   // C NAMA SALES
-      newValues[2] = kodeAssTxt;                       // D KODE ASS
-      newValues[3] = depoTxt;                          // E AREA
-      newValues[4] = kode;                             // F KODE OUTLET
-      newValues[5] = String(namaToko || "").trim();    // G NAMA OUTLET
-      newValues[8] = planNum;                          // J PLAN
-      newValues[9] = realNum;                          // K REAL
-      // L (VOUCHER) tidak ditulis agar rumus di sheet tetap utuh.
-      newValues[13] = keteranganText;                  // O KETERANGAN
-      for (var st = 0; st < 8; st++) newValues[14 + st] = stokValues[st]; // P–W Stok
-      sheet.getRange(targetRow, 2, 1, 22).setValues([newValues]);
-    } else {
-      // Lengkapi identitas yang belum ada pada baris yang sudah tersimpan.
-      if (kodeSales) {
-        if (!String(sheet.getRange(targetRow, 2).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 2).setValue(String(kodeSales).trim());
-      }
-      if (namaSales) {
-        if (!String(sheet.getRange(targetRow, 3).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 3).setValue(String(namaSales).trim());
-      }
-      if (kodeAssTxt) {
-        if (!String(sheet.getRange(targetRow, 4).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 4).setValue(kodeAssTxt);
-      }
-      if (depoTxt) {
-        if (!String(sheet.getRange(targetRow, 5).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 5).setValue(depoTxt);
-      }
-      if (namaToko) {
-        if (!String(sheet.getRange(targetRow, 7).getDisplayValue() || "").trim()) sheet.getRange(targetRow, 7).setValue(String(namaToko).trim());
-      }
-
-      // J PLAN, K REAL, O KETERANGAN.
-      // L VOUCHER, M TOTAL, N % dibiarkan agar rumus di sheet tidak tertimpa.
-      sheet.getRange(targetRow, 10).setValue(planNum === "" ? "" : planNum);
-      sheet.getRange(targetRow, 11).setValue(realNum === "" ? "" : realNum);
-      sheet.getRange(targetRow, 15).setValue(keteranganText);
-
-      // P–W Stok Toko (8 kolom).
-      sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
-    }
-
-    // Tulis ulang seluruh sheet KONSEP (gid 639460321) dari data Plan UP yang sudah terisi.
-    var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
-    try {
-      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
-      mirrorResult = rebuildLoyaltiKonsepFromPlanUp_(config.mirror);
-    } catch (mirrorErr) {
-      mirrorResult = { success: false, message: mirrorErr.message };
-    }
-
-    return {
-      success: true,
-      message: "Data Plan Loyalti UP berhasil disimpan." +
-        (mirrorResult.success
-          ? " KONSEP diperbarui (" + mirrorResult.rowCount + " toko terisi)."
-          : " Sinkron KONSEP gagal: " + mirrorResult.message),
-      sheetRow: targetRow,
-      plan: planNum,
-      real: realNum,
-      konsepUpdated: !!mirrorResult.success,
-      konsepRowCount: mirrorResult.rowCount || 0
-    };
+    return applyLoyaltiPlanUpToSheet_(config, {
+      kode: kode,
+      namaToko: String(namaToko === undefined || namaToko === null ? "" : namaToko).trim(),
+      depo: depoTxt,
+      kodeSales: kodeSalesTxt,
+      namaSales: namaSalesTxt,
+      kodeAss: kodeAssTxt,
+      namaAss: namaAssTxt,
+      planNum: planNum,
+      realNum: realNum,
+      voucherText: voucherText,
+      keteranganText: keteranganText,
+      stokValues: stokValues
+    });
   } catch (err) {
     return { success: false, message: "Gagal menyimpan Plan UP: " + err.message };
   }

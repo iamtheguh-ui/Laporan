@@ -7087,6 +7087,18 @@
                     </div>
                 </div>
 
+                <!-- Input Plan UP yang menunggu validasi ASS -->
+                <div class="table-container" id="loyaltiUpPendingSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
+                            <small class="text-muted" id="loyaltiUpPendingSubtitle">Input Plan Loyalti 15jt UP dari salesman yang menunggu validasi ASS sebelum masuk ke sheet Plan UP.</small>
+                        </div>
+                        <span class="badge bg-warning text-dark" id="loyaltiUpPendingBadge">0 menunggu</span>
+                    </div>
+                    <div id="loyaltiUpPendingWrapper"></div>
+                </div>
+
                 <div class="report-card">
                     <div class="report-card-head">
                         <div>
@@ -7128,6 +7140,18 @@
                         <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('loyaltiDownTable', 'Plan_Loyalti_15jt_Down')"><i class="fas fa-download me-1"></i>PNG</button>
                         <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('loyaltiDownTable', 'Plan_Loyalti_15jt_Down')"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
+                </div>
+
+                <!-- Input Plan DOWN yang menunggu validasi ASS -->
+                <div class="table-container" id="loyaltiDownPendingSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
+                            <small class="text-muted" id="loyaltiDownPendingSubtitle">Input Plan Loyalti 15jt Down dari salesman yang menunggu validasi ASS sebelum masuk ke sheet Plan DOWN.</small>
+                        </div>
+                        <span class="badge bg-warning text-dark" id="loyaltiDownPendingBadge">0 menunggu</span>
+                    </div>
+                    <div id="loyaltiDownPendingWrapper"></div>
                 </div>
 
                 <div class="report-card">
@@ -12817,6 +12841,7 @@
           ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle me-2">' +
               '<i class="fas fa-check-circle me-1"></i>Plan ' + escapeLaporanHtml(formatLaporanNumber(planNum)) + ' jt</span>'
           : '<span class="badge rounded-pill bg-light text-secondary border me-2">Belum diisi</span>';
+        var pendingBadge = getLoyaltiStorePendingBadge_(key, kode);
 
         html += '<tr class="loyalti-store-row' + (hasPlan ? ' is-filled' : '') + '" tabindex="0" role="button" ' +
           'title="' + escapeLaporanHtml(tooltip || nama) + '" ' +
@@ -12824,7 +12849,7 @@
           'onkeydown="handleLoyaltiStoreRowKey(event, \'' + key + '\', ' + index + ')">' +
           '<td class="loyalti-store-name">' +
           '<i class="fas fa-store me-2 text-muted"></i>' + escapeLaporanHtml(nama) +
-          planBadge +
+          planBadge + pendingBadge +
           '<i class="fas fa-chevron-right float-end text-muted small mt-1"></i>' +
           '</td></tr>';
       });
@@ -12995,6 +13020,251 @@
 
         return false;
       });
+    }
+
+    /* ==========================================================================
+       VALIDASI PLAN LOYALTI 15JT UP/DOWN (pending -> divalidasi ASS -> sheet Plan)
+       ========================================================================== */
+    function canValidateLoyaltiUser_(user) {
+      if (!user) return false;
+      return canViewAllDepoLoyalti_(user) || isAssLoyaltiUser_(user) || !!getLoggedInAssdaName(user);
+    }
+
+    function getLoyaltiPendingStatusKey_(status) {
+      var s = String(status || '').trim().toUpperCase();
+      if (s.indexOf('TERVALIDASI') !== -1) return 'validated';
+      if (s.indexOf('TOLAK') !== -1) return 'rejected';
+      return 'pending';
+    }
+
+    function getLoyaltiPendingVisibleItems_(key, pendingOverride) {
+      var report = cachedLoyaltiReports[key] || null;
+      var pending = pendingOverride || (report && report.pending) || [];
+      var jenis = key === 'planUp' ? 'UP' : 'DOWN';
+      var user = currentUserSession;
+      if (!user) return [];
+      var isAdmin = canViewAllDepoLoyalti_(user);
+      var isAss = isAssLoyaltiUser_(user) || !!getLoggedInAssdaName(user);
+      var loggedInAss = getLoggedInAssdaName(user);
+      var userDepo = normalizeDepoName_(user && user.depo);
+
+      return (pending || []).filter(function(item) {
+        if (!item) return false;
+        var itemJenis = String(item.jenis || '').trim().toUpperCase();
+        if (itemJenis && itemJenis !== jenis) return false;
+        var statusKey = getLoyaltiPendingStatusKey_(item.status);
+        var assName = String(item.namaAss || '').trim() || getLaporanAssName(item.kodeSales, item.namaSales);
+
+        if (!isAdmin) {
+          if (isAss) {
+            var itemDepo = normalizeDepoName_(item.area);
+            var depoMatch = !!userDepo && itemDepo === userDepo;
+            if (loggedInAss && assName) {
+              if (String(assName).toUpperCase() !== String(loggedInAss).toUpperCase()) return false;
+            } else if (!depoMatch) {
+              return false;
+            }
+          } else if (!loyaltiSalesMatchesUser_(item.kodeSales, item.namaSales, user)) {
+            return false;
+          }
+        }
+
+        // ASS/Manager hanya melihat yang masih menunggu validasi; salesman
+        // melihat status menunggu/ditolak miliknya; TERVALIDASI sudah tampil
+        // di tabel utama (sheet Plan).
+        if ((isAdmin || isAss) && statusKey !== 'pending') return false;
+        if (!isAdmin && !isAss && statusKey === 'validated') return false;
+        return true;
+      });
+    }
+
+    function findLoyaltiPendingForStore_(key, kodeToko, includeRejected) {
+      var kode = String(kodeToko || '').trim().toUpperCase();
+      if (!kode) return null;
+      var items = getLoyaltiPendingVisibleItems_(key);
+      var rejectedItem = null;
+      for (var i = 0; i < items.length; i++) {
+        if (String(items[i].kodeToko || '').trim().toUpperCase() !== kode) continue;
+        var statusKey = getLoyaltiPendingStatusKey_(items[i].status);
+        if (statusKey === 'pending') return items[i];
+        if (includeRejected && statusKey === 'rejected' && !rejectedItem) rejectedItem = items[i];
+      }
+      return rejectedItem;
+    }
+
+    function getLoyaltiStorePendingBadge_(key, kodeToko) {
+      var kode = String(kodeToko || '').trim().toUpperCase();
+      if (!kode) return '';
+      var items = getLoyaltiPendingVisibleItems_(key);
+      var hasPending = false;
+      var hasRejected = false;
+      for (var i = 0; i < items.length; i++) {
+        if (String(items[i].kodeToko || '').trim().toUpperCase() !== kode) continue;
+        var statusKey = getLoyaltiPendingStatusKey_(items[i].status);
+        if (statusKey === 'pending') hasPending = true;
+        else if (statusKey === 'rejected') hasRejected = true;
+      }
+      if (hasPending) {
+        return '<span class="badge rounded-pill bg-warning text-dark border border-warning-subtle me-2">' +
+          '<i class="fas fa-hourglass-half me-1"></i>Menunggu Validasi</span>';
+      }
+      if (hasRejected) {
+        return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle me-2">' +
+          '<i class="fas fa-times-circle me-1"></i>Ditolak</span>';
+      }
+      return '';
+    }
+
+    function renderLoyaltiPendingValidasi_(key, response) {
+      if (key !== 'planUp' && key !== 'planDown') return;
+      var prefix = key === 'planUp' ? 'loyaltiUpPending' : 'loyaltiDownPending';
+      var section = document.getElementById(prefix + 'Section');
+      var wrapper = document.getElementById(prefix + 'Wrapper');
+      var badge = document.getElementById(prefix + 'Badge');
+      var subtitle = document.getElementById(prefix + 'Subtitle');
+      if (!section || !wrapper) return;
+
+      if (!response || !response.success) {
+        section.style.display = 'none';
+        wrapper.innerHTML = '';
+        if (badge) badge.textContent = '0 menunggu';
+        return;
+      }
+
+      var pendingSource = response.pending || null;
+      var items = getLoyaltiPendingVisibleItems_(key, pendingSource);
+      if (!items.length) {
+        section.style.display = 'none';
+        wrapper.innerHTML = '';
+        if (badge) badge.textContent = '0 menunggu';
+        return;
+      }
+      section.style.display = '';
+
+      var user = currentUserSession;
+      var isAdmin = canViewAllDepoLoyalti_(user);
+      var canValidate = canValidateLoyaltiUser_(user);
+      var waiting = items.filter(function(it) {
+        return getLoyaltiPendingStatusKey_(it.status) === 'pending';
+      }).length;
+      if (badge) {
+        badge.textContent = waiting + ' menunggu';
+        badge.className = waiting ? 'badge bg-warning text-dark' : 'badge bg-secondary';
+      }
+      var planLabel = key === 'planUp' ? 'UP' : 'DOWN';
+      if (subtitle) {
+        subtitle.textContent = canValidate
+          ? 'Input Plan Loyalti 15jt ' + planLabel + ' dari salesman yang menunggu validasi ASS. Klik Validasi agar data otomatis masuk ke sheet Plan ' + planLabel + '.'
+          : 'Input Plan Loyalti 15jt ' + planLabel + ' Anda menunggu validasi ASS. Data baru masuk ke sheet Plan ' + planLabel + ' setelah divalidasi.';
+      }
+
+      var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="' + prefix + 'Table"><thead><tr>' +
+        '<th>WAKTU INPUT</th>' +
+        '<th>AREA/DEPO</th>' +
+        '<th>KODE TOKO</th>' +
+        '<th>NAMA TOKO</th>' +
+        '<th>KODE SALES</th>' +
+        '<th>NAMA SALES</th>' +
+        (isAdmin ? '<th>NAMA ASS</th>' : '') +
+        '<th class="text-end">PLAN (jt)</th>' +
+        '<th class="text-end">REAL (jt)</th>' +
+        (key === 'planUp' ? '<th>KETERANGAN</th>' : '') +
+        '<th>STATUS</th>' +
+        '<th>AKSI</th>' +
+        '</tr></thead><tbody>';
+
+      items.forEach(function(item) {
+        var statusKey = getLoyaltiPendingStatusKey_(item.status);
+        var statusBadge = '<span class="badge bg-warning text-dark">MENUNGGU VALIDASI</span>';
+        if (statusKey === 'rejected') {
+          statusBadge = '<span class="badge bg-danger">DITOLAK</span>' +
+            (item.validatedBy ? '<div class="small text-muted mt-1">oleh ' + escapeLaporanHtml(item.validatedBy) + '</div>' : '');
+        } else if (statusKey === 'validated') {
+          statusBadge = '<span class="badge bg-success">TERVALIDASI</span>';
+        }
+
+        var actionHtml = '<td class="text-center text-muted small">-</td>';
+        if (canValidate && statusKey === 'pending') {
+          var safeBatch = String(item.batchId || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          actionHtml = '<td class="text-center">' +
+            '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
+              '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLoyaltiPending(\'' + key + '\', \'' + safeBatch + '\', \'VALIDASI\')" title="Validasi & masukkan ke sheet Plan"><i class="fas fa-check me-1"></i>Validasi</button>' +
+              '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLoyaltiPending(\'' + key + '\', \'' + safeBatch + '\', \'TOLAK\')" title="Tolak data"><i class="fas fa-times me-1"></i>Tolak</button>' +
+            '</div>' +
+          '</td>';
+        }
+
+        var planText = item.plan === '' || item.plan === null || item.plan === undefined ? '-' : formatLaporanNumber(parseLaporanNumber(item.plan));
+        var realText = item.real === '' || item.real === null || item.real === undefined ? '-' : formatLaporanNumber(parseLaporanNumber(item.real));
+
+        html += '<tr>' +
+          '<td class="text-center">' + escapeLaporanHtml(item.waktuInput || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(item.area || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(item.kodeToko || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(item.namaToko || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(item.kodeSales || '-') + '</td>' +
+          '<td>' + escapeLaporanHtml(item.namaSales || '-') + '</td>' +
+          (isAdmin ? '<td>' + escapeLaporanHtml(item.namaAss || '-') + '</td>' : '') +
+          '<td class="text-end">' + planText + '</td>' +
+          '<td class="text-end">' + realText + '</td>' +
+          (key === 'planUp' ? '<td>' + escapeLaporanHtml(item.keterangan || '-') + '</td>' : '') +
+          '<td class="text-center">' + statusBadge + '</td>' +
+          actionHtml +
+          '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      wrapper.innerHTML = html;
+    }
+
+    function handleValidasiLoyaltiPending(key, batchId, aksi) {
+      var isTolak = String(aksi || '').toUpperCase() === 'TOLAK';
+      var planLabel = key === 'planUp' ? 'UP' : 'DOWN';
+      var confirmMsg = isTolak
+        ? 'Tolak data Plan Loyalti 15jt ' + planLabel + ' ini? Data tidak akan masuk ke sheet Plan.'
+        : 'Validasi data Plan Loyalti 15jt ' + planLabel + ' ini dan masukkan ke sheet Plan?';
+      if (!confirm(confirmMsg)) return;
+
+      if (!currentUserSession) {
+        alert('Sesi login tidak ditemukan. Silakan login kembali.');
+        return;
+      }
+      var targetFn = isTolak ? 'rejectLoyaltiPending' : 'validateLoyaltiPending';
+      if (!hasLaporanServerFunction(targetFn)) {
+        alert('Fungsi validasi server (' + targetFn + ') belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
+        return;
+      }
+
+      var validator = {
+        kdSls: currentUserSession.kdSls || '',
+        namaSls: currentUserSession.namaSls || '',
+        divisi: currentUserSession.divisi || '',
+        depo: currentUserSession.depo || ''
+      };
+
+      showLoader(isTolak ? 'Menolak data Plan Loyalti...' : 'Memvalidasi Plan Loyalti...');
+      var runner = google.script.run
+        .withSuccessHandler(function(res) {
+          hideLoader();
+          if (res && res.success) {
+            if (res.message) { try { showInfoToast(res.message); } catch (toastErr) {} }
+            loadLoyaltiReport(key, true);
+          } else {
+            alert(res && res.message ? res.message : 'Gagal memproses validasi.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideLoader();
+          alert('Gagal memproses validasi: ' + (err && err.message ? err.message : err));
+        });
+
+      try {
+        if (isTolak) runner.rejectLoyaltiPending(batchId, validator);
+        else runner.validateLoyaltiPending(batchId, validator);
+      } catch (err) {
+        hideLoader();
+        alert('Fungsi validasi Plan Loyalti gagal dipanggil: ' + err.message);
+      }
     }
 
     function parseLoyaltiPercentValue_(value) {
@@ -13907,6 +14177,7 @@
         filterLoyaltiMonitoringByDropdown_(headers, []);
       }
       loyaltiRenderedRows[key] = rows;
+      renderLoyaltiPendingValidasi_(key, response);
 
       var updateEl = document.getElementById(config.update);
       if (updateEl) {
@@ -14282,12 +14553,51 @@
         if (upEl) upEl.style.display = isUp ? '' : 'none';
       }
 
+      var pendingNotice = '';
+      var isValidator = canValidateLoyaltiUser_(currentUserSession);
+      var pendingItem = isValidator ? null : findLoyaltiPendingForStore_(key, kodeTokoVal, true);
+      if (pendingItem) {
+        var pendingStatusKey = getLoyaltiPendingStatusKey_(pendingItem.status);
+        if (pendingItem.plan !== '' && pendingItem.plan !== null && pendingItem.plan !== undefined) {
+          document.getElementById('loyaltiPlanEditPlan').value = pendingItem.plan;
+        }
+        if (pendingItem.real !== '' && pendingItem.real !== null && pendingItem.real !== undefined) {
+          document.getElementById('loyaltiPlanEditReal').value = pendingItem.real;
+        }
+        if (isUp) {
+          if (pendingItem.voucher) document.getElementById('loyaltiPlanEditVoucher').value = pendingItem.voucher;
+          if (pendingItem.keterangan) setLoyaltiKeteranganValue_(pendingItem.keterangan);
+          var pendingStokKeys = {
+            loyaltiPlanEditWfr2k: 'wfr2k',
+            loyaltiPlanEditWfr1k: 'wfr1k',
+            loyaltiPlanEditNextar2k: 'nextar2k',
+            loyaltiPlanEditNextarChocopie: 'nextarChocopie',
+            loyaltiPlanEditAhh500: 'ahh500',
+            loyaltiPlanEditSiip1k: 'siip1k',
+            loyaltiPlanEditSiip2k: 'siip2k',
+            loyaltiPlanEditPasta500: 'pasta500'
+          };
+          Object.keys(pendingStokKeys).forEach(function(elId) {
+            var val = pendingItem.stok ? pendingItem.stok[pendingStokKeys[elId]] : '';
+            var el = document.getElementById(elId);
+            if (el && val !== '' && val !== null && val !== undefined) el.value = val;
+          });
+        }
+        pendingNotice = pendingStatusKey === 'rejected'
+          ? '<div class="alert alert-danger py-2 px-3 mb-2 small"><i class="fas fa-times-circle me-1"></i>Pengajuan sebelumnya <strong>ditolak</strong>' +
+            (pendingItem.validatedBy ? ' oleh ' + escapeLaporanHtml(pendingItem.validatedBy) : '') +
+            '. Perbaiki data lalu simpan kembali untuk dikirim ulang ke validasi ASS.</div>'
+          : '<div class="alert alert-warning py-2 px-3 mb-2 small"><i class="fas fa-hourglass-half me-1"></i>Data toko ini masih <strong>menunggu validasi ASS</strong>. Menyimpan perubahan akan memperbarui antrian validasi.</div>';
+      }
+
       document.getElementById('loyaltiPlanEditModalLabel').innerHTML =
         '<i class="fas fa-pen-to-square me-2 text-danger"></i>' + (isUp ? 'Input Plan Loyalti 15jt UP' : 'Input Plan Loyalti 15jt Down');
       document.getElementById('loyaltiPlanEditRealLabel').textContent = 'REAL (juta)';
-      document.getElementById('loyaltiPlanEditInfo').innerHTML = isUp
-        ? '<i class="fas fa-info-circle me-1"></i>PLAN/REAL/KETERANGAN disimpan ke kolom <strong>J, K, O</strong>; Stok Toko ke kolom <strong>P–W</strong>. Kolom <strong>VOUCHER (L)</strong> dibiarkan agar rumus tetap utuh.'
-        : '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>J</strong> dan <strong>K</strong> sheet <strong>Plan DOWN</strong>.';
+      document.getElementById('loyaltiPlanEditInfo').innerHTML = pendingNotice + (isUp
+        ? '<i class="fas fa-info-circle me-1"></i>PLAN/REAL/KETERANGAN disimpan ke kolom <strong>J, K, O</strong>; Stok Toko ke kolom <strong>P–W</strong>. Kolom <strong>VOUCHER (L)</strong> dibiarkan agar rumus tetap utuh.' +
+          (isValidator ? '' : ' Input salesman masuk ke antrian validasi ASS terlebih dahulu.')
+        : '<i class="fas fa-info-circle me-1"></i>Nilai PLAN dan REAL disimpan ke kolom <strong>J</strong> dan <strong>K</strong> sheet <strong>Plan DOWN</strong>.' +
+          (isValidator ? '' : ' Input salesman masuk ke antrian validasi ASS terlebih dahulu.'));
 
       var modalEl = document.getElementById('loyaltiPlanEditModal');
       if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
@@ -14325,6 +14635,12 @@
       var hasStokInput = Object.keys(stokExtras).some(function(k) {
         return String(stokExtras[k]).trim() !== '';
       });
+      var submitter = currentUserSession ? {
+        kdSls: currentUserSession.kdSls || '',
+        namaSls: currentUserSession.namaSls || '',
+        divisi: currentUserSession.divisi || '',
+        depo: currentUserSession.depo || ''
+      } : null;
 
       if (isUpKey) {
         if (String(plan).trim() === '' && String(real).trim() === '' && !hasStokInput &&
@@ -14356,6 +14672,9 @@
             var modalEl = document.getElementById('loyaltiPlanEditModal');
             if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
               bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            if (response.message) {
+              try { showInfoToast(response.message); } catch (toastErr) {}
             }
             loadLoyaltiReport(key, true);
           } else {
@@ -14390,6 +14709,7 @@
         stokExtras.typeSalesman = document.getElementById('loyaltiPlanEditTypeSalesman').value;
         stokExtras.kodeAss = document.getElementById('loyaltiPlanEditKodeAss').value;
         stokExtras.namaAss = document.getElementById('loyaltiPlanEditNamaAss').value;
+        stokExtras.submitter = submitter;
         runner.saveLoyaltiPlanUp(kodeToko, namaToko, depo, plan, real, kodeSales, namaSales, stokExtras);
       } else {
         if (!sheetRow) {
@@ -14397,7 +14717,29 @@
           alert('Baris data tidak valid. Muat ulang data terlebih dahulu.');
           return;
         }
-        runner.saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko);
+        var downHeaders = (report && report.headers) || [];
+        var downCells = row && row.cells ? row.cells : [];
+        var downKodeSalesIdx = findLoyaltiHeaderIndex_(downHeaders, ['KODE SALES', 'KODESALES']);
+        var downNamaSalesIdx = findLoyaltiHeaderIndex_(downHeaders, ['NAMA SALES', 'NAMASALES']);
+        var downKodeAssIdx = findLoyaltiHeaderIndex_(downHeaders, ['KODE ASS', 'KODEASS']);
+        var downNamaAssIdx = findLoyaltiHeaderIndex_(downHeaders, ['NAMA ASS', 'NAMAASS']);
+        var downExtras = {
+          submitter: submitter,
+          kodeSales: downKodeSalesIdx >= 0 ? (downCells[downKodeSalesIdx] || '') : '',
+          namaSales: downNamaSalesIdx >= 0 ? (downCells[downNamaSalesIdx] || '') : '',
+          kodeAss: downKodeAssIdx >= 0 ? (downCells[downKodeAssIdx] || '') : '',
+          namaAss: downNamaAssIdx >= 0 ? (downCells[downNamaAssIdx] || '') : '',
+          depo: depo,
+          namaToko: namaToko
+        };
+        // Baris Down bisa belum punya identitas sales (data dari M LOYALTY);
+        // simpan atas nama salesman yang login agar validasi ASS tepat sasaran.
+        if (!String(downExtras.kodeSales).trim() && !String(downExtras.namaSales).trim() &&
+            currentUserSession && !canValidateLoyaltiUser_(currentUserSession)) {
+          downExtras.kodeSales = currentUserSession.kdSls || '';
+          downExtras.namaSales = currentUserSession.namaSls || '';
+        }
+        runner.saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko, downExtras);
       }
     }
 
