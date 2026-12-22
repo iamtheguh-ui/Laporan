@@ -439,30 +439,194 @@ function getHeroesNabatiData() {
   return getHeroesSubTabData("248207488", 3);
 }
 
+function scorecardTrim_(value) {
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+function scorecardBuildGroups_(rowValues, startIndex, separatorMap) {
+  var groups = [];
+  if (!rowValues) return groups;
+  var n = rowValues.length;
+  for (var c = Math.max(0, startIndex || 0); c < n; c++) {
+    if (separatorMap[c]) continue;
+    var text = scorecardTrim_(rowValues[c]);
+    if (!text) continue;
+    var span = 1;
+    var next = c + 1;
+    while (next < n && !separatorMap[next] && !scorecardTrim_(rowValues[next])) {
+      span++;
+      next++;
+    }
+    groups.push({ start: c, span: span, text: text });
+    c = next - 1;
+  }
+  return groups;
+}
+
+function scorecardAddUngroupedCells_(groups, rowValues, startIndex, separatorMap) {
+  var covered = {};
+  for (var g = 0; g < groups.length; g++) {
+    for (var k = groups[g].start; k < groups[g].start + groups[g].span; k++) {
+      covered[k] = true;
+    }
+  }
+  var n = rowValues ? rowValues.length : 0;
+  for (var c = Math.max(0, startIndex || 0); c < n; c++) {
+    if (separatorMap[c] || covered[c]) continue;
+    var text = scorecardTrim_(rowValues[c]);
+    if (!text) continue;
+    groups.push({ start: c, span: 1, text: text });
+  }
+  groups.sort(function(a, b) { return a.start - b.start; });
+  return groups;
+}
+
 function getScorecardData() {
   try {
     var ss = SpreadsheetApp.openById("1N0AB8WHFEOSVlwlaRpwljucGOrBXDGSxnjLjS1s6xgI");
     var sheet = getSheetByGid(ss, "1339176422");
-    var data = sheet.getDataRange().getValues();
+    // getDisplayValues dipakai agar angka & persentase sama persis dengan
+    // format yang tampil di sheet (mis. "1,615,207,094", "41.5%").
+    var data = sheet.getDataRange().getDisplayValues();
 
     if (data.length < 4) {
-      return { success: true, criteria: [], headers: [], rows: [], lastUpdate: fetchUpdateDate() };
+      return {
+        success: true,
+        structureVersion: 2,
+        title: "",
+        infoLabel: "UPDATE DBASE",
+        updateDate: fetchUpdateDate(),
+        criteria: [],
+        headers: [],
+        topRow: [],
+        topGroups: [],
+        criteriaGroups: [],
+        separatorCols: [],
+        firstMetricCol: 0,
+        rows: [],
+        lastUpdate: fetchUpdateDate()
+      };
     }
 
-    var criteria = data[2] || [];
-    var headers = data[3] || [];
-    var rows = data.slice(4).filter(function(row) {
-      return row.some(function(cell) {
-        return cell !== "" && cell !== null && cell !== undefined;
-      });
-    });
+    var rawTopRow = data[1] || [];
+    var rawCriteria = data[2] || [];
+    var rawHeaders = data[3] || [];
+    var rawDataRows = [];
+    for (var r = 4; r < data.length; r++) {
+      var row = data[r] || [];
+      var trimmedRow = [];
+      var hasContent = false;
+      for (var c = 0; c < row.length; c++) {
+        var cell = scorecardTrim_(row[c]);
+        trimmedRow.push(cell);
+        if (cell !== "") hasContent = true;
+      }
+      if (hasContent) rawDataRows.push(trimmedRow);
+    }
+
+    var lastCol = -1;
+    function scanLastCol(arr) {
+      if (!arr) return;
+      for (var i = 0; i < arr.length; i++) {
+        if (scorecardTrim_(arr[i]) !== "" && i > lastCol) lastCol = i;
+      }
+    }
+    scanLastCol(rawTopRow);
+    scanLastCol(rawCriteria);
+    scanLastCol(rawHeaders);
+    for (var d = 0; d < rawDataRows.length; d++) scanLastCol(rawDataRows[d]);
+
+    var width = lastCol + 1;
+    if (width < 1) width = rawHeaders.length;
+
+    var topRow = [];
+    var criteria = [];
+    var headers = [];
+    for (var col = 0; col < width; col++) {
+      topRow.push(scorecardTrim_(rawTopRow[col]));
+      criteria.push(scorecardTrim_(rawCriteria[col]));
+      headers.push(scorecardTrim_(rawHeaders[col]));
+    }
+
+    var rows = [];
+    for (var dr = 0; dr < rawDataRows.length; dr++) {
+      var src = rawDataRows[dr];
+      var out = [];
+      for (var dc = 0; dc < width; dc++) out.push(scorecardTrim_(src[dc]));
+      rows.push(out);
+    }
+
+    // Kolom pemisah: header & kriteria kosong dan seluruh baris data kosong.
+    var separatorCols = [];
+    var separatorMap = {};
+    for (var sc = 0; sc < width; sc++) {
+      if (headers[sc] !== "" || criteria[sc] !== "") continue;
+      var allEmpty = true;
+      for (var rr = 0; rr < rows.length; rr++) {
+        if (rows[rr][sc] !== "") { allEmpty = false; break; }
+      }
+      if (allEmpty) {
+        separatorCols.push(sc);
+        separatorMap[sc] = true;
+      }
+    }
+
+    // Kolom metrik pertama (TARGET/REAL/ROA/TGT/%) setelah kolom identitas.
+    var firstMetricCol = width;
+    for (var fc = 0; fc < width; fc++) {
+      if (/^(TARGET|REAL|ROA|TGT|%)$/i.test(headers[fc])) {
+        firstMetricCol = fc;
+        break;
+      }
+    }
+    if (firstMetricCol === width) firstMetricCol = 0;
+
+    // Ambil grup header langsung dari merged cell sheet (baris 2 = grup atas,
+    // baris 3 = kriteria). Bila tidak tersedia, susun otomatis dari isi baris.
+    var topGroups = [];
+    var criteriaGroups = [];
+    try {
+      var headerRange = sheet.getRange(1, 1, Math.min(4, sheet.getMaxRows()), width);
+      var mergedRanges = headerRange.getMergedRanges();
+      for (var m = 0; m < mergedRanges.length; m++) {
+        var mr = mergedRanges[m];
+        if (mr.getNumRows() !== 1) continue;
+        var mrRow = mr.getRow();
+        var start = mr.getColumn() - 1;
+        var span = mr.getNumColumns();
+        if (start < 0 || start >= width) continue;
+        if (mrRow === 2 && start >= firstMetricCol) {
+          var topText = scorecardTrim_(mr.getDisplayValue()) || topRow[start];
+          if (topText) topGroups.push({ start: start, span: span, text: topText });
+        } else if (mrRow === 3) {
+          var critText = scorecardTrim_(mr.getDisplayValue()) || criteria[start];
+          if (critText) criteriaGroups.push({ start: start, span: span, text: critText });
+        }
+      }
+    } catch (mergeErr) {}
+
+    if (!topGroups.length) topGroups = scorecardBuildGroups_(topRow, firstMetricCol, separatorMap);
+    if (!criteriaGroups.length) criteriaGroups = scorecardBuildGroups_(criteria, 0, separatorMap);
+    topGroups = scorecardAddUngroupedCells_(topGroups, topRow, firstMetricCol, separatorMap);
+    criteriaGroups = scorecardAddUngroupedCells_(criteriaGroups, criteria, 0, separatorMap);
+
+    var updateDate = scorecardTrim_(rawTopRow[2]) || fetchUpdateDate();
 
     return {
       success: true,
+      structureVersion: 2,
+      title: scorecardTrim_(data[0] && data[0][0]),
+      infoLabel: scorecardTrim_(rawTopRow[0]) || "UPDATE DBASE",
+      updateDate: updateDate,
+      lastUpdate: updateDate,
       criteria: criteria,
       headers: headers,
-      rows: rows,
-      lastUpdate: fetchUpdateDate()
+      topRow: topRow,
+      topGroups: topGroups,
+      criteriaGroups: criteriaGroups,
+      separatorCols: separatorCols,
+      firstMetricCol: firstMetricCol,
+      rows: rows
     };
   } catch (err) {
     return { success: false, message: err.message };
@@ -1329,6 +1493,139 @@ function rejectLaporanPending(batchId, validator) {
     };
   } catch (err) {
     return { success: false, message: "Gagal menolak laporan: " + err.message };
+  }
+}
+
+function laporanPendingAssNameForRow_(row) {
+  var r = row || [];
+  var rowAss = String(r[6] === undefined || r[6] === null ? "" : r[6]).trim();
+  if (!rowAss) rowAss = getLaporanAssNameBackend_(r[3], r[4]);
+  return String(rowAss || "").trim();
+}
+
+function laporanPendingUpdateStatuses_(sheet, matched, status, validatorLabel) {
+  if (!matched || !matched.length) return;
+  var now = new Date();
+  var i = 0;
+  while (i < matched.length) {
+    var startIndex = matched[i].index;
+    var count = 1;
+    while (i + count < matched.length && matched[i + count].index === startIndex + count) count++;
+    var values = [];
+    for (var k = 0; k < count; k++) values.push([status, validatorLabel, now]);
+    sheet.getRange(startIndex + 2, 12, count, 3).setValues(values);
+    i += count;
+  }
+}
+
+/**
+ * Validasi SEMUA laporan pending sekaligus oleh ASS/Manager.
+ * ASS hanya memproses laporan timnya sendiri; Manager/Admin memproses semua.
+ */
+function validateAllLaporanPending(validator) {
+  try {
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat memvalidasi laporan." };
+    }
+
+    var pendingSheet = getLaporanPendingSheet_(false);
+    if (!pendingSheet) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+    var lastRow = pendingSheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+
+    var width = LAPORAN_PENDING_HEADERS.length;
+    var data = pendingSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var matched = [];
+    var batchSet = {};
+    var authUpper = auth.assName ? String(auth.assName).toUpperCase() : "";
+
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      if (!rBatch) continue;
+      var rStatus = String(r[11] === undefined || r[11] === null ? "" : r[11]).trim().toUpperCase();
+      if (rStatus && rStatus !== LAPORAN_PENDING_STATUS.pending) continue;
+      if (!auth.isAdmin && auth.assName) {
+        if (laporanPendingAssNameForRow_(r).toUpperCase() !== authUpper) continue;
+      }
+      matched.push({ index: i, row: r });
+      batchSet[rBatch] = true;
+    }
+
+    if (!matched.length) {
+      return { success: false, message: "Tidak ada laporan menunggu validasi yang dapat Anda proses." };
+    }
+
+    var mainSheet = getLaporanSalesmanSheet_();
+    ensureLaporanSalesmanLayout_(mainSheet);
+    var mainValues = matched.map(function(item) {
+      var r = item.row;
+      return [r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]];
+    });
+    var targetRow = getNextRowInCol(mainSheet, 2, 2);
+    mainSheet.getRange(targetRow, 1, mainValues.length, 9).setValues(mainValues);
+
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    laporanPendingUpdateStatuses_(pendingSheet, matched, LAPORAN_PENDING_STATUS.validated, validatorLabel);
+
+    var batchCount = Object.keys(batchSet).length;
+    return {
+      success: true,
+      rowCount: mainValues.length,
+      batchCount: batchCount,
+      targetRow: targetRow,
+      message: mainValues.length + " baris laporan (" + batchCount + " pengiriman) berhasil divalidasi dan masuk ke Google Sheet Laporan Salesman."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memvalidasi semua laporan: " + err.message };
+  }
+}
+
+/** Tolak SEMUA laporan pending sekaligus (tidak masuk ke sheet utama). */
+function rejectAllLaporanPending(validator) {
+  try {
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat menolak laporan." };
+    }
+
+    var pendingSheet = getLaporanPendingSheet_(false);
+    if (!pendingSheet) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+    var lastRow = pendingSheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: "Belum ada laporan yang menunggu validasi." };
+
+    var width = LAPORAN_PENDING_HEADERS.length;
+    var data = pendingSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var matched = [];
+    var authUpper = auth.assName ? String(auth.assName).toUpperCase() : "";
+
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i] || [];
+      var rBatch = String(r[0] === undefined || r[0] === null ? "" : r[0]).trim();
+      if (!rBatch) continue;
+      var rStatus = String(r[11] === undefined || r[11] === null ? "" : r[11]).trim().toUpperCase();
+      if (rStatus && rStatus !== LAPORAN_PENDING_STATUS.pending) continue;
+      if (!auth.isAdmin && auth.assName) {
+        if (laporanPendingAssNameForRow_(r).toUpperCase() !== authUpper) continue;
+      }
+      matched.push({ index: i, row: r });
+    }
+
+    if (!matched.length) {
+      return { success: false, message: "Tidak ada laporan menunggu validasi yang dapat Anda proses." };
+    }
+
+    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
+    laporanPendingUpdateStatuses_(pendingSheet, matched, LAPORAN_PENDING_STATUS.rejected, validatorLabel);
+
+    return {
+      success: true,
+      rowCount: matched.length,
+      message: matched.length + " baris laporan ditolak dan tidak masuk ke Google Sheet Laporan Salesman."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menolak semua laporan: " + err.message };
   }
 }
 
@@ -3697,7 +3994,8 @@ function applyLoyaltiPlanDownToSheet_(config, sheetRow, kodeToko, planNum, realN
   };
 }
 
-function applyLoyaltiPlanUpToSheet_(config, p) {
+function applyLoyaltiPlanUpToSheet_(config, p, options) {
+  var opts = options || {};
   var ss = SpreadsheetApp.openById(config.ssId);
   var sheet = getSheetByGid(ss, config.gid);
   var headerRow = Number(config.headerRow) || 1;
@@ -3764,6 +4062,20 @@ function applyLoyaltiPlanUpToSheet_(config, p) {
     sheet.getRange(targetRow, 16, 1, 8).setValues([stokValues]);
   }
 
+  // Untuk validasi massal, rebuild KONSEP ditunda agar cukup sekali di akhir.
+  if (opts.skipKonsepRebuild) {
+    return {
+      success: true,
+      message: "Data Plan Loyalti UP berhasil disimpan.",
+      sheetRow: targetRow,
+      plan: p.planNum,
+      real: p.realNum,
+      konsepUpdated: false,
+      konsepRowCount: 0,
+      konsepDeferred: true
+    };
+  }
+
   // Tulis ulang seluruh sheet KONSEP (gid 639460321) dari data Plan UP yang sudah terisi.
   var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
   try {
@@ -3791,6 +4103,113 @@ function applyLoyaltiPlanUpToSheet_(config, p) {
  * Validasi data pending Plan Loyalti UP/DOWN oleh ASS/Manager.
  * Data diterapkan ke sheet Plan UP/DOWN lalu status pending menjadi TERVALIDASI.
  */
+function loyaltiPendingValidatorLabel_(auth, validator) {
+  return String((auth && auth.label) || (validator && validator.namaSls) || "").trim() ||
+    (auth && auth.isAdmin ? "Manager" : "ASS");
+}
+
+/**
+ * Terapkan satu item pending Plan Loyalti ke sheet Plan UP/DOWN lalu tandai
+ * TERVALIDASI. Dipakai oleh validasi satuan maupun validasi massal.
+ */
+function validateLoyaltiPendingItem_(sheet, item, auth, validator, todayKey, options) {
+  var opts = options || {};
+  if (!item) {
+    return { success: false, message: "Data tidak ditemukan atau sudah diproses. Muat ulang data." };
+  }
+  if (item.tanggal !== todayKey) {
+    return { success: false, message: "Data pending berasal dari tanggal sebelumnya dan tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian." };
+  }
+
+  var planNum = parseLoyaltiInputNumber_(item.plan);
+  var realNum = parseLoyaltiInputNumber_(item.real);
+  if (planNum === null || realNum === null) {
+    return { success: false, message: "PLAN dan REAL harus berupa angka." };
+  }
+  if (planNum !== "" && planNum < 0) return { success: false, message: "PLAN tidak boleh negatif." };
+  if (realNum !== "" && realNum < 0) return { success: false, message: "REAL tidak boleh negatif." };
+
+  try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+
+  var result = null;
+  if (item.jenis === "UP") {
+    var upCfg = LOYALTI_DATA_SOURCES.planUp;
+    if (!upCfg || !upCfg.ssId || !upCfg.gid) {
+      return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
+    }
+    var stokKeys = ["wfr2k", "wfr1k", "nextar2k", "nextarChocopie", "ahh500", "siip1k", "siip2k", "pasta500"];
+    var stokValues = [];
+    for (var s = 0; s < stokKeys.length; s++) {
+      var sv = parseLoyaltiInputNumber_(item.stok[stokKeys[s]]);
+      if (sv === null) return { success: false, message: "Nilai stok toko tidak valid." };
+      if (sv !== "" && sv < 0) return { success: false, message: "Stok tidak boleh negatif." };
+      stokValues.push(sv);
+    }
+    var kodeAssTxt = String(item.kodeAss || "").trim();
+    var namaAssTxt = String(item.namaAss || "").trim();
+    if (!namaAssTxt && (item.namaSales || item.kodeSales)) {
+      var assNameBackend = getLaporanAssNameBackend_(item.kodeSales, item.namaSales);
+      if (assNameBackend && assNameBackend !== "LAINNYA") {
+        namaAssTxt = assNameBackend;
+        if (!kodeAssTxt) kodeAssTxt = getLaporanAssKodeBackend_(namaAssTxt) || "";
+      }
+    }
+    var depoTxt = String(item.area || "").trim();
+    if (!depoTxt) depoTxt = resolveLoyaltiDepoByKode_(item.kodeToko);
+    result = applyLoyaltiPlanUpToSheet_(upCfg, {
+      kode: item.kodeToko,
+      namaToko: item.namaToko,
+      depo: depoTxt,
+      kodeSales: item.kodeSales,
+      namaSales: item.namaSales,
+      kodeAss: kodeAssTxt,
+      namaAss: namaAssTxt,
+      planNum: planNum,
+      realNum: realNum,
+      voucherText: item.voucher,
+      keteranganText: item.keterangan,
+      stokValues: stokValues
+    }, { skipKonsepRebuild: !!opts.skipKonsepRebuild });
+  } else if (item.jenis === "DOWN") {
+    var downCfg = LOYALTI_DATA_SOURCES.planDown;
+    if (!downCfg || !downCfg.ssId || !downCfg.gid) {
+      return { success: false, message: "Sumber Plan DOWN belum dikonfigurasi." };
+    }
+    result = applyLoyaltiPlanDownToSheet_(downCfg, item.targetSheetRow, item.kodeToko, planNum, realNum);
+  } else {
+    return { success: false, message: "Jenis Plan Loyalti tidak dikenal." };
+  }
+
+  if (!result || !result.success) {
+    return result || { success: false, message: "Gagal memvalidasi data." };
+  }
+
+  var now = new Date();
+  var validatorLabel = loyaltiPendingValidatorLabel_(auth, validator);
+  sheet.getRange(item.sheetRow, 25, 1, 3).setValues([[
+    LOYALTI_PENDING_STATUS.validated,
+    validatorLabel,
+    now
+  ]]);
+
+  var message = "Data Plan Loyalti " + item.jenis + " (" + item.kodeToko + ") berhasil divalidasi dan masuk ke sheet Plan " + item.jenis + ".";
+  if (item.jenis === "UP" && !opts.skipKonsepRebuild) {
+    message += result.konsepUpdated
+      ? " KONSEP diperbarui (" + result.konsepRowCount + " toko terisi)."
+      : " Sinkron KONSEP gagal: " + (result.message || "-");
+  }
+
+  return {
+    success: true,
+    rowCount: 1,
+    batchId: item.batchId,
+    jenis: item.jenis,
+    kodeToko: item.kodeToko,
+    message: message,
+    result: result
+  };
+}
+
 function validateLoyaltiPending(batchId, validator) {
   try {
     var batch = String(batchId || "").trim();
@@ -3808,7 +4227,6 @@ function validateLoyaltiPending(batchId, validator) {
 
     var width = LOYALTI_PENDING_HEADERS.length;
     var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
-    var foundRowNumber = 0;
     var foundItem = null;
     var todayKey = getLoyaltiTodayKey_();
 
@@ -3818,107 +4236,115 @@ function validateLoyaltiPending(batchId, validator) {
       if (rBatch !== batch) continue;
       var rStatus = String(r[24] === undefined || r[24] === null ? "" : r[24]).trim().toUpperCase();
       if (rStatus && rStatus !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
-      var item = loyaltiPendingObjectFromRow_(r, i + 2);
-      if (item.tanggal !== todayKey) {
-        return { success: false, message: "Data pending berasal dari tanggal sebelumnya dan tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian." };
-      }
-      foundRowNumber = i + 2;
-      foundItem = item;
+      foundItem = loyaltiPendingObjectFromRow_(r, i + 2);
       break;
     }
 
     if (!foundItem) {
       return { success: false, message: "Data tidak ditemukan atau sudah diproses. Muat ulang data." };
     }
+    if (foundItem.tanggal !== todayKey) {
+      return { success: false, message: "Data pending berasal dari tanggal sebelumnya dan tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian." };
+    }
     if (!loyaltiPendingBelongsToValidator_(foundItem, auth, validator)) {
       return { success: false, message: "Data ini milik tim ASS lain, tidak dapat Anda validasi." };
     }
 
-    var planNum = parseLoyaltiInputNumber_(foundItem.plan);
-    var realNum = parseLoyaltiInputNumber_(foundItem.real);
-    if (planNum === null || realNum === null) {
-      return { success: false, message: "PLAN dan REAL harus berupa angka." };
-    }
-    if (planNum !== "" && planNum < 0) return { success: false, message: "PLAN tidak boleh negatif." };
-    if (realNum !== "" && realNum < 0) return { success: false, message: "REAL tidak boleh negatif." };
-
-    try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
-
-    var result = null;
-    if (foundItem.jenis === "UP") {
-      var upCfg = LOYALTI_DATA_SOURCES.planUp;
-      if (!upCfg || !upCfg.ssId || !upCfg.gid) {
-        return { success: false, message: "Sumber Plan UP belum dikonfigurasi." };
-      }
-      var stokKeys = ["wfr2k", "wfr1k", "nextar2k", "nextarChocopie", "ahh500", "siip1k", "siip2k", "pasta500"];
-      var stokValues = [];
-      for (var s = 0; s < stokKeys.length; s++) {
-        var sv = parseLoyaltiInputNumber_(foundItem.stok[stokKeys[s]]);
-        if (sv === null) return { success: false, message: "Nilai stok toko tidak valid." };
-        if (sv !== "" && sv < 0) return { success: false, message: "Stok tidak boleh negatif." };
-        stokValues.push(sv);
-      }
-      var kodeAssTxt = String(foundItem.kodeAss || "").trim();
-      var namaAssTxt = String(foundItem.namaAss || "").trim();
-      if (!namaAssTxt && (foundItem.namaSales || foundItem.kodeSales)) {
-        var assNameBackend = getLaporanAssNameBackend_(foundItem.kodeSales, foundItem.namaSales);
-        if (assNameBackend && assNameBackend !== "LAINNYA") {
-          namaAssTxt = assNameBackend;
-          if (!kodeAssTxt) kodeAssTxt = getLaporanAssKodeBackend_(namaAssTxt) || "";
-        }
-      }
-      var depoTxt = String(foundItem.area || "").trim();
-      if (!depoTxt) depoTxt = resolveLoyaltiDepoByKode_(foundItem.kodeToko);
-      result = applyLoyaltiPlanUpToSheet_(upCfg, {
-        kode: foundItem.kodeToko,
-        namaToko: foundItem.namaToko,
-        depo: depoTxt,
-        kodeSales: foundItem.kodeSales,
-        namaSales: foundItem.namaSales,
-        kodeAss: kodeAssTxt,
-        namaAss: namaAssTxt,
-        planNum: planNum,
-        realNum: realNum,
-        voucherText: foundItem.voucher,
-        keteranganText: foundItem.keterangan,
-        stokValues: stokValues
-      });
-    } else if (foundItem.jenis === "DOWN") {
-      var downCfg = LOYALTI_DATA_SOURCES.planDown;
-      if (!downCfg || !downCfg.ssId || !downCfg.gid) {
-        return { success: false, message: "Sumber Plan DOWN belum dikonfigurasi." };
-      }
-      result = applyLoyaltiPlanDownToSheet_(downCfg, foundItem.targetSheetRow, foundItem.kodeToko, planNum, realNum);
-    } else {
-      return { success: false, message: "Jenis Plan Loyalti tidak dikenal." };
-    }
-
-    if (!result || !result.success) {
-      return result || { success: false, message: "Gagal memvalidasi data." };
-    }
-
-    var now = new Date();
-    var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
-    sheet.getRange(foundRowNumber, 25, 1, 3).setValues([[
-      LOYALTI_PENDING_STATUS.validated,
-      validatorLabel,
-      now
-    ]]);
-
-    return {
-      success: true,
-      rowCount: 1,
-      batchId: batch,
-      message: "Data Plan Loyalti " + foundItem.jenis + " (" + foundItem.kodeToko + ") berhasil divalidasi dan masuk ke sheet Plan " + foundItem.jenis + "." +
-        (foundItem.jenis === "UP"
-          ? (result.konsepUpdated
-            ? " KONSEP diperbarui (" + result.konsepRowCount + " toko terisi)."
-            : " Sinkron KONSEP gagal: " + (result.message || "-"))
-          : ""),
-      result: result
-    };
+    return validateLoyaltiPendingItem_(sheet, foundItem, auth, validator, todayKey);
   } catch (err) {
     return { success: false, message: "Gagal memvalidasi Plan Loyalti: " + err.message };
+  }
+}
+
+/**
+ * Validasi SEMUA data pending Plan Loyalti UP/DOWN sekaligus.
+ * ASS hanya memproses data timnya; Manager/Admin memproses semua data.
+ */
+function validateAllLoyaltiPending(jenis, validator) {
+  try {
+    var jenisUpper = String(jenis || "").trim().toUpperCase();
+    if (jenisUpper !== "UP" && jenisUpper !== "DOWN") {
+      return { success: false, message: "Jenis Plan Loyalti tidak valid." };
+    }
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat memvalidasi Plan Loyalti." };
+    }
+
+    var sheet = getLoyaltiPendingSheet_(false);
+    if (!sheet) return { success: false, message: "Belum ada data yang menunggu validasi." };
+    var todayKey = getLoyaltiTodayKey_();
+    var items = getLoyaltiPendingData_(jenisUpper);
+    var candidates = [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item || !item.batchId) continue;
+      if (String(item.jenis || "").trim().toUpperCase() !== jenisUpper) continue;
+      var statusUpper = String(item.status || "").trim().toUpperCase();
+      if (statusUpper && statusUpper !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
+      if (item.tanggal !== todayKey) continue;
+      if (!loyaltiPendingBelongsToValidator_(item, auth, validator)) continue;
+      candidates.push(item);
+    }
+
+    if (!candidates.length) {
+      return { success: false, message: "Tidak ada data Plan Loyalti " + jenisUpper + " yang menunggu validasi untuk akun Anda." };
+    }
+
+    var validated = 0;
+    var validatedUp = 0;
+    var failed = [];
+    for (var c = 0; c < candidates.length; c++) {
+      var res = validateLoyaltiPendingItem_(sheet, candidates[c], auth, validator, todayKey, { skipKonsepRebuild: true });
+      if (res && res.success) {
+        validated++;
+        if (candidates[c].jenis === "UP") validatedUp++;
+      } else {
+        failed.push({
+          kodeToko: candidates[c].kodeToko || "-",
+          message: res && res.message ? res.message : "Gagal memvalidasi data."
+        });
+      }
+    }
+
+    if (!validated) {
+      return {
+        success: false,
+        message: failed.length
+          ? ("Gagal memvalidasi data Plan Loyalti " + jenisUpper + ": " + failed[0].message)
+          : "Gagal memvalidasi data Plan Loyalti.",
+        failed: failed
+      };
+    }
+
+    var konsepNote = "";
+    if (validatedUp > 0) {
+      try {
+        if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+        var upCfg = LOYALTI_DATA_SOURCES.planUp;
+        var mirrorResult = rebuildLoyaltiKonsepFromPlanUp_(upCfg && upCfg.mirror);
+        konsepNote = mirrorResult && mirrorResult.success
+          ? " KONSEP diperbarui (" + (mirrorResult.rowCount || 0) + " toko terisi)."
+          : " Sinkron KONSEP gagal: " + (mirrorResult && mirrorResult.message ? mirrorResult.message : "-");
+      } catch (mirrorErr) {
+        konsepNote = " Sinkron KONSEP gagal: " + mirrorErr.message;
+      }
+    }
+
+    var msg = validated + " data Plan Loyalti " + jenisUpper + " berhasil divalidasi dan masuk ke sheet Plan " + jenisUpper + "." + konsepNote;
+    if (failed.length) {
+      msg += " " + failed.length + " data gagal diproses: " + failed[0].message +
+        (failed.length > 1 ? " (dan " + (failed.length - 1) + " lainnya)" : "");
+    }
+    return {
+      success: true,
+      rowCount: validated,
+      failedCount: failed.length,
+      failed: failed,
+      message: msg
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal memvalidasi semua Plan Loyalti: " + err.message };
   }
 }
 
@@ -3977,6 +4403,66 @@ function rejectLoyaltiPending(batchId, validator) {
     };
   } catch (err) {
     return { success: false, message: "Gagal menolak Plan Loyalti: " + err.message };
+  }
+}
+
+function loyaltiPendingUpdateStatusRows_(sheet, items, status, validatorLabel) {
+  if (!items || !items.length) return;
+  var now = new Date();
+  var i = 0;
+  while (i < items.length) {
+    var startRow = items[i].sheetRow;
+    var count = 1;
+    while (i + count < items.length && items[i + count].sheetRow === startRow + count) count++;
+    var values = [];
+    for (var k = 0; k < count; k++) values.push([status, validatorLabel, now]);
+    sheet.getRange(startRow, 25, count, 3).setValues(values);
+    i += count;
+  }
+}
+
+/** Tolak SEMUA data pending Plan Loyalti UP/DOWN sekaligus. */
+function rejectAllLoyaltiPending(jenis, validator) {
+  try {
+    var jenisUpper = String(jenis || "").trim().toUpperCase();
+    if (jenisUpper !== "UP" && jenisUpper !== "DOWN") {
+      return { success: false, message: "Jenis Plan Loyalti tidak valid." };
+    }
+    var auth = getLaporanValidatorInfo_(validator);
+    if (!auth.allowed) {
+      return { success: false, message: "Hanya ASS atau Manager yang dapat menolak Plan Loyalti." };
+    }
+
+    var sheet = getLoyaltiPendingSheet_(false);
+    if (!sheet) return { success: false, message: "Belum ada data yang menunggu validasi." };
+    var todayKey = getLoyaltiTodayKey_();
+    var items = getLoyaltiPendingData_(jenisUpper);
+    var candidates = [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item || !item.batchId) continue;
+      if (String(item.jenis || "").trim().toUpperCase() !== jenisUpper) continue;
+      var statusUpper = String(item.status || "").trim().toUpperCase();
+      if (statusUpper && statusUpper !== LOYALTI_PENDING_STATUS.pending.toUpperCase()) continue;
+      if (item.tanggal !== todayKey) continue;
+      if (!loyaltiPendingBelongsToValidator_(item, auth, validator)) continue;
+      candidates.push(item);
+    }
+
+    if (!candidates.length) {
+      return { success: false, message: "Tidak ada data Plan Loyalti " + jenisUpper + " yang menunggu validasi untuk akun Anda." };
+    }
+
+    var validatorLabel = loyaltiPendingValidatorLabel_(auth, validator);
+    loyaltiPendingUpdateStatusRows_(sheet, candidates, LOYALTI_PENDING_STATUS.rejected, validatorLabel);
+
+    return {
+      success: true,
+      rowCount: candidates.length,
+      message: candidates.length + " data Plan Loyalti " + jenisUpper + " ditolak dan tidak masuk ke sheet Plan."
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal menolak semua Plan Loyalti: " + err.message };
   }
 }
 

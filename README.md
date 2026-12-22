@@ -135,10 +135,10 @@ var LOYALTI_DATA_SOURCES = {
   - **Filter rayon hari ini**: hanya toko yang kolom **AF (RAYON)**-nya sesuai hari ini yang ditampilkan. Pemetaan diambil dari sheet **TARGET LOYALTY F** (`gid=1492936332`), kolom **E (KODEOUTLET)** dan **AF (RAYON)**, dicocokkan dengan **KODE OUTLET** di sheet Plan DOWN. Aturan hari: **Senin=R01, Selasa=R02, Rabu=R03, Kamis=R04, Jumat=R05, Sabtu=R06** (Minggu tanpa filter). Badge rayon hari ini tampil di header kartu.
 - **Alur validasi Plan Loyalti 15jt UP/DOWN (Pending → Validasi ASS)**:
   - **Salesman** yang menyimpan input Plan UP/DOWN tidak langsung menulis ke sheet Plan. Data masuk ke sheet staging **`PENDING PLAN LOYALTI`** (dibuat otomatis di spreadsheet loyalti yang sama) dengan status **MENUNGGU VALIDASI**. Bila toko yang sama dikirim ulang di hari yang sama, baris pending diperbarui (tidak menumpuk).
-  - Halaman Plan UP/Down menampilkan bagian **Menunggu Validasi ASS** berisi `WAKTU INPUT, AREA/DEPO, KODE TOKO, NAMA TOKO, KODE SALES, NAMA SALES, NAMA ASS (Manager), PLAN, REAL, KETERANGAN (UP), STATUS, AKSI`. Tombol **Validasi** menerapkan data ke sheet **Plan UP** (termasuk rebuild **KONSEP**) atau **Plan DOWN** lalu status menjadi **TERVALIDASI**; tombol **Tolak** mengubah status menjadi **DITOLAK** dan data tidak masuk ke sheet Plan.
+  - Halaman Plan UP/Down menampilkan bagian **Menunggu Validasi ASS** berisi `WAKTU INPUT, AREA/DEPO, KODE TOKO, NAMA TOKO, KODE SALES, NAMA SALES, NAMA ASS (Manager), PLAN, REAL, KETERANGAN (UP), STATUS`. Validasi dilakukan sekaligus melalui tombol header **Validasi Semua (N)** / **Tolak Semua (N)** (tidak ada validasi per baris): **Validasi Semua** menerapkan seluruh data pending ke sheet **Plan UP** (termasuk rebuild **KONSEP** sekali di akhir) atau **Plan DOWN** lalu status menjadi **TERVALIDASI**; **Tolak Semua** mengubah status menjadi **DITOLAK** dan data tidak masuk ke sheet Plan.
   - **ASS** hanya dapat memvalidasi/menolak data timnya sendiri (berdasarkan `NAMA ASS` atau depo); **Manager/Admin** dapat memvalidasi semua data. Salesman hanya melihat status pengajuannya (badge **Menunggu Validasi** / **Ditolak** pada daftar toko) dan popup input otomatis menampilkan data pending/ditolak terakhir untuk diperbaiki.
   - Input oleh **ASS/Manager** dari popup Plan UP/Down tetap langsung disimpan ke sheet Plan (tanpa antrian).
-  - Fungsi server baru: `validateLoyaltiPending(batchId, validator)` dan `rejectLoyaltiPending(batchId, validator)`; perlu **Deploy → New version** setelah paste `Code.gs` + `index.html`.
+  - Fungsi server validasi massal: `validateAllLoyaltiPending(jenis, validator)` dan `rejectAllLoyaltiPending(jenis, validator)`; fungsi lama `validateLoyaltiPending`/`rejectLoyaltiPending` tetap tersedia untuk kompatibilitas API. Perlu **Deploy → New version** setelah paste `Code.gs` + `index.html`.
   - Data pending mengikuti tanggal input (WIB): data dari hari sebelumnya tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian.
   - Kolom sheet staging: `BATCH ID, WAKTU INPUT, TANGGAL, JENIS, SHEET ROW, KODE TOKO, NAMA TOKO, AREA, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, PLAN, REAL, VOUCHER, KETERANGAN, WFR2K, WFR1K, NEXTAR 2K, NEXTAR CHOCOPIE, AHH 500, SIIP 1K, SIIP2K, PASTA 500, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
 - **Reset otomatis saat berganti hari (WIB)**:
@@ -188,6 +188,19 @@ Isi Beranda:
 - Kartu pengajuan, aktivitas terbaru, dan tombol cepat bisa diklik untuk langsung membuka menu terkait (termasuk membuka submenu sidebar).
 - Data Beranda di-cache di browser ±2 menit; tombol **Refresh** selalu mengambil data terbaru dari server.
 
+## Scorecard
+
+Menu **Scorecard** membaca sheet **REKAP SC** (`gid=1339176422`) secara dinamis dari backend `getScorecardData()` sehingga struktur menu selalu mengikuti layout sheet sebenarnya:
+
+- **Baris 1**: judul laporan.
+- **Baris 2**: metadata (`AREA, KODE, NAMA, ASS, DIV`), label `UPDATE DBASE` beserta tanggal update, dan grup header atas (`OMSET`, `ROA`, `ROA SAE BY TOKO BY TARGET QTY (SAEG SAEP)`, `ROA SKU FOKUS`) yang diambil dari merged range sheet.
+- **Baris 3**: grup kriteria (`DIV`, `KSNI`, `SIMBA`, `HELLO PANDA`, `CB`, `NOO`, `WFR-E02K`, `NXC-E02K`, `SIP-E500`, `PST-E500`, `TGT QTY WFR 2K`, `IPT`) dengan warna berbeda per grup.
+- **Baris 4**: header kolom (`TARGET`, `REAL`, `%`, dst.) — jumlah kolom mengikuti lebar data aktual (49 kolom, A–AW).
+- **Baris 5**: kosong; **baris 6–30**: data salesman; **baris 32–37**: baris agregat ASS (`1001`–`1006`) yang disorot.
+- Nilai ditampilkan persis seperti format sheet (display values: `1,615,207,094`, `41.5%`, `-`), kolom pemisah mengikuti sheet, dan seluruh teks di-escape sebelum dirender.
+- **Hak akses**: Manager/Admin melihat semua area dan semua baris; ASS melihat timnya sendiri (hanya area/depo-nya, tanpa dropdown area); Salesman hanya melihat barisnya sendiri.
+- Pencarian hanya menyaring baris data di `<tbody>` dan tidak menyembunyikan header multi-baris. Cache browser memakai kunci `cache_scorecard_data_v2` dan mengabaikan cache struktur lama.
+
 ## Laporan Salesman
 
 Halaman **Laporan Salesman** sekarang berada di dalam kategori **Laporan**. Fungsinya tetap sama: input EC & omset per brand, rekap per ASS, edit baris, serta export PNG/Excel sesuai hak akses user.
@@ -199,11 +212,11 @@ Tanggal laporan:
 
 ### Alur Validasi ASS (Pending → Google Sheet)
 - **Salesman** mengisi form lalu menekan **Kirim Laporan**. Data **belum** masuk ke sheet utama; data disimpan ke sheet staging **`PENDING LAPORAN SALESMAN`** (dibuat otomatis di spreadsheet Laporan Salesman) dengan status **MENUNGGU VALIDASI** dan ID batch per pengiriman.
-- **ASS** (timnya sendiri) atau **Manager/Admin** membuka menu Laporan Salesman. Muncul bagian **Menunggu Validasi ASS** dengan tampilan seperti tabel **Rekap Laporan**: satu baris per pengiriman berisi `DEPO, KODE SALES, NAMA SALES` (plus `NAMA ASS` untuk Manager), kolom **EC** dan **OMSET (jt)** per brand, baris TOTAL, serta kolom `TANGGAL, WAKTU INPUT, STATUS, AKSI VALIDASI` dengan tombol:
-  - **Validasi** → seluruh baris batch dipindahkan otomatis ke sheet **Laporan Salesman** utama (kolom A–I: DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL). Status pending menjadi **TERVALIDASI** beserta nama validator dan waktunya.
-  - **Tolak** → status menjadi **DITOLAK** dan data tidak masuk ke sheet utama.
-- **Salesman** hanya melihat status pending miliknya dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap. Selama status masih **`MENUNGGU VALIDASI`**, salesman pemilik laporan mendapat tombol **Edit** pada kolom AKSI untuk memperbaiki EC/Omset/Tanggal (boleh menambah/mengurangi brand). Perubahan mengganti baris batch tersebut di sheet staging dan status tetap `MENUNGGU VALIDASI`; setelah `TERVALIDASI`/`DITOLAK` laporan tidak bisa diedit lagi. ASS/Manager tidak mengedit laporan pending (hanya Validasi/Tolak).
-- Rekap, KPI, dan tabel Detail hanya menghitung laporan yang sudah **TERVALIDASI** (sheet utama). Fungsi server baru: `validateLaporanPending(batchId, validator)`, `rejectLaporanPending(batchId, validator)`, dan `updateLaporanPendingBatch(batchId, formData, editor)` — perlu **Deploy → New version** setelah paste `Code.gs`.
+- **ASS** (timnya sendiri) atau **Manager/Admin** membuka menu Laporan Salesman. Muncul bagian **Menunggu Validasi ASS** dengan tampilan seperti tabel **Rekap Laporan**: satu baris per pengiriman berisi `DEPO, KODE SALES, NAMA SALES` (plus `NAMA ASS` untuk Manager), kolom **EC** dan **OMSET (jt)** per brand, baris TOTAL, serta kolom `TANGGAL, WAKTU INPUT, STATUS, AKSI`. Validasi dilakukan sekaligus melalui tombol header **Validasi Semua (N)** / **Tolak Semua (N)** (tidak ada validasi per baris):
+  - **Validasi Semua** → seluruh baris pending yang boleh diakses validator dipindahkan otomatis ke sheet **Laporan Salesman** utama (kolom A–I: DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL). Status pending menjadi **TERVALIDASI** beserta nama validator dan waktunya. ASS hanya memproses laporan timnya sendiri; Manager/Admin memproses semua.
+  - **Tolak Semua** → status menjadi **DITOLAK** dan data tidak masuk ke sheet utama.
+- **Salesman** hanya melihat status pending miliknya dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap. Selama status masih **`MENUNGGU VALIDASI`**, salesman pemilik laporan mendapat tombol **Edit** pada kolom AKSI untuk memperbaiki EC/Omset/Tanggal (boleh menambah/mengurangi brand). Perubahan mengganti baris batch tersebut di sheet staging dan status tetap `MENUNGGU VALIDASI`; setelah `TERVALIDASI`/`DITOLAK` laporan tidak bisa diedit lagi. ASS/Manager tidak mengedit laporan pending.
+- Rekap, KPI, dan tabel Detail hanya menghitung laporan yang sudah **TERVALIDASI** (sheet utama). Fungsi server: `validateAllLaporanPending(validator)`, `rejectAllLaporanPending(validator)`, `updateLaporanPendingBatch(batchId, formData, editor)` (fungsi lama `validateLaporanPending`/`rejectLaporanPending` tetap tersedia untuk kompatibilitas API) — perlu **Deploy → New version** setelah paste `Code.gs`.
 - Kolom sheet staging: `BATCH ID, WAKTU INPUT, DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
 
 ## Analisa Harian

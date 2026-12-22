@@ -189,6 +189,21 @@
             transform: translateY(-3px);
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
+        .scorecard-top-group {
+            background-color: #1e293b !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+        .scorecard-top-blank {
+            background-color: #1e293b !important;
+        }
+        #scorecardTable thead th {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        #scorecardTable td {
+            white-space: nowrap;
+        }
         .col-separator-th, .col-separator-td {
             background-color: #ffffff !important;
             width: 12px !important;
@@ -5871,7 +5886,11 @@
                             <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
                             <small class="text-muted" id="laporanPendingSubtitle">Laporan salesman yang baru masuk ke Google Sheet Laporan Salesman setelah divalidasi ASS.</small>
                         </div>
-                        <span class="badge bg-warning text-dark" id="laporanPendingBadge">0 menunggu</span>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-success btn-sm fw-bold d-none" id="laporanPendingValidateAllBtn" onclick="handleValidasiSemuaLaporanPending('VALIDASI')"><i class="fas fa-check-double me-1"></i>Validasi Semua</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm fw-bold d-none" id="laporanPendingRejectAllBtn" onclick="handleValidasiSemuaLaporanPending('TOLAK')"><i class="fas fa-times-circle me-1"></i>Tolak Semua</button>
+                            <span class="badge bg-warning text-dark" id="laporanPendingBadge">0 menunggu</span>
+                        </div>
                     </div>
                     <div id="laporanPendingWrapper">
                         <p class="text-muted text-center py-3">Memuat data validasi...</p>
@@ -6010,7 +6029,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
                     <div>
                         <h2 class="fw-bold text-dark mb-1"><i class="fas fa-clipboard-check me-2 text-primary"></i>SCORECARD</h2>
-                        <p class="text-muted mb-0">Baris 3 Kriteria (Dimerge & Berwarna) | Baris 4 Header | Formatting Angka & Persentase</p>
+                        <p class="text-muted mb-0">Sheet REKAP SC — Baris 2 Grup | Baris 3 Kriteria (Dimerge &amp; Berwarna) | Baris 4 Header | Data mulai baris 6</p>
                     </div>
                     <div class="d-flex flex-column align-items-end">
                         <div class="small fw-bold text-primary mb-1" id="scorecardUpdateDate">Update: Memuat...</div>
@@ -6025,7 +6044,7 @@
 
                 <div class="row mb-4 bg-white p-3 rounded shadow-sm border">
                     <div class="col-md-6 mb-2">
-                        <label for="colASelectScorecard" class="form-label fw-bold small text-secondary">PILIH KATEGORI / DEPO (KOLOM A):</label>
+                        <label for="colASelectScorecard" class="form-label fw-bold small text-secondary">PILIH AREA / DEPO (KOLOM A):</label>
                         <select id="colASelectScorecard" class="form-select shadow-sm" onchange="selectScorecardColAFromDropdown()">
                             <option value="SEMUA">-- Semua Data Scorecard (Kolom A) --</option>
                         </select>
@@ -6034,7 +6053,7 @@
                         <label for="searchInputScorecard" class="form-label fw-bold small text-secondary">PENCARIAN KATA KUNCI:</label>
                         <div class="input-group shadow-sm">
                             <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="searchInputScorecard" class="form-control" placeholder="Cari kata kunci..." onkeyup="filterTable('scorecardTable', 'searchInputScorecard')">
+                            <input type="text" id="searchInputScorecard" class="form-control" placeholder="Cari area, kode, nama salesman, ASS..." onkeyup="filterTable('scorecardTable', 'searchInputScorecard')">
                         </div>
                     </div>
                 </div>
@@ -7094,7 +7113,11 @@
                             <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
                             <small class="text-muted" id="loyaltiUpPendingSubtitle">Input Plan Loyalti 15jt UP dari salesman yang menunggu validasi ASS sebelum masuk ke sheet Plan UP.</small>
                         </div>
-                        <span class="badge bg-warning text-dark" id="loyaltiUpPendingBadge">0 menunggu</span>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-success btn-sm fw-bold d-none" id="loyaltiUpPendingValidateAllBtn" onclick="handleValidasiSemuaLoyaltiPending('planUp', 'VALIDASI')"><i class="fas fa-check-double me-1"></i>Validasi Semua</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm fw-bold d-none" id="loyaltiUpPendingRejectAllBtn" onclick="handleValidasiSemuaLoyaltiPending('planUp', 'TOLAK')"><i class="fas fa-times-circle me-1"></i>Tolak Semua</button>
+                            <span class="badge bg-warning text-dark" id="loyaltiUpPendingBadge">0 menunggu</span>
+                        </div>
                     </div>
                     <div id="loyaltiUpPendingWrapper"></div>
                 </div>
@@ -7149,7 +7172,11 @@
                             <h5 class="fw-bold text-dark mb-1"><i class="fas fa-hourglass-half text-warning me-2"></i>Menunggu Validasi ASS</h5>
                             <small class="text-muted" id="loyaltiDownPendingSubtitle">Input Plan Loyalti 15jt Down dari salesman yang menunggu validasi ASS sebelum masuk ke sheet Plan DOWN.</small>
                         </div>
-                        <span class="badge bg-warning text-dark" id="loyaltiDownPendingBadge">0 menunggu</span>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-success btn-sm fw-bold d-none" id="loyaltiDownPendingValidateAllBtn" onclick="handleValidasiSemuaLoyaltiPending('planDown', 'VALIDASI')"><i class="fas fa-check-double me-1"></i>Validasi Semua</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm fw-bold d-none" id="loyaltiDownPendingRejectAllBtn" onclick="handleValidasiSemuaLoyaltiPending('planDown', 'TOLAK')"><i class="fas fa-times-circle me-1"></i>Tolak Semua</button>
+                            <span class="badge bg-warning text-dark" id="loyaltiDownPendingBadge">0 menunggu</span>
+                        </div>
                     </div>
                     <div id="loyaltiDownPendingWrapper"></div>
                 </div>
@@ -10709,27 +10736,50 @@
     }
 
     // --- SCORECARD LOGIC ---
+    var SCORECARD_CACHE_KEY = 'cache_scorecard_data_v2';
+    var SCORECARD_GROUP_COLORS = [
+      '#475569', '#1e3a8a', '#14532d', '#7c2d12', '#581c87',
+      '#1e40af', '#134e4a', '#831843', '#3b0764', '#78350f',
+      '#374151', '#7c2d12', '#064e3b', '#0f766e', '#1d4ed8'
+    ];
+
+    function updateScorecardUpdateLabel_(data) {
+      var el = document.getElementById('scorecardUpdateDate');
+      if (!el) return;
+      var label = data && (data.updateDate || data.lastUpdate) ? (data.updateDate || data.lastUpdate) : '-';
+      el.innerText = 'Update: ' + label;
+    }
+
     function loadScorecardData(forceRefresh) {
-      var localKey = 'cache_scorecard_data';
-      var cached = localStorage.getItem(localKey);
+      try { localStorage.removeItem('cache_scorecard_data'); } catch (e) {}
+      var cached = localStorage.getItem(SCORECARD_CACHE_KEY);
+      var usedCache = false;
 
       if (cached && !forceRefresh) {
         try {
-          cachedScorecard = JSON.parse(cached);
-          document.getElementById('scorecardUpdateDate').innerText = 'Update: ' + (cachedScorecard.lastUpdate || '-');
-          initScorecardColAAndRender(cachedScorecard);
-        } catch(e) {}
-      } else {
-        showLoader('Memuat Data Scorecard...');
+          var parsed = JSON.parse(cached);
+          if (parsed && parsed.success && parsed.structureVersion === 2) {
+            cachedScorecard = parsed;
+            updateScorecardUpdateLabel_(cachedScorecard);
+            initScorecardColAAndRender(cachedScorecard);
+            usedCache = true;
+          } else {
+            localStorage.removeItem(SCORECARD_CACHE_KEY);
+          }
+        } catch (e) {
+          localStorage.removeItem(SCORECARD_CACHE_KEY);
+        }
       }
+
+      if (!usedCache) showLoader('Memuat Data Scorecard...');
 
       google.script.run
         .withSuccessHandler(function(response) {
           hideLoader();
           if (response && response.success) {
             cachedScorecard = response;
-            localStorage.setItem(localKey, JSON.stringify(response));
-            document.getElementById('scorecardUpdateDate').innerText = 'Update: ' + (response.lastUpdate || '-');
+            try { localStorage.setItem(SCORECARD_CACHE_KEY, JSON.stringify(response)); } catch (e) {}
+            updateScorecardUpdateLabel_(response);
             initScorecardColAAndRender(response);
           } else {
             alert('Gagal memuat Scorecard: ' + (response ? response.message : 'Respon kosong'));
@@ -10742,66 +10792,148 @@
         .getScorecardData();
     }
 
+    function escapeScorecardHtml_(value) {
+      return String(value === undefined || value === null ? "" : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isScorecardAdminUser_(user) {
+      if (!user) return false;
+      return isLaporanAdminUser(user) || canViewAllDepoLoyalti_(user);
+    }
+
+    // Cakupan baris Scorecard mengikuti role:
+    // - Manager/Admin (1005): semua baris
+    // - ASS (1001-1004, 1006): hanya timnya sendiri (kolom ASS / NAMA ASS + daftar salesman)
+    // - Salesman: hanya baris miliknya (cocok KODE / NAMA)
+    function rowBelongsToScorecardUser_(row, user) {
+      if (!user) return false;
+      if (isScorecardAdminUser_(user)) return true;
+
+      var assName = getLoggedInAssdaName(user);
+      if (assName) {
+        var assLower = String(assName).toLowerCase().trim();
+        var rowNama = row[2] !== undefined && row[2] !== null ? String(row[2]).toLowerCase().trim() : '';
+        var rowAss = row[3] !== undefined && row[3] !== null ? String(row[3]).toLowerCase().trim() : '';
+        if (rowAss === assLower || rowNama === assLower) return true;
+
+        var cfg = (typeof assdaConfig !== 'undefined' && assdaConfig && assdaConfig[assName]) ? assdaConfig[assName] : null;
+        if (cfg && cfg.salesman) {
+          for (var i = 0; i < cfg.salesman.length; i++) {
+            var sales = cfg.salesman[i];
+            if (isExactSalesmanMatch(row[2], { kdSls: sales, namaSls: sales })) return true;
+          }
+        }
+        return false;
+      }
+
+      return rowBelongsToSalesman(row, user);
+    }
+
+    function buildScorecardGroupsFromRow_(rowValues, startIndex, emptyCols) {
+      var groups = [];
+      if (!rowValues) return groups;
+      var n = rowValues.length;
+      for (var c = Math.max(0, startIndex || 0); c < n; c++) {
+        if (emptyCols[c]) continue;
+        var text = rowValues[c] !== undefined && rowValues[c] !== null ? String(rowValues[c]).trim() : "";
+        if (!text) continue;
+        var span = 1;
+        var next = c + 1;
+        while (next < n && !emptyCols[next]) {
+          var nextText = rowValues[next] !== undefined && rowValues[next] !== null ? String(rowValues[next]).trim() : "";
+          if (nextText !== "") break;
+          span++;
+          next++;
+        }
+        groups.push({ start: c, span: span, text: text });
+        c = next - 1;
+      }
+      return groups;
+    }
+
     function initScorecardColAAndRender(data) {
       if (!data || !data.rows || data.rows.length === 0) {
+        var emptySelect = document.getElementById('colASelectScorecard');
+        if (emptySelect) emptySelect.innerHTML = '<option value="SEMUA">-- Semua Data Scorecard --</option>';
+        var emptyCards = document.getElementById('scorecard-cards-grid');
+        if (emptyCards) { emptyCards.style.display = 'none'; emptyCards.innerHTML = ''; }
         renderFilteredScorecardTable();
         return;
       }
 
-      var colASet = new Set();
-      var colACounts = {};
+      var visibleRows = data.rows.filter(function(row) {
+        return rowBelongsToScorecardUser_(row, currentUserSession);
+      });
 
-      data.rows.forEach(function(row) {
+      var colASet = {};
+      var colACounts = {};
+      visibleRows.forEach(function(row) {
         var val = row[0] !== undefined && row[0] !== null ? String(row[0]).trim() : "";
         if (val !== "") {
-          colASet.add(val);
+          colASet[val] = true;
           colACounts[val] = (colACounts[val] || 0) + 1;
         }
       });
 
-      var colAVals = Array.from(colASet).sort();
-      var isAdmin = isAdminUser(currentUserSession);
+      var colAVals = Object.keys(colASet).sort();
+      var isAdmin = isScorecardAdminUser_(currentUserSession);
 
-      if (!isAdmin && currentUserSession && currentUserSession.depo) {
-        var uDepo = currentUserSession.depo.toLowerCase();
-        var uDepoShort = uDepo.replace("pma", "").trim();
-        var filteredVals = colAVals.filter(function(item) {
-          var itLower = item.toLowerCase();
-          return itLower.indexOf(uDepo) !== -1 || itLower.indexOf(uDepoShort) !== -1 || uDepo.indexOf(itLower) !== -1;
-        });
-        if (filteredVals.length > 0) colAVals = filteredVals;
+      if (isAdmin) {
+        if (currentScorecardColA !== 'SEMUA' && colAVals.indexOf(currentScorecardColA) === -1) {
+          currentScorecardColA = 'SEMUA';
+        }
+      } else {
+        if (!colAVals.length) {
+          currentScorecardColA = 'SEMUA';
+        } else if (currentScorecardColA === 'SEMUA' || colAVals.indexOf(currentScorecardColA) === -1) {
+          currentScorecardColA = colAVals[0];
+        }
       }
 
-      var selectHtml = isAdmin ? '<option value="SEMUA">-- Semua Data Scorecard (' + data.rows.length + ' baris) --</option>' : '';
+      var selectHtml = '';
+      if (isAdmin) {
+        selectHtml += '<option value="SEMUA">-- Semua Data Scorecard (' + visibleRows.length + ' baris) --</option>';
+      }
       colAVals.forEach(function(item) {
-        selectHtml += '<option value="' + escapeQuotes(item) + '">' + item + ' (' + colACounts[item] + ' item)</option>';
+        selectHtml += '<option value="' + escapeScorecardHtml_(item) + '">' + escapeScorecardHtml_(item) + ' (' + colACounts[item] + ' item)</option>';
       });
-      var colASelect = document.getElementById('colASelectScorecard');
-      colASelect.innerHTML = selectHtml;
 
-      if (colAVals.length > 0 && !isAdmin) {
-        currentScorecardColA = colAVals[0];
+      var colASelect = document.getElementById('colASelectScorecard');
+      if (colASelect) {
+        colASelect.innerHTML = selectHtml;
+        if (currentScorecardColA !== 'SEMUA' && colAVals.indexOf(currentScorecardColA) !== -1) {
+          colASelect.value = currentScorecardColA;
+        } else if (isAdmin) {
+          colASelect.value = 'SEMUA';
+        }
       }
 
       var cardsGrid = document.getElementById('scorecard-cards-grid');
-
-      if (isAdmin) {
-        cardsGrid.style.display = 'flex';
-        var gridHtml = '';
-        colAVals.forEach(function(item) {
-          gridHtml += '<div class="col-md-4 col-lg-3 mb-3">' +
-            '<div class="card scorecard-card shadow-sm p-3 h-100" onclick="clickScorecardCard(\'' + escapeQuotes(item) + '\')">' +
-              '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                '<h6 class="fw-bold text-dark mb-0">' + item + '</h6>' +
-                '<span class="badge bg-primary rounded-pill">' + colACounts[item] + ' baris</span>' +
+      if (cardsGrid) {
+        if (isAdmin) {
+          cardsGrid.style.display = 'flex';
+          var gridHtml = '';
+          colAVals.forEach(function(item) {
+            gridHtml += '<div class="col-md-4 col-lg-3 mb-3">' +
+              '<div class="card scorecard-card shadow-sm p-3 h-100" onclick="clickScorecardCard(\'' + escapeQuotes(item) + '\')">' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                  '<h6 class="fw-bold text-dark mb-0">' + escapeScorecardHtml_(item) + '</h6>' +
+                  '<span class="badge bg-primary rounded-pill">' + colACounts[item] + ' baris</span>' +
+                '</div>' +
+                '<small class="text-muted"><i class="fas fa-arrow-right text-primary me-1"></i>Klik untuk lihat detail</small>' +
               '</div>' +
-              '<small class="text-muted"><i class="fas fa-arrow-right text-primary me-1"></i>Klik untuk lihat detail</small>' +
-            '</div>' +
-          '</div>';
-        });
-        cardsGrid.innerHTML = gridHtml;
-      } else {
-        cardsGrid.style.display = 'none';
+            '</div>';
+          });
+          cardsGrid.innerHTML = gridHtml;
+        } else {
+          cardsGrid.style.display = 'none';
+          cardsGrid.innerHTML = '';
+        }
       }
 
       renderFilteredScorecardTable();
@@ -10809,9 +10941,11 @@
 
     function clickScorecardCard(colAVal) {
       currentScorecardColA = colAVal;
-      document.getElementById('colASelectScorecard').value = colAVal;
+      var selectEl = document.getElementById('colASelectScorecard');
+      if (selectEl) selectEl.value = colAVal;
       renderFilteredScorecardTable();
-      document.getElementById('scorecard-detail-title').scrollIntoView({ behavior: 'smooth' });
+      var detail = document.getElementById('scorecard-detail-title');
+      if (detail && detail.scrollIntoView) detail.scrollIntoView({ behavior: 'smooth' });
     }
 
     function selectScorecardColAFromDropdown() {
@@ -10819,137 +10953,179 @@
       renderFilteredScorecardTable();
     }
 
-    function isColumnCompletelyEmpty(cIndex, headers, filteredRows) {
-      var hVal = headers[cIndex];
-      var headerEmpty = (!hVal || String(hVal).trim() === "");
-      if (!headerEmpty) return false;
+    function formatCellValScorecard(val, idx, headers) {
+      if (val === "" || val === null || val === undefined) return "";
+      // Data dari server sudah berupa display value sheet (mis. "41.5%", "1,615,207,094").
+      if (typeof val === "string") return val.trim();
 
-      return filteredRows.every(function(row) {
-        var cellVal = row[cIndex];
-        return cellVal === "" || cellVal === null || cellVal === undefined || String(cellVal).trim() === "";
-      });
+      var num = Number(val);
+      if (!isFinite(num)) return String(val);
+
+      var header = headers && headers[idx] !== undefined && headers[idx] !== null
+        ? String(headers[idx]).trim().toUpperCase()
+        : "";
+      if (header.indexOf("%") !== -1) {
+        var pct = Math.abs(num) <= 1.5 ? num * 100 : num;
+        return (Math.round(pct * 100) / 100).toFixed(2).replace(/\.?0+$/, "") + "%";
+      }
+      if (header === "TARGET" || header === "REAL" || header === "ROA" || header === "TGT") {
+        return Math.round(num).toLocaleString("en-US");
+      }
+      return String(val);
     }
 
     function renderFilteredScorecardTable() {
       if (!cachedScorecard) return;
-      var criteria = cachedScorecard.criteria;
-      var headers = cachedScorecard.headers;
-      var rows = cachedScorecard.rows;
+      var criteria = cachedScorecard.criteria || [];
+      var headers = cachedScorecard.headers || [];
+      var rows = cachedScorecard.rows || [];
 
       var wrapper = document.getElementById('table-wrapper-scorecard');
-      if (!headers || headers.length === 0 || !rows || rows.length === 0) {
+      if (!wrapper) return;
+      if (!headers.length || !rows.length) {
         wrapper.innerHTML = '<p class="text-muted text-center py-5">Tidak ada data Scorecard.</p>';
         return;
       }
 
-      var filteredRows = rows.filter(function(row) {
-        if (!isAdminUser(currentUserSession)) {
-          if (!rowBelongsToSalesman(row, currentUserSession)) return false;
-        }
-
-        if (currentScorecardColA === 'SEMUA') return true;
-        var colAVal = row[0] !== undefined && row[0] !== null ? String(row[0]).trim().toLowerCase() : "";
-        var selLower = currentScorecardColA.toLowerCase().trim();
-        var selShort = selLower.replace("pma", "").trim();
-
-        return colAVal.indexOf(selLower) !== -1 || colAVal.indexOf(selShort) !== -1 || selLower.indexOf(colAVal) !== -1;
+      var visibleRows = rows.filter(function(row) {
+        return rowBelongsToScorecardUser_(row, currentUserSession);
       });
 
-      document.getElementById('scorecard-detail-title').innerHTML = '<i class="fas fa-list me-2"></i>Detail Scorecard Tabel: <b>' + currentScorecardColA + '</b> (' + filteredRows.length + ' Baris)';
+      var filteredRows = visibleRows.filter(function(row) {
+        if (currentScorecardColA === 'SEMUA') return true;
+        var colAVal = row[0] !== undefined && row[0] !== null ? String(row[0]).trim().toLowerCase() : "";
+        var selLower = String(currentScorecardColA).toLowerCase().trim();
+        return colAVal === selLower;
+      });
+
+      var detailTitle = document.getElementById('scorecard-detail-title');
+      if (detailTitle) {
+        detailTitle.innerHTML = '<i class="fas fa-list me-2"></i>Detail Scorecard Tabel: <b>' + escapeScorecardHtml_(currentScorecardColA) + '</b> (' + filteredRows.length + ' Baris)';
+      }
 
       if (filteredRows.length === 0) {
-        wrapper.innerHTML = '<p class="text-muted text-center py-5">Tidak ada data Scorecard untuk akun Salesman Anda.</p>';
+        wrapper.innerHTML = '<p class="text-muted text-center py-5">Tidak ada data Scorecard untuk akun Anda.</p>';
         return;
       }
 
-      var mergeMap = { 5: 3, 8: 3, 11: 3, 16: 2, 18: 2, 20: 2, 23: 3, 27: 3, 31: 3, 34: 3, 37: 3, 42: 3, 46: 3};
-      var groupColors = { 5: '#1e3a8a', 8: '#14532d', 11: '#7c2d12', 16: '#581c87', 18: '#134e4a', 20: '#831843', 23: '#1e40af', 27: '#3b0764', 31: '#78350f', 34: '#374151', 37: '#831843', 42: '#064e3b', 46: '#1d4ed8'};
+      var width = headers.length;
+      var emptyCols = [];
+      var separatorMap = {};
+      if (cachedScorecard.separatorCols && cachedScorecard.separatorCols.length) {
+        cachedScorecard.separatorCols.forEach(function(c) { separatorMap[c] = true; });
+      }
+      for (var c0 = 0; c0 < width; c0++) {
+        if (separatorMap[c0]) { emptyCols[c0] = true; continue; }
+        var headerEmpty = !headers[c0] || String(headers[c0]).trim() === "";
+        var critEmpty = !criteria[c0] || String(criteria[c0]).trim() === "";
+        if (!headerEmpty || !critEmpty) { emptyCols[c0] = false; continue; }
+        var allEmpty = true;
+        for (var rr0 = 0; rr0 < filteredRows.length; rr0++) {
+          var cell0 = filteredRows[rr0][c0];
+          if (cell0 !== undefined && cell0 !== null && String(cell0).trim() !== "") { allEmpty = false; break; }
+        }
+        emptyCols[c0] = allEmpty;
+      }
+
+      var firstMetricCol = typeof cachedScorecard.firstMetricCol === 'number' ? cachedScorecard.firstMetricCol : 0;
+      if (firstMetricCol < 0 || firstMetricCol > width) firstMetricCol = 0;
+
+      var topGroups = cachedScorecard.topGroups && cachedScorecard.topGroups.length
+        ? cachedScorecard.topGroups.slice()
+        : buildScorecardGroupsFromRow_(cachedScorecard.topRow, firstMetricCol, emptyCols);
+      var criteriaGroups = cachedScorecard.criteriaGroups && cachedScorecard.criteriaGroups.length
+        ? cachedScorecard.criteriaGroups.slice()
+        : buildScorecardGroupsFromRow_(criteria, 0, emptyCols);
+
+      var topGroupMap = {};
+      topGroups.forEach(function(g) {
+        if (g && g.span > 0) topGroupMap[g.start] = g;
+      });
+      var criteriaGroupMap = {};
+      var criteriaGroupOrder = {};
+      criteriaGroups.slice().sort(function(a, b) { return a.start - b.start; }).forEach(function(g, idx) {
+        if (g && g.span > 0) {
+          criteriaGroupMap[g.start] = g;
+          criteriaGroupOrder[g.start] = idx;
+        }
+      });
 
       var html = '<div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="scorecardTable"><thead>';
 
+      // Baris header 1: grup atas (baris 2 sheet) + info UPDATE DBASE.
+      var infoLabel = cachedScorecard.infoLabel || 'UPDATE DBASE';
+      var updateDate = cachedScorecard.updateDate || cachedScorecard.lastUpdate || '';
+      html += '<tr>';
+      if (firstMetricCol > 0) {
+        html += '<th colspan="' + firstMetricCol + '" class="text-center align-middle scorecard-top-group">' +
+          escapeScorecardHtml_(infoLabel) + (updateDate ? ' — ' + escapeScorecardHtml_(updateDate) : '') + '</th>';
+      }
+      for (var c1 = firstMetricCol; c1 < width; c1++) {
+        if (emptyCols[c1]) {
+          html += '<th class="col-separator-th"></th>';
+        } else if (topGroupMap[c1]) {
+          var tg = topGroupMap[c1];
+          var tgSpan = Math.min(tg.span, width - c1);
+          html += '<th colspan="' + tgSpan + '" class="text-center align-middle scorecard-top-group">' + escapeScorecardHtml_(tg.text) + '</th>';
+          c1 += tgSpan - 1;
+        } else {
+          html += '<th class="scorecard-top-blank"></th>';
+        }
+      }
+      html += '</tr>';
+
+      // Baris header 2: kriteria (baris 3 sheet) dengan warna per grup.
       if (criteria && criteria.length > 0) {
         html += '<tr>';
-        for (var c = 0; c < headers.length; c++) {
-          var emptyCol = isColumnCompletelyEmpty(c, headers, filteredRows);
-
-          if (emptyCol && !mergeMap[c]) {
+        for (var c2 = 0; c2 < width; c2++) {
+          if (emptyCols[c2]) {
             html += '<th class="col-separator-th"></th>';
-          } else if (mergeMap[c]) {
-            var span = mergeMap[c];
-            var bgColor = groupColors[c] || '#6c757d';
-
-            var critText = '';
-            for (var k = c; k < c + span && k < criteria.length; k++) {
-              if (criteria[k] !== undefined && criteria[k] !== null && String(criteria[k]).trim() !== "") {
-                critText = criteria[k];
-                break;
-              }
-            }
-            if (!critText && criteria[c] !== undefined) critText = criteria[c];
-
-            html += '<th colspan="' + span + '" style="background-color: ' + bgColor + ' !important; color: #ffffff !important;" class="text-center align-middle">' + critText + '</th>';
-            c += (span - 1);
+          } else if (criteriaGroupMap[c2]) {
+            var cg = criteriaGroupMap[c2];
+            var cgSpan = Math.min(cg.span, width - c2);
+            var colorIdx = criteriaGroupOrder[c2] % SCORECARD_GROUP_COLORS.length;
+            var bgColor = SCORECARD_GROUP_COLORS[colorIdx];
+            html += '<th colspan="' + cgSpan + '" style="background-color: ' + bgColor + ' !important; color: #ffffff !important;" class="text-center align-middle">' + escapeScorecardHtml_(cg.text) + '</th>';
+            c2 += cgSpan - 1;
           } else {
-            var critText = (criteria[c] !== undefined && criteria[c] !== null && String(criteria[c]).trim() !== "") ? criteria[c] : '';
-            html += '<th class="bg-secondary text-white text-center align-middle">' + critText + '</th>';
+            var critText = criteria[c2] !== undefined && criteria[c2] !== null ? String(criteria[c2]).trim() : '';
+            html += '<th class="bg-secondary text-white text-center align-middle">' + escapeScorecardHtml_(critText) + '</th>';
           }
         }
         html += '</tr>';
       }
 
+      // Baris header 3: header kolom (baris 4 sheet).
       html += '<tr>';
-      headers.forEach(function(h, cIdx) {
-        var emptyCol = isColumnCompletelyEmpty(cIdx, headers, filteredRows);
-        if (emptyCol) {
+      for (var c3 = 0; c3 < width; c3++) {
+        if (emptyCols[c3]) {
           html += '<th class="col-separator-th"></th>';
         } else {
-          html += '<th class="text-center align-middle">' + (h || '') + '</th>';
+          html += '<th class="text-center align-middle">' + escapeScorecardHtml_(headers[c3] || '') + '</th>';
         }
-      });
+      }
       html += '</tr></thead><tbody>';
 
       filteredRows.forEach(function(row, rIdx) {
-        var bgColor = (rIdx % 2 === 0) ? '#ffffff' : '#e6f0fa';
-        html += '<tr style="background-color: ' + bgColor + ' !important;">';
-        headers.forEach(function(_, idx) {
-          var emptyCol = isColumnCompletelyEmpty(idx, headers, filteredRows);
-
-          if (emptyCol) {
+        var kodeRow = row[1] !== undefined && row[1] !== null ? String(row[1]).trim() : '';
+        var isAggregate = /^100[1-6]$/.test(kodeRow);
+        var bgColor = isAggregate ? '#fff7e6' : ((rIdx % 2 === 0) ? '#ffffff' : '#e6f0fa');
+        var extraStyle = isAggregate ? ' font-weight: 600;' : '';
+        html += '<tr style="background-color: ' + bgColor + ' !important;' + extraStyle + '">';
+        for (var idx = 0; idx < width; idx++) {
+          if (emptyCols[idx]) {
             html += '<td class="col-separator-td"></td>';
           } else {
-            var val = row[idx] !== undefined && row[idx] !== null ? row[idx] : '';
-            val = formatCellValScorecard(val, idx);
-            html += '<td style="background-color: ' + bgColor + ' !important;" class="text-center align-middle">' + val + '</td>';
+            var rawVal = row[idx] !== undefined && row[idx] !== null ? row[idx] : '';
+            var val = formatCellValScorecard(rawVal, idx, headers);
+            html += '<td style="background-color: ' + bgColor + ' !important;' + extraStyle + '" class="text-center align-middle">' + escapeScorecardHtml_(val) + '</td>';
           }
-        });
+        }
         html += '</tr>';
       });
 
       html += '</tbody></table></div>';
       wrapper.innerHTML = html;
-    }
-
-    function formatCellValScorecard(val, idx) {
-      if (val === "" || val === null || val === undefined) return "";
-
-      var numberCols = [5, 6, 8, 9, 11, 12, 15, 16, 18, 20, 23, 24, 27, 28, 30, 31, 32, 33, 36, 37, 38, 39, 40, 45, 46, 47, 50, 51];
-      var percentCols = [7, 10, 13, 17, 19, 21, 25, 29, 34, 41, 52];
-
-      if (numberCols.indexOf(idx) !== -1) {
-        var num = Number(val);
-        return !isNaN(num) && val !== "" ? Math.round(num).toLocaleString() : val;
-      }
-
-      if (percentCols.indexOf(idx) !== -1) {
-        var num = Number(val);
-        if (!isNaN(num) && val !== "") {
-          var pctNum = (num <= 20 && num >= -20) ? (num * 100) : num;
-          return pctNum.toFixed(1) + "%";
-        }
-        return val;
-      }
-
-      return val;
     }
 
     // --- KOMPETISI LOGIC ---
@@ -12195,6 +12371,19 @@
       return order.map(function(id) { return groups[id]; });
     }
 
+    function setPendingBulkButtons_(validateBtnId, rejectBtnId, show, waiting) {
+      var validateBtn = document.getElementById(validateBtnId);
+      var rejectBtn = document.getElementById(rejectBtnId);
+      if (validateBtn) {
+        validateBtn.classList.toggle('d-none', !show);
+        if (show) validateBtn.innerHTML = '<i class="fas fa-check-double me-1"></i>Validasi Semua (' + waiting + ')';
+      }
+      if (rejectBtn) {
+        rejectBtn.classList.toggle('d-none', !show);
+        if (show) rejectBtn.innerHTML = '<i class="fas fa-times-circle me-1"></i>Tolak Semua (' + waiting + ')';
+      }
+    }
+
     function renderLaporanPendingValidasi() {
       var section = document.getElementById('laporanPendingSection');
       var wrapper = document.getElementById('laporanPendingWrapper');
@@ -12211,6 +12400,7 @@
         section.style.display = 'none';
         wrapper.innerHTML = '';
         if (badge) badge.textContent = '0 menunggu';
+        setPendingBulkButtons_('laporanPendingValidateAllBtn', 'laporanPendingRejectAllBtn', false, 0);
         return;
       }
       section.style.display = '';
@@ -12220,9 +12410,10 @@
         badge.textContent = waiting + ' menunggu';
         badge.className = waiting ? 'badge bg-warning text-dark' : 'badge bg-secondary';
       }
+      setPendingBulkButtons_('laporanPendingValidateAllBtn', 'laporanPendingRejectAllBtn', canValidate && waiting > 0, waiting);
       if (subtitle) {
         subtitle.textContent = canValidate
-          ? 'Total EC & Omset laporan salesman yang menunggu validasi ASS. Klik Validasi agar laporan otomatis masuk ke Google Sheet Laporan Salesman.'
+          ? 'Total EC & Omset laporan salesman yang menunggu validasi ASS. Gunakan tombol Validasi Semua untuk memproses seluruh laporan sekaligus agar otomatis masuk ke Google Sheet Laporan Salesman.'
           : 'Laporan Anda baru masuk ke Google Sheet Laporan Salesman setelah divalidasi ASS.';
       }
 
@@ -12239,7 +12430,7 @@
         '<th rowspan="2">TANGGAL</th>' +
         '<th rowspan="2">WAKTU INPUT</th>' +
         '<th rowspan="2">STATUS</th>' +
-        (canValidate ? '<th rowspan="2">AKSI VALIDASI</th>' : '<th rowspan="2">AKSI</th>') +
+        '<th rowspan="2">AKSI</th>' +
         '</tr><tr>';
       LAPORAN_EC_BRANDS.forEach(function(brand) {
         html += '<th class="laporan-th-ec">' + escapeLaporanHtml(brand) + '</th>';
@@ -12275,25 +12466,12 @@
           statusBadge = '<span class="badge bg-danger">DITOLAK</span>' +
             (g.validatedBy ? '<div class="small text-muted mt-1">oleh ' + escapeLaporanHtml(g.validatedBy) + '</div>' : '');
         }
-        var actionHtml = '';
-        if (canValidate) {
-          if (g.statusKey === 'pending') {
-            actionHtml = '<td class="text-center">' +
-              '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
-                '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'VALIDASI\')" title="Validasi & masukkan ke Google Sheet"><i class="fas fa-check me-1"></i>Validasi</button>' +
-                '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLaporanPending(\'' + g.batchId + '\', \'TOLAK\')" title="Tolak laporan"><i class="fas fa-times me-1"></i>Tolak</button>' +
-              '</div>' +
-            '</td>';
-          } else {
-            actionHtml = '<td class="text-center text-muted small">-</td>';
-          }
-        } else if (g.statusKey === 'pending') {
+        var actionHtml = '<td class="text-center text-muted small">-</td>';
+        if (!canValidate && g.statusKey === 'pending') {
           // Salesman dapat mengedit laporannya sendiri selama masih MENUNGGU VALIDASI ASS.
           actionHtml = '<td class="text-center">' +
             '<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold" onclick="openLaporanPendingEditModal(\'' + g.batchId + '\')" title="Edit laporan sebelum divalidasi ASS"><i class="fas fa-pen me-1"></i>Edit</button>' +
           '</td>';
-        } else {
-          actionHtml = '<td class="text-center text-muted small">-</td>';
         }
         html += '<td class="text-center">' + escapeLaporanHtml(formatLaporanDateDisplay(g.tanggal)) + '</td>' +
           '<td class="text-center">' + escapeLaporanHtml(g.waktuInput || '-') + '</td>' +
@@ -12316,18 +12494,26 @@
       wrapper.innerHTML = html;
     }
 
-    function handleValidasiLaporanPending(batchId, aksi) {
+    function handleValidasiSemuaLaporanPending(aksi) {
       var isTolak = String(aksi || '').toUpperCase() === 'TOLAK';
+      var pendingGroups = buildLaporanPendingGroups_().filter(function(g) {
+        return g.statusKey === 'pending';
+      });
+      if (!pendingGroups.length) {
+        alert('Tidak ada laporan yang menunggu validasi.');
+        return;
+      }
+
       var confirmMsg = isTolak
-        ? 'Tolak laporan ini? Laporan tidak akan masuk ke Google Sheet Laporan Salesman.'
-        : 'Validasi laporan ini dan masukkan datanya ke Google Sheet Laporan Salesman?';
+        ? 'Tolak SEMUA (' + pendingGroups.length + ') laporan yang menunggu validasi? Semua laporan tersebut tidak akan masuk ke Google Sheet Laporan Salesman.'
+        : 'Validasi SEMUA (' + pendingGroups.length + ') laporan yang menunggu validasi dan masukkan datanya ke Google Sheet Laporan Salesman?';
       if (!confirm(confirmMsg)) return;
 
       if (!currentUserSession) {
         alert('Sesi login tidak ditemukan. Silakan login kembali.');
         return;
       }
-      var targetFn = isTolak ? 'rejectLaporanPending' : 'validateLaporanPending';
+      var targetFn = isTolak ? 'rejectAllLaporanPending' : 'validateAllLaporanPending';
       if (!hasLaporanServerFunction(targetFn)) {
         alert('Fungsi validasi server (' + targetFn + ') belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
         return;
@@ -12339,13 +12525,15 @@
         divisi: currentUserSession.divisi || ''
       };
 
-      showLoader(isTolak ? 'Menolak laporan...' : 'Memvalidasi laporan...');
+      showLoader(isTolak ? 'Menolak semua laporan...' : 'Memvalidasi semua laporan...');
       var runner = google.script.run
         .withSuccessHandler(function(res) {
           hideLoader();
-          if (res && res.message) showInfoToast(res.message);
           if (res && res.success) {
+            if (res.message) { try { showInfoToast(res.message); } catch (toastErr) {} }
             loadLaporanSalesmanData(true);
+          } else {
+            alert(res && res.message ? res.message : 'Gagal memproses validasi.');
           }
         })
         .withFailureHandler(function(err) {
@@ -12354,11 +12542,11 @@
         });
 
       try {
-        if (isTolak) runner.rejectLaporanPending(batchId, validator);
-        else runner.validateLaporanPending(batchId, validator);
+        if (isTolak) runner.rejectAllLaporanPending(validator);
+        else runner.validateAllLaporanPending(validator);
       } catch (err) {
         hideLoader();
-        alert('Fungsi validasi laporan gagal dipanggil: ' + err.message);
+        alert('Fungsi validasi semua laporan gagal dipanggil: ' + err.message);
       }
     }
 
@@ -13128,6 +13316,7 @@
         section.style.display = 'none';
         wrapper.innerHTML = '';
         if (badge) badge.textContent = '0 menunggu';
+        setPendingBulkButtons_(prefix + 'ValidateAllBtn', prefix + 'RejectAllBtn', false, 0);
         return;
       }
 
@@ -13137,6 +13326,7 @@
         section.style.display = 'none';
         wrapper.innerHTML = '';
         if (badge) badge.textContent = '0 menunggu';
+        setPendingBulkButtons_(prefix + 'ValidateAllBtn', prefix + 'RejectAllBtn', false, 0);
         return;
       }
       section.style.display = '';
@@ -13151,10 +13341,11 @@
         badge.textContent = waiting + ' menunggu';
         badge.className = waiting ? 'badge bg-warning text-dark' : 'badge bg-secondary';
       }
+      setPendingBulkButtons_(prefix + 'ValidateAllBtn', prefix + 'RejectAllBtn', canValidate && waiting > 0, waiting);
       var planLabel = key === 'planUp' ? 'UP' : 'DOWN';
       if (subtitle) {
         subtitle.textContent = canValidate
-          ? 'Input Plan Loyalti 15jt ' + planLabel + ' dari salesman yang menunggu validasi ASS. Klik Validasi agar data otomatis masuk ke sheet Plan ' + planLabel + '.'
+          ? 'Input Plan Loyalti 15jt ' + planLabel + ' dari salesman yang menunggu validasi ASS. Gunakan tombol Validasi Semua untuk memproses seluruh data sekaligus agar otomatis masuk ke sheet Plan ' + planLabel + '.'
           : 'Input Plan Loyalti 15jt ' + planLabel + ' Anda menunggu validasi ASS. Data baru masuk ke sheet Plan ' + planLabel + ' setelah divalidasi.';
       }
 
@@ -13170,7 +13361,6 @@
         '<th class="text-end">REAL (jt)</th>' +
         (key === 'planUp' ? '<th>KETERANGAN</th>' : '') +
         '<th>STATUS</th>' +
-        '<th>AKSI</th>' +
         '</tr></thead><tbody>';
 
       items.forEach(function(item) {
@@ -13181,17 +13371,6 @@
             (item.validatedBy ? '<div class="small text-muted mt-1">oleh ' + escapeLaporanHtml(item.validatedBy) + '</div>' : '');
         } else if (statusKey === 'validated') {
           statusBadge = '<span class="badge bg-success">TERVALIDASI</span>';
-        }
-
-        var actionHtml = '<td class="text-center text-muted small">-</td>';
-        if (canValidate && statusKey === 'pending') {
-          var safeBatch = String(item.batchId || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          actionHtml = '<td class="text-center">' +
-            '<div class="d-flex gap-1 justify-content-center flex-wrap">' +
-              '<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLoyaltiPending(\'' + key + '\', \'' + safeBatch + '\', \'VALIDASI\')" title="Validasi & masukkan ke sheet Plan"><i class="fas fa-check me-1"></i>Validasi</button>' +
-              '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" onclick="handleValidasiLoyaltiPending(\'' + key + '\', \'' + safeBatch + '\', \'TOLAK\')" title="Tolak data"><i class="fas fa-times me-1"></i>Tolak</button>' +
-            '</div>' +
-          '</td>';
         }
 
         var planText = item.plan === '' || item.plan === null || item.plan === undefined ? '-' : formatLaporanNumber(parseLaporanNumber(item.plan));
@@ -13209,7 +13388,6 @@
           '<td class="text-end">' + realText + '</td>' +
           (key === 'planUp' ? '<td>' + escapeLaporanHtml(item.keterangan || '-') + '</td>' : '') +
           '<td class="text-center">' + statusBadge + '</td>' +
-          actionHtml +
           '</tr>';
       });
 
@@ -13217,19 +13395,29 @@
       wrapper.innerHTML = html;
     }
 
-    function handleValidasiLoyaltiPending(key, batchId, aksi) {
+    function handleValidasiSemuaLoyaltiPending(key, aksi) {
+      if (key !== 'planUp' && key !== 'planDown') return;
       var isTolak = String(aksi || '').toUpperCase() === 'TOLAK';
       var planLabel = key === 'planUp' ? 'UP' : 'DOWN';
+      var jenis = key === 'planUp' ? 'UP' : 'DOWN';
+      var pendingItems = getLoyaltiPendingVisibleItems_(key).filter(function(item) {
+        return getLoyaltiPendingStatusKey_(item.status) === 'pending';
+      });
+      if (!pendingItems.length) {
+        alert('Tidak ada data Plan Loyalti 15jt ' + planLabel + ' yang menunggu validasi.');
+        return;
+      }
+
       var confirmMsg = isTolak
-        ? 'Tolak data Plan Loyalti 15jt ' + planLabel + ' ini? Data tidak akan masuk ke sheet Plan.'
-        : 'Validasi data Plan Loyalti 15jt ' + planLabel + ' ini dan masukkan ke sheet Plan?';
+        ? 'Tolak SEMUA (' + pendingItems.length + ') data Plan Loyalti 15jt ' + planLabel + ' yang menunggu validasi? Semua data tersebut tidak akan masuk ke sheet Plan.'
+        : 'Validasi SEMUA (' + pendingItems.length + ') data Plan Loyalti 15jt ' + planLabel + ' dan masukkan ke sheet Plan?';
       if (!confirm(confirmMsg)) return;
 
       if (!currentUserSession) {
         alert('Sesi login tidak ditemukan. Silakan login kembali.');
         return;
       }
-      var targetFn = isTolak ? 'rejectLoyaltiPending' : 'validateLoyaltiPending';
+      var targetFn = isTolak ? 'rejectAllLoyaltiPending' : 'validateAllLoyaltiPending';
       if (!hasLaporanServerFunction(targetFn)) {
         alert('Fungsi validasi server (' + targetFn + ') belum tersedia di deployment. Paste Code.gs terbaru, simpan, lalu Deploy versi baru.');
         return;
@@ -13242,7 +13430,7 @@
         depo: currentUserSession.depo || ''
       };
 
-      showLoader(isTolak ? 'Menolak data Plan Loyalti...' : 'Memvalidasi Plan Loyalti...');
+      showLoader(isTolak ? 'Menolak semua data Plan Loyalti...' : 'Memvalidasi semua data Plan Loyalti...');
       var runner = google.script.run
         .withSuccessHandler(function(res) {
           hideLoader();
@@ -13259,11 +13447,11 @@
         });
 
       try {
-        if (isTolak) runner.rejectLoyaltiPending(batchId, validator);
-        else runner.validateLoyaltiPending(batchId, validator);
+        if (isTolak) runner.rejectAllLoyaltiPending(jenis, validator);
+        else runner.validateAllLoyaltiPending(jenis, validator);
       } catch (err) {
         hideLoader();
-        alert('Fungsi validasi Plan Loyalti gagal dipanggil: ' + err.message);
+        alert('Fungsi validasi semua Plan Loyalti gagal dipanggil: ' + err.message);
       }
     }
 
@@ -15821,18 +16009,22 @@
         return;
       }
 
-      var trs = table.getElementsByTagName('tr');
+      // Filter hanya baris data di <tbody> agar baris header (termasuk header
+      // bertingkat pada Scorecard) tidak ikut disembunyikan.
+      var hasTbody = table.tBodies && table.tBodies.length > 0;
+      var dataRows = hasTbody ? table.tBodies[0].rows : table.getElementsByTagName('tr');
+      var startRow = hasTbody ? 0 : 1;
 
-      for (var i = 1; i < trs.length; i++) {
+      for (var i = startRow; i < dataRows.length; i++) {
         var match = false;
-        var tds = trs[i].getElementsByTagName('td');
+        var tds = dataRows[i].getElementsByTagName('td');
         for (var j = 0; j < tds.length; j++) {
           if (tds[j].innerText.toLowerCase().indexOf(query) !== -1) {
             match = true;
             break;
           }
         }
-        trs[i].style.display = match ? '' : 'none';
+        dataRows[i].style.display = match ? '' : 'none';
       }
     }
 
