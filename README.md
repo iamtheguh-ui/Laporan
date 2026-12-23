@@ -223,7 +223,7 @@ Tanggal laporan:
 
 Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti) dan **hanya dapat diakses oleh ASS dan Manager/Admin** (menu disembunyikan untuk salesman/role lain). Halaman ini menggabungkan **Laporan Salesman** (EC & Omset KSNI), **Plan Loyalti 15jt UP/DOWN** (plan vs realisasi), dan **Monitoring Loyalti** (capaian toko) menjadi ringkasan KPI, insight otomatis, action plan, dan tabel analisa.
 
-- **Fungsi backend:** `getAnalisaHarianData(filters)` (mengembalikan data agregat siap pakai; tanpa nilai `Date`). Setelah paste `Code.gs` + `index.html`, **Save → Deploy → New version** wajib dilakukan agar fungsi ini tersedia di web app. Bila deployment belum diperbarui, halaman menampilkan petunjuk deploy.
+- **Fungsi backend:** `getAnalisaHarianData(filters, forceRefresh)` (mengembalikan data agregat siap pakai; tanpa nilai `Date`). Setelah paste `Code.gs` + `index.html`, **Save → Deploy → New version** wajib dilakukan agar fungsi ini tersedia di web app. Bila deployment belum diperbarui, halaman menampilkan petunjuk deploy.
 - **Sumber data & tanggal:**
   - **Laporan Salesman** utama (hanya tervalidasi) difilter sesuai **Tanggal Analisa** yang dipilih. Pilihan tanggal cepat diambil dari 14 tanggal terakhir yang memiliki data laporan. **Total EC dan Total Omset** pada KPI, tabel salesman, dan rekap tim ASS hanya dihitung dari baris **brand KSNI** (EC KSNI & Omset KSNI); rekap brand tetap memuat semua brand.
   - **Pending Laporan Salesman** berstatus `MENUNGGU VALIDASI` pada tanggal analisa ikut dihitung sebagai pending (belum masuk KPI EC/Omset).
@@ -240,6 +240,24 @@ Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti)
   - **Action Plan:** daftar tindak lanjut dengan prioritas **P1** (segera), **P2** (hari ini/besok), **P3** (monitoring), lengkap dengan PIC dan tenggat.
   - **Tabel:** perbandingan Plan vs Realisasi per salesman (dengan baris TOTAL), **Toko Prioritas** (PLAN > 0; realisasi Rp 0 lebih dulu lalu gap terbesar; dilengkapi capaian Monitoring Loyalti; 40 teratas + tombol **Tampilkan semua**, backend membatasi maks. 150 toko), **Capaian Toko — Monitoring Loyalti**, **Rekap Brand** (semua brand), dan **Rekap per Tim ASS** (ditampilkan bila cakupan mencakup lebih dari satu tim).
   - Tombol **Kirim WA** (ringkasan teks siap kirim ke WhatsApp), **Salin Ringkasan**, pencarian per tabel, serta export **PNG/Excel** untuk tabel salesman, toko prioritas, dan capaian toko Monitoring.
+
+## Optimasi Loading Menu Laporan
+
+Pembukaan menu di grup **LAPORAN** (Laporan Salesman, Plan Loyalti 15jt UP/DOWN, Monitoring Loyalti, Login Salesman, Analisa Harian) dibuat lebih cepat dengan dua lapis optimasi:
+
+- **Backend (`Code.gs`):**
+  - **CacheService chunked + gzip** (TTL ±60 detik) untuk data Laporan Salesman, laporan Loyalti, Analisa Harian, dan peta rayon (TTL ±15 menit). Payload besar dipecah otomatis per ±90 KB (setelah gzip) atau ±20 KB (tanpa gzip) sehingga aman dari batas ukuran CacheService.
+  - **Invalidasi berbasis generasi** di ScriptProperties: setiap fungsi tulis (submit/validasi/tolak/edit laporan, simpan/validasi/tolak Plan Loyalti, reset otomatis, rebuild KONSEP) menaikkan generasi grup terkait (`laporan`, `loyalti`, `analisa`), sehingga cache lama langsung diabaikan dan data terbaru selalu dibaca ulang.
+  - **Cache spreadsheet/sheet per eksekusi** (`laporanOpenSpreadsheet_`, `laporanGetSheetByGid_`) agar `openById()` dan `getSheets()` tidak dipanggil berulang dalam satu permintaan.
+  - **Pembacaan rentang kolom terbatas** (`readLoyaltiSource_`, `resolveLoyaltiDepoByKode_`) dan jalur cepat header di `ensureLaporanSalesmanLayout_` (baca seluruh sheet hanya saat migrasi layout lama).
+  - Parameter opsional **`forceRefresh`**: `getLaporanSalesmanData(forceRefresh)`, `getLoyaltiReportData(reportType, forceRefresh)`, `getAnalisaHarianData(filters, forceRefresh)`. Tombol **Refresh** selalu mengirim `true` sehingga melewati cache.
+- **Frontend (`index.html`):**
+  - **Stale-while-revalidate**: saat membuka ulang menu yang datanya sudah ada di memori/localStorage (Laporan Salesman) atau cache in-memory (Loyalti, Analisa Harian), data lama langsung ditampilkan tanpa loader, lalu data segar diambil di belakang dan menggantikan tampilan bila berhasil.
+  - **Loader hanya tampil** saat pertama kali membuka menu (belum ada cache) atau saat pengguna menekan tombol Refresh.
+  - **Request sequencing**: respons lama yang datang terlambat diabaikan sehingga tidak menimpa data terbaru; logout membersihkan cache in-memory dan localStorage laporan.
+  - Cache browser tidak pernah menahan data lama secara permanen: Loyalti tetap tidak memakai cache localStorage, dan Laporan Salesman selalu disegarkan di belakang setelah render instan.
+
+Setelah paste `Code.gs` + `index.html`, lakukan **Save → Deploy → New version**.
 
 ## Keamanan
 

@@ -7744,12 +7744,14 @@
     var cachedKompetisi = null;
     var cachedGtm = null;
     var cachedLaporanSalesman = null;
+    var laporanSalesmanRequestSeq = 0;
     var currentPageLaporan = 1;
     var laporanItemsPerPage = 25;
     var laporanSearchTerm = '';
     var laporanRecapDateFilter = '';
     var laporanBackendWarningShown = false;
     var cachedLoyaltiReports = {};
+    var loyaltiRequestSeq = {};
     var loyaltiRenderedRows = {};
     // Filter menu Monitoring Loyalti (depo/area & nama salesman).
     var loyaltiMonitoringFilters = { depo: '', sales: '' };
@@ -8343,6 +8345,14 @@
       cachedBerandaData = null;
       cachedBerandaAt = 0;
       berandaRequestSeq++;
+      try {
+        cachedLaporanSalesman = null;
+        laporanSalesmanRequestSeq++;
+        cachedLoyaltiReports = {};
+        loyaltiRenderedRows = {};
+        loyaltiRequestSeq = {};
+        localStorage.removeItem('cache_laporan_salesman_data_v6');
+      } catch (laporanLogoutErr) {}
       laporanRecapDateFilter = '';
       try { cachedAnalisaHarian = null; analisaLastRender_ = null; analisaPriorityShowAll_ = false; analisaMonitoringShowAll_ = false; } catch (analisaErr) {}
       try { updateMonitoringLoginMenuVisibility(null); } catch (menuErr) {}
@@ -11793,22 +11803,28 @@
     function loadLaporanSalesmanData(forceRefresh, retryAttempt) {
       retryAttempt = Number(retryAttempt) || 0;
       var localKey = 'cache_laporan_salesman_data_v6';
-      var cached = localStorage.getItem(localKey);
+      var seq = ++laporanSalesmanRequestSeq;
+      var hasVisibleData = false;
 
-      if (cached && !forceRefresh) {
-        try {
-          cachedLaporanSalesman = JSON.parse(cached);
-          if (cachedLaporanSalesman && cachedLaporanSalesman.success) {
-            var cachedRows = cachedLaporanSalesman.rows || [];
-            var hasLegacyRows = cachedRows.some(function(row) {
-              return row && !row.sheetRow;
-            });
-            if (!hasLegacyRows) {
-              renderLaporanSalesmanUI();
-              return;
+      if (!forceRefresh) {
+        var cached = null;
+        try { cached = localStorage.getItem(localKey); } catch (cacheReadErr) { cached = null; }
+        if (cached) {
+          try {
+            var parsed = JSON.parse(cached);
+            if (parsed && parsed.success) {
+              var cachedRows = parsed.rows || [];
+              var hasLegacyRows = cachedRows.some(function(row) {
+                return row && !row.sheetRow;
+              });
+              if (!hasLegacyRows) {
+                cachedLaporanSalesman = parsed;
+                hasVisibleData = true;
+                renderLaporanSalesmanUI();
+              }
             }
-          }
-        } catch (cacheErr) {}
+          } catch (cacheErr) {}
+        }
       }
 
       if (!hasLaporanServerFunction('getLaporanSalesmanData')) {
@@ -11821,40 +11837,63 @@
         return;
       }
 
-      showLoader('Memuat Laporan Salesman...');
+      // Data cache langsung ditampilkan (buka menu terasa instan), lalu data
+      // segar diambil di belakang tanpa loader. Cache tidak pernah menahan
+      // data lama secara permanen.
+      var background = hasVisibleData && !forceRefresh;
+      var loaderShown = false;
+      if (!background) {
+        showLoader('Memuat Laporan Salesman...');
+        loaderShown = true;
+      }
+      var finish = function() {
+        if (loaderShown && seq === laporanSalesmanRequestSeq) hideLoader();
+      };
       try {
         google.script.run
           .withSuccessHandler(function(response) {
-            hideLoader();
+            if (seq !== laporanSalesmanRequestSeq) return;
+            finish();
             if (response && response.success) {
               cachedLaporanSalesman = response;
-              localStorage.setItem(localKey, JSON.stringify(response));
+              try { localStorage.setItem(localKey, JSON.stringify(response)); } catch (storeErr) {}
               renderLaporanSalesmanUI();
-            } else if (retryAttempt < 2) {
+            } else if (retryAttempt < 2 && !background) {
               // Kadang baca sheet tepat setelah simpan masih kosong/transien.
               setTimeout(function() {
-                loadLaporanSalesmanData(true, retryAttempt + 1);
+                if (seq === laporanSalesmanRequestSeq) loadLaporanSalesmanData(true, retryAttempt + 1);
               }, 1200);
+            } else if (background) {
+              console.warn('Refresh Laporan Salesman di belakang gagal:', response && response.message ? response.message : 'Respon kosong');
             } else {
               if (cachedLaporanSalesman) renderLaporanSalesmanUI();
               alert('Gagal memuat Laporan Salesman: ' + (response && response.message ? response.message : 'Respon kosong'));
             }
           })
           .withFailureHandler(function(err) {
-            hideLoader();
-            if (retryAttempt < 2) {
+            if (seq !== laporanSalesmanRequestSeq) return;
+            finish();
+            if (retryAttempt < 2 && !background) {
               setTimeout(function() {
-                loadLaporanSalesmanData(true, retryAttempt + 1);
+                if (seq === laporanSalesmanRequestSeq) loadLaporanSalesmanData(true, retryAttempt + 1);
               }, 1200);
               return;
             }
+            if (background) {
+              console.warn('Refresh Laporan Salesman di belakang gagal:', err && err.message ? err.message : err);
+              return;
+            }
             if (cachedLaporanSalesman) renderLaporanSalesmanUI();
-            alert('Terjadi kesalahan koneksi server: ' + err.message);
+            alert('Terjadi kesalahan koneksi server: ' + (err && err.message ? err.message : err));
           })
-          .getLaporanSalesmanData();
+          .getLaporanSalesmanData(!!forceRefresh);
       } catch (err) {
-        hideLoader();
-        alert('Fungsi getLaporanSalesmanData gagal dipanggil: ' + err.message);
+        finish();
+        if (background) {
+          console.warn('Refresh Laporan Salesman di belakang gagal:', err && err.message ? err.message : err);
+          return;
+        }
+        alert('Fungsi getLaporanSalesmanData gagal dipanggil: ' + (err && err.message ? err.message : err));
       }
     }
 
@@ -12877,6 +12916,7 @@
         } catch (cacheErr) {}
         try { delete cachedLoyaltiReports[k]; } catch (e1) {}
         try { delete loyaltiRenderedRows[k]; } catch (e2) {}
+        try { loyaltiRequestSeq[k] = (loyaltiRequestSeq[k] || 0) + 1; } catch (e3) {}
       });
     }
 
@@ -12885,10 +12925,9 @@
       if (!config) return;
 
       /*
-       * Data loyalti SELALU diambil ulang dari server.
-       * Sebelumnya ada cache localStorage yang membuat akun admin/ASS
-       * tetap melihat data lama walau salesman sudah mengisi PLAN/REAL.
-       * Cache lama juga dibersihkan agar browser pengguna tidak menyimpannya.
+       * Cache localStorage lama tetap dibersihkan. Data terbaru selalu
+       * diambil dari server; cache in-memory hanya untuk render instan saat
+       * membuka ulang menu, lalu langsung disegarkan di belakang.
        */
       try {
         localStorage.removeItem('cache_loyalti_' + key + '_v2');
@@ -12906,14 +12945,32 @@
         return;
       }
 
-      showLoader('Memuat ' + config.title + '...');
+      var seq = (loyaltiRequestSeq[key] || 0) + 1;
+      loyaltiRequestSeq[key] = seq;
+
+      var cached = cachedLoyaltiReports[key];
+      var hasVisibleData = !!(cached && cached.success && !forceRefresh);
+      if (hasVisibleData) renderLoyaltiReportUI(key, cached);
+
+      var background = hasVisibleData;
+      var loaderShown = false;
+      if (!background) {
+        showLoader('Memuat ' + config.title + '...');
+        loaderShown = true;
+      }
+      var finish = function() {
+        if (loaderShown && loyaltiRequestSeq[key] === seq) hideLoader();
+      };
       try {
         google.script.run
           .withSuccessHandler(function(response) {
-            hideLoader();
+            if (loyaltiRequestSeq[key] !== seq) return;
+            finish();
             if (response && response.success) {
               cachedLoyaltiReports[key] = response;
               renderLoyaltiReportUI(key, response);
+            } else if (background) {
+              console.warn('Refresh ' + config.title + ' di belakang gagal:', response && response.message ? response.message : 'Respon kosong');
             } else {
               renderLoyaltiReportUI(key, response || {
                 success: false,
@@ -12925,7 +12982,12 @@
             }
           })
           .withFailureHandler(function(err) {
-            hideLoader();
+            if (loyaltiRequestSeq[key] !== seq) return;
+            finish();
+            if (background) {
+              console.warn('Refresh ' + config.title + ' di belakang gagal:', err && err.message ? err.message : err);
+              return;
+            }
             renderLoyaltiReportUI(key, {
               success: false,
               configured: false,
@@ -12934,15 +12996,19 @@
               message: err && err.message ? err.message : 'Gagal memuat data loyalti.'
             });
           })
-          .getLoyaltiReportData(key);
+          .getLoyaltiReportData(key, !!forceRefresh);
       } catch (err) {
-        hideLoader();
+        finish();
+        if (background) {
+          console.warn('Refresh ' + config.title + ' di belakang gagal:', err && err.message ? err.message : err);
+          return;
+        }
         renderLoyaltiReportUI(key, {
           success: false,
           configured: false,
           headers: [],
           rows: [],
-          message: err.message
+          message: err && err.message ? err.message : 'Gagal memuat data loyalti.'
         });
       }
     }
@@ -16622,16 +16688,36 @@
         scopeChip.innerHTML = '<i class="fas fa-user-shield me-1"></i>Cakupan: ' + analisaEsc_(sc.label);
       }
 
-      showLoader('Menyusun Analisa Harian...');
+      // Tampilkan data yang sudah pernah dimuat (tanggal sama / belum dipilih)
+      // agar menu terbuka instan, lalu segarkan di belakang.
+      var canReuseCache = !!(cachedAnalisaHarian && cachedAnalisaHarian.success && !forceRefresh &&
+        (!dateVal || cachedAnalisaHarian.date === dateVal));
+      var background = false;
+      if (canReuseCache) {
+        background = true;
+        if (dateInput && !dateInput.value && cachedAnalisaHarian.date) dateInput.value = cachedAnalisaHarian.date;
+        renderAnalisaHarianUI();
+      }
+
+      var loaderShown = false;
+      if (!background) {
+        showLoader('Menyusun Analisa Harian...');
+        loaderShown = true;
+      }
+      var finish = function() {
+        if (loaderShown && seq === analisaHarianRequestSeq) hideLoader();
+      };
       try {
         google.script.run
           .withSuccessHandler(function(response) {
             if (seq !== analisaHarianRequestSeq) return;
-            hideLoader();
+            finish();
             if (response && response.success) {
               cachedAnalisaHarian = response;
               if (dateInput && response.date) dateInput.value = response.date;
               renderAnalisaHarianUI();
+            } else if (background) {
+              console.warn('Refresh Analisa Harian di belakang gagal:', response && response.message ? response.message : 'Respon kosong');
             } else {
               cachedAnalisaHarian = null;
               renderAnalisaHarianError_((response && response.message) ? response.message : 'Respon kosong dari server.');
@@ -16639,13 +16725,21 @@
           })
           .withFailureHandler(function(err) {
             if (seq !== analisaHarianRequestSeq) return;
-            hideLoader();
+            finish();
+            if (background) {
+              console.warn('Refresh Analisa Harian di belakang gagal:', err && err.message ? err.message : err);
+              return;
+            }
             renderAnalisaHarianError_('Gagal memuat Analisa Harian: ' + (err && err.message ? err.message : err));
           })
-          .getAnalisaHarianData({ date: dateVal });
+          .getAnalisaHarianData({ date: dateVal }, !!forceRefresh);
       } catch (err) {
         if (seq !== analisaHarianRequestSeq) return;
-        hideLoader();
+        finish();
+        if (background) {
+          console.warn('Refresh Analisa Harian di belakang gagal:', err && err.message ? err.message : err);
+          return;
+        }
         renderAnalisaHarianError_('Fungsi getAnalisaHarianData gagal dipanggil: ' + (err && err.message ? err.message : err));
       }
     }

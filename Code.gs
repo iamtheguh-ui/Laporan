@@ -37,6 +37,159 @@ function getNextRowInCol(sheet, colIndex, startRow) {
   return startRow;
 }
 
+/* ==========================================================================
+   CACHE & PERCEPATAN BACA LAPORAN
+   --------------------------------------------------------------------------
+   - CacheService chunked (aman untuk payload > 100 KB) + gzip bila tersedia,
+     supaya pembukaan menu Laporan berulang tidak membaca ulang seluruh sheet.
+   - Generasi cache disimpan di ScriptProperties; saat ada perubahan data
+     cukup naikkan generasi grup terkait sehingga cache lama otomatis
+     diabaikan dan kedaluwarsa dengan sendirinya (TTL).
+   - Spreadsheet & sheet juga di-cache per eksekusi agar openById()/getSheets()
+     tidak dipanggil berulang kali dalam satu permintaan.
+   ========================================================================== */
+var LAPORAN_CACHE_TTL_SECONDS = 60;
+var LAPORAN_RAYON_CACHE_TTL_SECONDS = 900;
+var LAPORAN_CACHE_CHUNK_SIZE = 90000;
+var LAPORAN_CACHE_CHUNK_SIZE_RAW = 20000;
+var _LAPORAN_SS_CACHE_ = {};
+var _LAPORAN_SHEET_CACHE_ = {};
+var _LAPORAN_CACHE_GEN_ = {};
+var _LAPORAN_MEM_CACHE_ = {};
+
+function laporanOpenSpreadsheet_(ssId) {
+  var key = String(ssId || "");
+  if (_LAPORAN_SS_CACHE_[key]) return _LAPORAN_SS_CACHE_[key];
+  var ss = SpreadsheetApp.openById(ssId);
+  _LAPORAN_SS_CACHE_[key] = ss;
+  return ss;
+}
+
+function laporanGetSheetByGid_(ssId, gid) {
+  var key = String(ssId || "") + "|gid|" + String(gid || "");
+  if (_LAPORAN_SHEET_CACHE_[key]) return _LAPORAN_SHEET_CACHE_[key];
+  var ss = laporanOpenSpreadsheet_(ssId);
+  var sheet = getSheetByGid(ss, gid);
+  _LAPORAN_SHEET_CACHE_[key] = sheet;
+  return sheet;
+}
+
+function laporanCacheGen_(group) {
+  var g = String(group || "laporan");
+  if (_LAPORAN_CACHE_GEN_[g] !== undefined) return _LAPORAN_CACHE_GEN_[g];
+  var val = "0";
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty("LPR_CACHE_GEN_" + g);
+    if (raw !== null && raw !== undefined && String(raw) !== "") val = String(raw);
+  } catch (e) {}
+  _LAPORAN_CACHE_GEN_[g] = val;
+  return val;
+}
+
+function laporanCacheKey_(group, suffix) {
+  var g = String(group || "laporan").replace(/[^A-Za-z0-9_]/g, "_");
+  var s = String(suffix === undefined || suffix === null ? "" : suffix).replace(/[^A-Za-z0-9_]/g, "_");
+  return "LPR_" + g + "_" + laporanCacheGen_(group) + "_" + s;
+}
+
+function laporanCacheBump_(group) {
+  var g = String(group || "laporan");
+  var next = String(Date.now()) + "_" + String(Math.floor(Math.random() * 100000));
+  try {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty("LPR_CACHE_GEN_" + g, next);
+  } catch (e) {}
+  _LAPORAN_CACHE_GEN_[g] = next;
+}
+
+function laporanInvalidateDataCaches_(groups) {
+  var list = groups && groups.length ? groups : ["laporan", "loyalti", "analisa"];
+  for (var i = 0; i < list.length; i++) laporanCacheBump_(list[i]);
+}
+
+function laporanCacheGet_(key) {
+  var now = Date.now();
+  var mem = _LAPORAN_MEM_CACHE_[key];
+  if (mem) {
+    if (mem.exp > now) return mem.value;
+    delete _LAPORAN_MEM_CACHE_[key];
+  }
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  if (!cache) return null;
+  try {
+    var metaRaw = cache.get(key + "_M");
+    if (!metaRaw) return null;
+    var meta = JSON.parse(metaRaw);
+    if (!meta || !meta.c) return null;
+    var parts = [];
+    if (typeof cache.getAll === "function") {
+      var keys = [];
+      for (var k = 0; k < meta.c; k++) keys.push(key + "_" + k);
+      var vals = cache.getAll(keys) || {};
+      for (var i = 0; i < keys.length; i++) {
+        var chunk = vals[keys[i]];
+        if (chunk === null || chunk === undefined) return null;
+        parts.push(chunk);
+      }
+    } else {
+      for (var j = 0; j < meta.c; j++) {
+        var part = cache.get(key + "_" + j);
+        if (part === null || part === undefined) return null;
+        parts.push(part);
+      }
+    }
+    var payload = parts.join("");
+    if (meta.z) {
+      if (typeof Utilities === "undefined" || !Utilities.ungzip || !Utilities.base64Decode || !Utilities.newBlob) return null;
+      payload = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(payload))).getDataAsString();
+    }
+    return JSON.parse(payload);
+  } catch (err) {
+    return null;
+  }
+}
+
+function laporanCachePut_(key, value, ttlSeconds) {
+  var ttl = Number(ttlSeconds) || LAPORAN_CACHE_TTL_SECONDS;
+  try {
+    _LAPORAN_MEM_CACHE_[key] = { value: value, exp: Date.now() + ttl * 1000 };
+  } catch (memErr) {}
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  if (!cache) return;
+  try {
+    var json = JSON.stringify(value);
+    if (json === undefined || json === null) return;
+    var encoded = json;
+    var compressed = false;
+    if (typeof Utilities !== "undefined" && Utilities.gzip && Utilities.base64Encode && Utilities.newBlob) {
+      try {
+        var gz = Utilities.gzip(Utilities.newBlob(json, "application/json", "cache.json"));
+        encoded = Utilities.base64Encode(gz.getBytes());
+        compressed = true;
+      } catch (gzErr) {
+        encoded = json;
+        compressed = false;
+      }
+    }
+    var chunkSize = compressed ? LAPORAN_CACHE_CHUNK_SIZE : LAPORAN_CACHE_CHUNK_SIZE_RAW;
+    var chunks = [];
+    for (var p = 0; p < encoded.length; p += chunkSize) {
+      chunks.push(encoded.substring(p, p + chunkSize));
+    }
+    if (!chunks.length) chunks.push("");
+    // Simpan chunk dulu, meta terakhir agar tidak ada pembacaan parsial.
+    for (var c = 0; c < chunks.length; c++) {
+      cache.put(key + "_" + c, chunks[c], ttl);
+    }
+    cache.put(key + "_M", JSON.stringify({ c: chunks.length, z: compressed ? 1 : 0 }), ttl);
+  } catch (putErr) {
+    try { cache.remove(key + "_M"); } catch (rErr) {}
+  }
+}
+
 /**
  * Helper verifikasi hak akses Admin/Supervisor
  */
@@ -966,8 +1119,7 @@ var LAPORAN_SALESMAN_SS_ID = "1A-k1doDEjYWcF5SbR16NAUHHX2Mx0REJVV2Higd3EsE";
 var LAPORAN_SALESMAN_GID = "1639352754";
 
 function getLaporanSalesmanSheet_() {
-  var ss = SpreadsheetApp.openById(LAPORAN_SALESMAN_SS_ID);
-  return getSheetByGid(ss, LAPORAN_SALESMAN_GID);
+  return laporanGetSheetByGid_(LAPORAN_SALESMAN_SS_ID, LAPORAN_SALESMAN_GID);
 }
 
 /* ==========================================================================
@@ -994,7 +1146,9 @@ var LAPORAN_PENDING_STATUS = {
 };
 
 function getLaporanPendingSheet_(createIfMissing) {
-  var ss = SpreadsheetApp.openById(LAPORAN_SALESMAN_SS_ID);
+  var nameKey = String(LAPORAN_SALESMAN_SS_ID) + "|name|" + LAPORAN_PENDING_SHEET_NAME;
+  if (_LAPORAN_SHEET_CACHE_[nameKey]) return _LAPORAN_SHEET_CACHE_[nameKey];
+  var ss = laporanOpenSpreadsheet_(LAPORAN_SALESMAN_SS_ID);
   var sheet = ss.getSheetByName(LAPORAN_PENDING_SHEET_NAME);
   if (!sheet && createIfMissing) {
     try {
@@ -1010,6 +1164,7 @@ function getLaporanPendingSheet_(createIfMissing) {
       } catch (headerErr) {}
     }
   }
+  if (sheet) _LAPORAN_SHEET_CACHE_[nameKey] = sheet;
   return sheet;
 }
 
@@ -1181,15 +1336,13 @@ function getLaporanAssKodeBackend_(assName) {
 function ensureLaporanSalesmanLayout_(sheet) {
   var targetHeaders = ["DEPO", "KODE SALES", "NAMA SALES", "KODE ASS", "NAMA ASS", "BRAND", "EC", "OMSET", "TANGGAL"];
   var lastRow = sheet.getLastRow();
-  var lastCol = Math.max(sheet.getLastColumn(), 9);
-  var values = lastRow > 0 ? sheet.getRange(1, 1, lastRow, lastCol).getValues() : [];
-
-  if (!values.length) {
+  if (lastRow === 0) {
     sheet.getRange(1, 1, 1, 9).setValues([targetHeaders]);
     return;
   }
-
-  var header = values[0] || [];
+  var lastCol = Math.max(sheet.getLastColumn(), 9);
+  // Cukup baca baris header dulu; baca seluruh sheet hanya saat migrasi layout lama.
+  var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0] || [];
   var dHeader = String(header[3] === undefined || header[3] === null ? "" : header[3]).trim().toUpperCase();
 
   // Sudah memakai urutan baru -> cukup rapikan label header bila perlu
@@ -1201,12 +1354,16 @@ function ensureLaporanSalesmanLayout_(sheet) {
         break;
       }
     }
-    if (needHeaderFix) sheet.getRange(1, 1, 1, 9).setValues([targetHeaders]);
+    if (needHeaderFix) {
+      sheet.getRange(1, 1, 1, 9).setValues([targetHeaders]);
+      laporanInvalidateDataCaches_(["laporan", "analisa"]);
+    }
     return;
   }
 
   // Layout lama -> migrasi ke urutan baru.
   // Layout lama: DEPO, KODE SALES, NAMA SALES, BRAND, EC, OMSET, TANGGAL[, KODE ASS, NAMA ASS]
+  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   var hHeader = String(header[7] === undefined || header[7] === null ? "" : header[7]).trim().toUpperCase();
   var hasAssColumns = hHeader === "KODE ASS";
   var output = [targetHeaders];
@@ -1241,6 +1398,7 @@ function ensureLaporanSalesmanLayout_(sheet) {
   }
 
   sheet.getRange(1, 1, output.length, 9).setValues(output);
+  laporanInvalidateDataCaches_(["laporan", "analisa"]);
 }
 
 /* Jalankan sekali dari editor Apps Script bila ingin langsung
@@ -1342,6 +1500,7 @@ function submitLaporanSalesman(formData) {
     });
     var targetRow = getNextRowInCol(pendingSheet, 1, 2);
     pendingSheet.getRange(targetRow, 1, pendingValues.length, LAPORAN_PENDING_HEADERS.length).setValues(pendingValues);
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     return {
       success: true,
@@ -1420,6 +1579,7 @@ function validateLaporanPending(batchId, validator) {
         now
       ]]);
     }
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     return {
       success: true,
@@ -1485,6 +1645,7 @@ function rejectLaporanPending(batchId, validator) {
         now
       ]]);
     }
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     return {
       success: true,
@@ -1568,6 +1729,7 @@ function validateAllLaporanPending(validator) {
 
     var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
     laporanPendingUpdateStatuses_(pendingSheet, matched, LAPORAN_PENDING_STATUS.validated, validatorLabel);
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     var batchCount = Object.keys(batchSet).length;
     return {
@@ -1618,6 +1780,7 @@ function rejectAllLaporanPending(validator) {
 
     var validatorLabel = String(auth.label || (validator && validator.namaSls) || "").trim() || (auth.isAdmin ? "Manager" : "ASS");
     laporanPendingUpdateStatuses_(pendingSheet, matched, LAPORAN_PENDING_STATUS.rejected, validatorLabel);
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     return {
       success: true,
@@ -1738,6 +1901,7 @@ function updateLaporanPendingBatch(batchId, formData, editor) {
     if (newCount < oldCount) {
       pendingSheet.deleteRows(startRowNumber + newCount, oldCount - newCount);
     }
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     var pendingAfter = [];
     try { pendingAfter = getLaporanPendingData_(); } catch (pendingErr) { pendingAfter = []; }
@@ -1763,11 +1927,20 @@ function normalizeLaporanResponseValue_(value) {
   return value;
 }
 
-function getLaporanSalesmanData() {
+function getLaporanSalesmanData(forceRefresh) {
+  var cacheKey = laporanCacheKey_("laporan", "salesman_data");
+  if (!forceRefresh) {
+    var cached = laporanCacheGet_(cacheKey);
+    if (cached && cached.success) return cached;
+  }
   var lastMessage = "";
   for (var attempt = 0; attempt < 3; attempt++) {
     var result = getLaporanSalesmanDataOnce_();
-    if (result && result.success) return result;
+    if (result && result.success) {
+      cacheKey = laporanCacheKey_("laporan", "salesman_data");
+      laporanCachePut_(cacheKey, result, LAPORAN_CACHE_TTL_SECONDS);
+      return result;
+    }
     lastMessage = result && result.message ? result.message : "";
     if (attempt < 2) Utilities.sleep(600);
   }
@@ -1797,9 +1970,10 @@ function getLaporanSalesmanDataOnce_() {
 
     for (var r = 1; r < data.length; r++) {
       var row = data[r] || [];
-      var hasData = row.some(function(cell) {
-        return cell !== "" && cell !== null && cell !== undefined;
-      });
+      var hasData = false;
+      for (var c = 0; c < row.length; c++) {
+        if (row[c] !== "" && row[c] !== null && row[c] !== undefined) { hasData = true; break; }
+      }
       if (hasData) {
         rows.push({
           sheetRow: r + 1,
@@ -1891,6 +2065,7 @@ function updateLaporanSalesmanRow(formData) {
       : existingTanggal;
     var newValues = [depo, kdSales, namaSales, kdAss, namaAss, brand, ec, omset, tanggalBaru];
     sheet.getRange(sheetRow, 1, 1, 9).setValues([newValues]);
+    laporanInvalidateDataCaches_(["laporan", "analisa"]);
 
     return {
       success: true,
@@ -2160,62 +2335,90 @@ function toLoyaltiJuta_(value) {
   return num;
 }
 
-function sliceLoyaltiColumns_(rowValues, source) {
+function sliceLoyaltiColumns_(rowValues, source, colOffset) {
   var values = rowValues || [];
+  var offset = Math.max(0, Number(colOffset) || 0);
   var ranges = source.columnRanges;
 
-  // Ambil beberapa rentang kolom sekaligus (mis. A–B + G–AE).
+  // Ambil beberapa rentang kolom sekaligus (mis. A-B + G-AE).
   if (ranges && ranges.length) {
     var collected = [];
     for (var i = 0; i < ranges.length; i++) {
-      var rangeStart = Math.max(0, Number(ranges[i].start) - 1);
-      var rangeEnd = Math.max(rangeStart, Number(ranges[i].end));
-      collected = collected.concat(values.slice(rangeStart, rangeEnd));
+      var rangeStart = Math.max(0, Number(ranges[i].start) - 1 - offset);
+      var rangeEnd = Math.min(values.length, Number(ranges[i].end) - offset);
+      if (rangeEnd > rangeStart) collected = collected.concat(values.slice(rangeStart, rangeEnd));
     }
     return collected;
   }
 
-  var start = source.startColumn ? Math.max(0, Number(source.startColumn) - 1) : 0;
-  var end = source.endColumn ? Math.min(values.length, Number(source.endColumn)) : values.length;
+  var start = source.startColumn ? Math.max(0, Number(source.startColumn) - 1 - offset) : 0;
+  var end = source.endColumn ? Math.min(values.length, Number(source.endColumn) - offset) : values.length;
+  if (end < start) end = start;
   return values.slice(start, end);
 }
 
 function readLoyaltiSource_(source) {
-  var ss = SpreadsheetApp.openById(source.ssId);
-  var sheet = getSheetByGid(ss, source.gid);
+  var sheet = laporanGetSheetByGid_(source.ssId, source.gid);
   var headerIndex = Math.max(0, (Number(source.headerRow) || 1) - 1);
 
   var lastRow = sheet.getLastRow();
   var maxCol = Math.max(sheet.getLastColumn(), 1);
 
+  // Batasi pembacaan ke rentang kolom yang dipakai saja (mis. M LOYALTY C-H,
+  // Plan UP B-W, Monitoring A-B + G-AE) agar tidak memuat seluruh lebar sheet.
+  var readStartCol = 1;
+  var readEndCol = maxCol;
+  var colRanges = source.columnRanges;
+  if (colRanges && colRanges.length) {
+    var minStart = maxCol + 1;
+    var maxEnd = 0;
+    for (var ri = 0; ri < colRanges.length; ri++) {
+      var rs = Math.max(1, Number(colRanges[ri].start) || 1);
+      var re = Math.max(rs, Number(colRanges[ri].end) || rs);
+      if (rs < minStart) minStart = rs;
+      if (re > maxEnd) maxEnd = re;
+    }
+    if (minStart <= maxEnd) {
+      readStartCol = Math.max(1, Math.min(minStart, maxCol));
+      readEndCol = Math.max(readStartCol, Math.min(maxEnd, maxCol));
+    }
+  } else if (source.startColumn || source.endColumn) {
+    var startCol = Math.max(1, Number(source.startColumn) || 1);
+    var endCol = Number(source.endColumn) ? Number(source.endColumn) : maxCol;
+    readStartCol = Math.max(1, Math.min(startCol, maxCol));
+    readEndCol = Math.max(readStartCol, Math.min(endCol, maxCol));
+  }
+  var readWidth = readEndCol - readStartCol + 1;
+  var colOffset = readStartCol - 1;
+
   // Opsi filter baris (mis. Monitoring Loyalti hanya area tertentu).
   // Bila aktif, hanya kolom filter yang dibaca penuh, lalu baris yang cocok
-  // dibaca per segmen — jauh lebih cepat daripada getDataRange() seluruh sheet.
+  // dibaca per segmen - jauh lebih cepat daripada getDataRange() seluruh sheet.
   var filterCol = Number(source.rowFilterColumn) || 0;
   var filterVals = source.rowFilterValues || null;
   var useFilter = filterCol > 0 && filterVals && filterVals.length;
 
   var fullData = null;
   if (!useFilter) {
-    fullData = sheet.getDataRange().getDisplayValues();
+    fullData = lastRow > 0 ? sheet.getRange(1, readStartCol, lastRow, readWidth).getDisplayValues() : [];
   }
 
   function readRawRow(rowIndex) {
     if (fullData) return fullData[rowIndex] || [];
     if (rowIndex < 0 || rowIndex >= lastRow) return [];
-    var rr = sheet.getRange(rowIndex + 1, 1, 1, maxCol).getDisplayValues();
+    var rr = sheet.getRange(rowIndex + 1, readStartCol, 1, readWidth).getDisplayValues();
     return rr[0] || [];
   }
 
   var rawHeaders = readRawRow(headerIndex);
-  var headers = sliceLoyaltiColumns_(rawHeaders, source);
+  var headers = sliceLoyaltiColumns_(rawHeaders, source, colOffset);
 
   // Beberapa sheet punya baris subheader (mis. VOUCHER, WFR2K, ...).
   // Gabungkan: header utama dipakai bila ada; bila kosong / "STOCK" pakai subheader.
   if (source.subHeaderRow) {
     var subIndex = Math.max(0, (Number(source.subHeaderRow) || 2) - 1);
     var subRaw = readRawRow(subIndex);
-    var subHeaders = sliceLoyaltiColumns_(subRaw, source);
+    var subHeaders = sliceLoyaltiColumns_(subRaw, source, colOffset);
     headers = headers.map(function(header, i) {
       var main = String(header === undefined || header === null ? "" : header).trim();
       var sub = String(subHeaders[i] === undefined || subHeaders[i] === null ? "" : subHeaders[i]).trim();
@@ -2233,7 +2436,7 @@ function readLoyaltiSource_(source) {
   var rows = [];
   if (!useFilter) {
     for (var r = firstDataIndex; r < fullData.length; r++) {
-      pushLoyaltiRow_(rows, fullData[r], source, r + 1);
+      pushLoyaltiRow_(rows, fullData[r], source, r + 1, colOffset);
     }
     return { headers: headers, rows: rows };
   }
@@ -2266,17 +2469,17 @@ function readLoyaltiSource_(source) {
 
   for (var s = 0; s < segments.length; s++) {
     var seg = segments[s];
-    var block = sheet.getRange(seg.start + 1, 1, seg.len, maxCol).getDisplayValues();
+    var block = sheet.getRange(seg.start + 1, readStartCol, seg.len, readWidth).getDisplayValues();
     for (var b = 0; b < block.length; b++) {
-      pushLoyaltiRow_(rows, block[b], source, seg.start + b + 1);
+      pushLoyaltiRow_(rows, block[b], source, seg.start + b + 1, colOffset);
     }
   }
 
   return { headers: headers, rows: rows };
 }
 
-function pushLoyaltiRow_(rows, rawRow, source, sheetRow) {
-  var sliced = sliceLoyaltiColumns_(rawRow, source);
+function pushLoyaltiRow_(rows, rawRow, source, sheetRow, colOffset) {
+  var sliced = sliceLoyaltiColumns_(rawRow, source, colOffset);
   var hasData = sliced.some(function(cell) {
     return String(cell === undefined || cell === null ? "" : cell).trim() !== "";
   });
@@ -2341,8 +2544,7 @@ function getLoyaltiTodayKey_() {
  * di bawah daftar toko tidak disentuh; kolom rumus VOUCHER/TOTAL/% tidak disentuh.
  */
 function clearLoyaltiInputColumns_(config, columnRanges) {
-  var ss = SpreadsheetApp.openById(config.ssId);
-  var sheet = getSheetByGid(ss, config.gid);
+  var sheet = laporanGetSheetByGid_(config.ssId, config.gid);
   var firstRow = Number(config.dataStartRow) || ((Number(config.headerRow) || 1) + 1);
   var lastRow = sheet.getLastRow();
   if (lastRow < firstRow) return 0;
@@ -2434,6 +2636,7 @@ function resetLoyaltiPlanInputsForToday_() {
       if (mirrorResult && mirrorResult.success) result.konsepRowCount = mirrorResult.rowCount || 0;
     } catch (mirrorErr) {}
   }
+  laporanInvalidateDataCaches_(["loyalti", "analisa"]);
   return result;
 }
 
@@ -2502,8 +2705,11 @@ function ensureLoyaltiDailyReset_() {
 function getLoyaltiRayonMap_() {
   var config = LOYALTI_DATA_SOURCES.rayonDown;
   if (!config || !config.ssId || !config.gid) return null;
-  var ss = SpreadsheetApp.openById(config.ssId);
-  var sheet = getSheetByGid(ss, config.gid);
+  var cacheKey = laporanCacheKey_("rayon", "map");
+  var cached = laporanCacheGet_(cacheKey);
+  if (cached && typeof cached === "object") return cached;
+
+  var sheet = laporanGetSheetByGid_(config.ssId, config.gid);
   var firstRow = Number(config.dataStartRow) || 5;
   var lastRow = sheet.getLastRow();
   if (lastRow < firstRow) return {};
@@ -2522,6 +2728,8 @@ function getLoyaltiRayonMap_() {
     if (rayon.indexOf("R") !== 0) continue; // lewati baris header / teks lain
     map[kode] = rayon;
   }
+  cacheKey = laporanCacheKey_("rayon", "map");
+  laporanCachePut_(cacheKey, map, LAPORAN_RAYON_CACHE_TTL_SECONDS);
   return map;
 }
 
@@ -2594,7 +2802,9 @@ function getLoyaltiMergedReport_(config) {
   var planSource = readLoyaltiSource_({
     ssId: config.ssId,
     gid: config.gid,
-    headerRow: config.headerRow
+    headerRow: config.headerRow,
+    startColumn: config.startColumn,
+    endColumn: config.endColumn
   });
   var storeSource = readLoyaltiSource_(config.storeList);
 
@@ -2749,7 +2959,39 @@ function buildLoyaltiSummary_(headers, rows, config) {
   };
 }
 
-function getLoyaltiReportData(reportType) {
+function getLoyaltiReportData(reportType, forceRefresh) {
+  var key = String(reportType || "").trim();
+  var config = LOYALTI_DATA_SOURCES[key];
+  if (!config) {
+    return {
+      success: false,
+      configured: false,
+      headers: [],
+      rows: [],
+      message: "Jenis laporan loyalti tidak dikenal."
+    };
+  }
+
+  // Reset otomatis dicek lebih dulu (murah) agar cache tidak pernah
+  // mengembalikan data sebelum reset harian.
+  try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+
+  var cacheSuffix = "report_" + key + "_" + getLoyaltiTodayKey_();
+  var cacheKey = laporanCacheKey_("loyalti", cacheSuffix);
+  if (!forceRefresh) {
+    var cached = laporanCacheGet_(cacheKey);
+    if (cached && cached.success) return cached;
+  }
+
+  var result = getLoyaltiReportDataUncached_(key);
+  if (result && result.success) {
+    cacheKey = laporanCacheKey_("loyalti", cacheSuffix);
+    laporanCachePut_(cacheKey, result, LAPORAN_CACHE_TTL_SECONDS);
+  }
+  return result;
+}
+
+function getLoyaltiReportDataUncached_(reportType) {
   try {
     var key = String(reportType || "").trim();
     var config = LOYALTI_DATA_SOURCES[key];
@@ -3129,7 +3371,30 @@ function analisaReadPlanRows_(sourceKey) {
   return { headers: source.headers || [], rows: source.rows || [], rayonInfo: rayonInfo, readError: "" };
 }
 
-function getAnalisaHarianData(filters) {
+function getAnalisaHarianData(filters, forceRefresh) {
+  filters = filters || {};
+  var todayKey = getLoyaltiTodayKey_();
+  var todayYear = Number(todayKey.slice(0, 4)) || new Date().getFullYear();
+  var dateKey = analisaDateKeyFromValue_(filters.date, todayYear) || todayKey;
+
+  try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+
+  var cacheSuffix = "harian_" + dateKey + "_" + todayKey;
+  var cacheKey = laporanCacheKey_("analisa", cacheSuffix);
+  if (!forceRefresh) {
+    var cached = laporanCacheGet_(cacheKey);
+    if (cached && cached.success) return cached;
+  }
+
+  var result = getAnalisaHarianDataUncached_(filters, !!forceRefresh);
+  if (result && result.success) {
+    cacheKey = laporanCacheKey_("analisa", cacheSuffix);
+    laporanCachePut_(cacheKey, result, LAPORAN_CACHE_TTL_SECONDS);
+  }
+  return result;
+}
+
+function getAnalisaHarianDataUncached_(filters, forceRefresh) {
   try {
     filters = filters || {};
     var todayKey = getLoyaltiTodayKey_();
@@ -3137,7 +3402,7 @@ function getAnalisaHarianData(filters) {
     var dateKey = analisaDateKeyFromValue_(filters.date, todayYear) || todayKey;
 
     // 1) Laporan Salesman utama + pending (staging)
-    var raw = getLaporanSalesmanDataOnce_();
+    var raw = getLaporanSalesmanData(!!forceRefresh);
     if (!raw || !raw.success) {
       return { success: false, message: raw && raw.message ? raw.message : "Gagal membaca Laporan Salesman." };
     }
@@ -3732,7 +3997,9 @@ function getAnalisaHarianData(filters) {
 }
 
 function getLoyaltiPendingSheet_(createIfMissing) {
-  var ss = SpreadsheetApp.openById(LOYALTI_SPREADSHEET_ID);
+  var nameKey = String(LOYALTI_SPREADSHEET_ID) + "|name|" + LOYALTI_PENDING_SHEET_NAME;
+  if (_LAPORAN_SHEET_CACHE_[nameKey]) return _LAPORAN_SHEET_CACHE_[nameKey];
+  var ss = laporanOpenSpreadsheet_(LOYALTI_SPREADSHEET_ID);
   var sheet = ss.getSheetByName(LOYALTI_PENDING_SHEET_NAME);
   if (!sheet && createIfMissing) {
     try {
@@ -3747,6 +4014,7 @@ function getLoyaltiPendingSheet_(createIfMissing) {
       } catch (headerErr) {}
     }
   }
+  if (sheet) _LAPORAN_SHEET_CACHE_[nameKey] = sheet;
   return sheet;
 }
 
@@ -3920,6 +4188,7 @@ function insertLoyaltiPending_(jenis, p) {
     ];
     var targetRow = existingRow || getNextRowInCol(sheet, 1, 2);
     sheet.getRange(targetRow, 1, 1, width).setValues([rowValues]);
+    laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
     return {
       success: true,
@@ -3968,8 +4237,7 @@ function applyLoyaltiPlanDownToSheet_(config, sheetRow, kodeToko, planNum, realN
   if (!rowNum || rowNum < firstDataRow) {
     return { success: false, message: "Baris data tidak valid." };
   }
-  var ss = SpreadsheetApp.openById(config.ssId);
-  var sheet = getSheetByGid(ss, config.gid);
+  var sheet = laporanGetSheetByGid_(config.ssId, config.gid);
 
   if (kodeToko) {
     // KODE OUTLET ada di kolom F (6).
@@ -3984,6 +4252,7 @@ function applyLoyaltiPlanDownToSheet_(config, sheetRow, kodeToko, planNum, realN
   var realCell = sheet.getRange(rowNum, 11);
   if (planNum === "") planCell.clearContent(); else planCell.setValue(planNum);
   if (realNum === "") realCell.clearContent(); else realCell.setValue(realNum);
+  laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
   return {
     success: true,
@@ -3996,8 +4265,7 @@ function applyLoyaltiPlanDownToSheet_(config, sheetRow, kodeToko, planNum, realN
 
 function applyLoyaltiPlanUpToSheet_(config, p, options) {
   var opts = options || {};
-  var ss = SpreadsheetApp.openById(config.ssId);
-  var sheet = getSheetByGid(ss, config.gid);
+  var sheet = laporanGetSheetByGid_(config.ssId, config.gid);
   var headerRow = Number(config.headerRow) || 1;
   var firstDataRow = Number(config.dataStartRow) || (headerRow + 1);
   var lastRow = sheet.getLastRow();
@@ -4064,6 +4332,7 @@ function applyLoyaltiPlanUpToSheet_(config, p, options) {
 
   // Untuk validasi massal, rebuild KONSEP ditunda agar cukup sekali di akhir.
   if (opts.skipKonsepRebuild) {
+    laporanInvalidateDataCaches_(["loyalti", "analisa"]);
     return {
       success: true,
       message: "Data Plan Loyalti UP berhasil disimpan.",
@@ -4075,6 +4344,8 @@ function applyLoyaltiPlanUpToSheet_(config, p, options) {
       konsepDeferred: true
     };
   }
+
+  laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
   // Tulis ulang seluruh sheet KONSEP (gid 639460321) dari data Plan UP yang sudah terisi.
   var mirrorResult = { success: false, message: "Tujuan KONSEP belum dikonfigurasi." };
@@ -4191,6 +4462,7 @@ function validateLoyaltiPendingItem_(sheet, item, auth, validator, todayKey, opt
     validatorLabel,
     now
   ]]);
+  laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
   var message = "Data Plan Loyalti " + item.jenis + " (" + item.kodeToko + ") berhasil divalidasi dan masuk ke sheet Plan " + item.jenis + ".";
   if (item.jenis === "UP" && !opts.skipKonsepRebuild) {
@@ -4394,6 +4666,7 @@ function rejectLoyaltiPending(batchId, validator) {
       validatorLabel,
       now
     ]]);
+    laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
     return {
       success: true,
@@ -4455,6 +4728,7 @@ function rejectAllLoyaltiPending(jenis, validator) {
 
     var validatorLabel = loyaltiPendingValidatorLabel_(auth, validator);
     loyaltiPendingUpdateStatusRows_(sheet, candidates, LOYALTI_PENDING_STATUS.rejected, validatorLabel);
+    laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
     return {
       success: true,
@@ -4510,8 +4784,7 @@ function saveLoyaltiPlanDown(sheetRow, plan, real, kodeToko, extras) {
       return { success: false, message: "Isi minimal PLAN atau REAL." };
     }
 
-    var ss = SpreadsheetApp.openById(config.ssId);
-    var sheet = getSheetByGid(ss, config.gid);
+    var sheet = laporanGetSheetByGid_(config.ssId, config.gid);
 
     var rowKode = String(sheet.getRange(rowNum, 6).getDisplayValue() || "").trim();
     if (kodeToko) {
@@ -4573,24 +4846,27 @@ function resolveLoyaltiDepoByKode_(kodeToko) {
     var target = String(kodeToko || "").trim().toUpperCase();
     if (!target) return "";
 
-    var ss = SpreadsheetApp.openById(src.ssId);
-    var sheet = getSheetByGid(ss, src.gid);
-    var data = sheet.getDataRange().getDisplayValues();
+    var sheet = laporanGetSheetByGid_(src.ssId, src.gid);
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 1) return "";
+    var readStart = Math.max(1, Number(src.startColumn) || 1);
+    var readEnd = Math.max(readStart, Number(src.endColumn) || Math.max(sheet.getLastColumn(), readStart));
+    var data = sheet.getRange(1, readStart, lastRow, readEnd - readStart + 1).getDisplayValues();
     var headerIndex = Math.max(0, (Number(src.headerRow) || 1) - 1);
     var headers = data[headerIndex] || [];
-    var start = src.startColumn ? Number(src.startColumn) - 1 : 0;
 
     var kodeIdx = -1;
-    for (var i = start; i < headers.length; i++) {
+    for (var i = 0; i < headers.length; i++) {
       var h = String(headers[i]).toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (h === "KODEOUTLET" || h === "KODETOKO") { kodeIdx = i; break; }
     }
     if (kodeIdx < 0) return "";
 
     for (var r = headerIndex + 1; r < data.length; r++) {
-      var rowKode = String((data[r] || [])[kodeIdx] === undefined ? "" : (data[r] || [])[kodeIdx]).trim().toUpperCase();
+      var row = data[r] || [];
+      var rowKode = String(row[kodeIdx] === undefined || row[kodeIdx] === null ? "" : row[kodeIdx]).trim().toUpperCase();
       if (rowKode === target) {
-        return String((data[r] || [])[start] === undefined ? "" : (data[r] || [])[start]).trim();
+        return String(row[0] === undefined || row[0] === null ? "" : row[0]).trim();
       }
     }
   } catch (err) {}
@@ -4811,8 +5087,7 @@ function rebuildLoyaltiKonsepFromPlanUp_(mirror) {
     return values;
   });
 
-  var ss = SpreadsheetApp.openById(mirror.ssId);
-  var sheet = getSheetByGid(ss, mirror.gid);
+  var sheet = laporanGetSheetByGid_(mirror.ssId, mirror.gid);
   var firstRow = Number(mirror.dataStartRow) || ((Number(mirror.headerRow) || 1) + 1);
   var lastRow = sheet.getLastRow();
 
@@ -4823,6 +5098,7 @@ function rebuildLoyaltiKonsepFromPlanUp_(mirror) {
   if (output.length) {
     sheet.getRange(firstRow, 1, output.length, 20).setValues(output);
   }
+  laporanInvalidateDataCaches_(["loyalti", "analisa"]);
 
   return { success: true, rowCount: output.length };
 }
