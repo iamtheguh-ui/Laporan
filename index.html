@@ -18617,17 +18617,67 @@
       return html;
     }
 
+    // Dua blok FORM INTRA LPM selalu mewakili sepasang rute bolak-balik untuk
+    // depo yang dipilih di menu (urutan sama dengan backend).
+    function intraCanonicalPair_(asal, tujuan) {
+      var a = String(asal || '').trim().toUpperCase();
+      var b = String(tujuan || '').trim().toUpperCase();
+      if (a === 'LPM' || b === 'LPM') {
+        var other = a === 'LPM' ? b : a;
+        return [{ asal: other, tujuan: 'LPM' }, { asal: 'LPM', tujuan: other }];
+      }
+      if (a < b) return [{ asal: a, tujuan: b }, { asal: b, tujuan: a }];
+      return [{ asal: b, tujuan: a }, { asal: a, tujuan: b }];
+    }
+
+    function intraRouteSlotFor_(asal, tujuan) {
+      var data = cachedIntraBarang || {};
+      var blocks = data.formBlocks || [];
+      if (!blocks.length) return null;
+      var a = String(asal || '').trim().toUpperCase();
+      var b = String(tujuan || '').trim().toUpperCase();
+      var pair = intraCanonicalPair_(a, b);
+      var idx = (pair[0].asal === a && pair[0].tujuan === b) ? 0 : 1;
+      var blk = blocks[idx] || blocks[0];
+      return {
+        sheetKey: 'LPM',
+        sheetName: 'FORM INTRA LPM',
+        headerRow: blk.headerRow,
+        totalRow: blk.totalRow,
+        start: blk.start,
+        end: blk.end,
+        capacity: blk.capacity
+      };
+    }
+
     function getIntraSelectedRoute_() {
       var data = cachedIntraBarang;
-      if (!data || !data.routes) return null;
+      if (!data) return null;
       var asal = gudangVal_('intraAsal').trim().toUpperCase();
       var tujuan = gudangVal_('intraTujuan').trim().toUpperCase();
-      for (var i = 0; i < data.routes.length; i++) {
-        if (String(data.routes[i].asal).toUpperCase() === asal && String(data.routes[i].tujuan).toUpperCase() === tujuan) {
-          return data.routes[i];
+      if (!asal || !tujuan || asal === tujuan) return null;
+      var routes = data.routes || [];
+      for (var i = 0; i < routes.length; i++) {
+        if (String(routes[i].asal).toUpperCase() === asal && String(routes[i].tujuan).toUpperCase() === tujuan) {
+          return routes[i];
         }
       }
-      return null;
+      // Rute baru (belum tersimpan di sel D/E) tetap dapat disimpan: backend
+      // akan mengubah D7/E7 & D41/E41 sesuai pilihan depo tanpa menambah blok.
+      var slot = intraRouteSlotFor_(asal, tujuan);
+      if (!slot) return null;
+      return {
+        sheetKey: slot.sheetKey,
+        sheetName: slot.sheetName,
+        asal: asal,
+        tujuan: tujuan,
+        label: asal + ' → ' + tujuan,
+        headerRow: slot.headerRow,
+        totalRow: slot.totalRow,
+        start: slot.start,
+        end: slot.end,
+        capacity: slot.capacity
+      };
     }
 
     // Semua depo dari STOK REGION (bukan hanya depo yang punya form/rute).
@@ -18662,16 +18712,6 @@
         }
       }
       return opts.length ? opts[0] : '';
-    }
-
-    function intraAvailableRoutesText_() {
-      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
-      var labels = [];
-      routes.forEach(function(r) {
-        var label = String(r.asal || '').toUpperCase() + ' → ' + String(r.tujuan || '').toUpperCase();
-        if (labels.indexOf(label) === -1) labels.push(label);
-      });
-      return labels.join(', ');
     }
 
     function setIntraStockCell_(el, value, hasValue) {
@@ -18789,25 +18829,111 @@
       var route = getIntraSelectedRoute_();
       var chip = document.getElementById('intraFormRouteChip');
       var hint = document.getElementById('intraFormHint');
-      if (!asal || !tujuan) {
-        if (chip) chip.textContent = '-';
-        if (hint) hint.textContent = 'Rute Intra Barang belum tersedia.';
+      if (!asal || !tujuan || asal === tujuan) {
+        if (chip) chip.textContent = asal && tujuan ? asal + ' → ' + tujuan : '-';
+        if (hint) hint.textContent = 'Pilih Asal dan Tujuan yang berbeda. Rute D7/E7 & D41/E41 mengikuti pilihan depo.';
         return;
       }
       if (!route) {
         if (chip) chip.textContent = asal + ' → ' + tujuan;
-        if (hint) hint.textContent = 'Rute ' + asal + ' → ' + tujuan + ' tidak memiliki form Intra Barang. Rute tersedia: ' + (intraAvailableRoutesText_() || '-') + '. Stok tetap dapat dilihat, namun penyimpanan hanya untuk rute yang tersedia.';
+        if (hint) hint.textContent = 'Form Intra Barang belum dapat disiapkan untuk rute ' + asal + ' → ' + tujuan + '.';
         return;
       }
       var used = 0;
       var entries = (cachedIntraBarang && cachedIntraBarang.entries) || [];
       entries.forEach(function(e) {
-        if (e.sheetKey === route.sheetKey && e.asal === route.asal && e.tujuan === route.tujuan) used++;
+        if (e.sheetKey === route.sheetKey && Number(e.sheetRow) >= Number(route.start) && Number(e.sheetRow) <= Number(route.end)) used++;
       });
       var capacity = Number(route.capacity) || 0;
       var remaining = Math.max(0, capacity - used);
       if (chip) chip.textContent = route.asal + ' → ' + route.tujuan + ' • ' + route.sheetName;
       if (hint) hint.textContent = 'Form tujuan: ' + route.sheetName + ' • sisa ruang ' + remaining + ' dari ' + capacity + ' baris.';
+    }
+
+    var intraRouteSyncTimer_ = null;
+    var intraRouteSyncSeq_ = 0;
+    var intraLastRouteSyncKey_ = '';
+
+    function intraSelectedRouteKey_() {
+      var a = gudangVal_('intraAsal').trim().toUpperCase();
+      var b = gudangVal_('intraTujuan').trim().toUpperCase();
+      return a && b && a !== b ? a + '|' + b : '';
+    }
+
+    function refreshIntraRouteFilterOptions_() {
+      var rf = document.getElementById('intraBarangRouteFilter');
+      if (!rf) return;
+      var prev = rf.value;
+      var rh = '<option value="">Semua Rute</option>';
+      ((cachedIntraBarang && cachedIntraBarang.routes) || []).forEach(function(r) {
+        var val = r.sheetKey + '|' + r.asal + '|' + r.tujuan;
+        rh += '<option value="' + escapeLaporanHtml(val) + '">' + escapeLaporanHtml(r.label + ' (' + r.sheetName + ')') + '</option>';
+      });
+      rf.innerHTML = rh;
+      rf.value = prev;
+      if (rf.value !== prev) rf.value = '';
+    }
+
+    function applyIntraRouteSyncResult_(res) {
+      if (!res || !res.success) return;
+      var data = cachedIntraBarang;
+      if (!data || !data.success) return;
+      if (res.formBlocks) data.formBlocks = res.formBlocks;
+      if (res.routes && res.routes.length) {
+        data.routes = res.routes.slice().sort(function(a, b) {
+          return (Number(a.headerRow) || 0) - (Number(b.headerRow) || 0);
+        });
+        res.routes.forEach(function(nr) {
+          (data.entries || []).forEach(function(e) {
+            if (e.sheetKey === nr.sheetKey && Number(e.sheetRow) >= Number(nr.start) && Number(e.sheetRow) <= Number(nr.end)) {
+              e.asal = nr.asal; e.tujuan = nr.tujuan;
+            }
+          });
+        });
+      }
+      refreshIntraRouteFilterOptions_();
+      updateIntraRouteHint_();
+      if (typeof applyIntraBarangFilters === 'function') applyIntraBarangFilters();
+    }
+
+    function syncIntraRouteCellsToSheet_(asal, tujuan) {
+      var a = String(asal || '').trim().toUpperCase();
+      var b = String(tujuan || '').trim().toUpperCase();
+      if (!a || !b || a === b) return;
+      if (!hasLaporanServerFunction('sinkronRuteIntraBarang')) return;
+      var seq = ++intraRouteSyncSeq_;
+      try {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (seq !== intraRouteSyncSeq_) return;
+            if (!res || !res.success) { intraLastRouteSyncKey_ = ''; return; }
+            intraLastRouteSyncKey_ = a + '|' + b;
+            applyIntraRouteSyncResult_(res);
+          })
+          .withFailureHandler(function() {
+            if (seq === intraRouteSyncSeq_) intraLastRouteSyncKey_ = '';
+          })
+          .sinkronRuteIntraBarang({ user: currentUserSession, asal: a, tujuan: b });
+      } catch (err) {
+        intraLastRouteSyncKey_ = '';
+      }
+    }
+
+    function scheduleIntraRouteSync_() {
+      if (!isIntraBarangAssUser_(currentUserSession)) return;
+      if (!hasLaporanServerFunction('sinkronRuteIntraBarang')) return;
+      var key = intraSelectedRouteKey_();
+      if (!key || key === intraLastRouteSyncKey_) return;
+      if (intraRouteSyncTimer_) {
+        try { clearTimeout(intraRouteSyncTimer_); } catch (e) {}
+        intraRouteSyncTimer_ = null;
+      }
+      var a = gudangVal_('intraAsal').trim().toUpperCase();
+      var b = gudangVal_('intraTujuan').trim().toUpperCase();
+      intraRouteSyncTimer_ = setTimeout(function() {
+        intraRouteSyncTimer_ = null;
+        syncIntraRouteCellsToSheet_(a, b);
+      }, 350);
     }
 
     function onIntraRouteChange_() {
@@ -18819,6 +18945,7 @@
       var rows = document.querySelectorAll('#intraBarangRows .intra-row');
       for (var i = 0; i < rows.length; i++) refreshIntraRowProduct_(rows[i]);
       updateIntraRouteHint_();
+      scheduleIntraRouteSync_();
     }
 
     function syncIntraFormRoutes_(preserveSelection) {
@@ -18842,6 +18969,7 @@
       var chosenAsal = (prevAsal && depots.indexOf(prevAsal) !== -1) ? prevAsal : (fallbackAsal || (depots.length ? depots[0] : ''));
       if (chosenAsal) asalSel.value = chosenAsal;
       fillIntraTujuanSelect_(chosenAsal, prevTujuan);
+      intraLastRouteSyncKey_ = intraSelectedRouteKey_();
       onIntraRouteChange_();
     }
 
@@ -18866,6 +18994,7 @@
       intraFormInitialized_ = true;
       var t = document.getElementById('intraTanggal');
       if (t) t.value = intraTodayIso_();
+      intraLastRouteSyncKey_ = intraSelectedRouteKey_();
       syncIntraFormRoutes_(true);
       addIntraBarangRow_();
     }
@@ -18886,9 +19015,13 @@
         alert('Asal dan Tujuan pengiriman wajib dipilih.');
         return;
       }
+      if (asalSelected === tujuanSelected) {
+        alert('Asal dan Tujuan tidak boleh sama.');
+        return;
+      }
       var route = getIntraSelectedRoute_();
       if (!route) {
-        alert('Rute ' + asalSelected + ' → ' + tujuanSelected + ' belum tersedia pada form Intra Barang. Rute yang dapat disimpan: ' + (intraAvailableRoutesText_() || '-') + '.');
+        alert('Form Intra Barang belum siap untuk rute ' + asalSelected + ' → ' + tujuanSelected + '. Muat ulang menu Intra Barang lalu coba lagi.');
         return;
       }
 
@@ -19227,6 +19360,7 @@
           totalStockTujuan: totalStockTujuan
         });
       });
+      blocks.sort(function(a, b) { return (Number(a.headerRow) || 0) - (Number(b.headerRow) || 0); });
       return blocks;
     }
 
