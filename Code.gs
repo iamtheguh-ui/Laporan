@@ -6236,6 +6236,8 @@ function intraReadAllData_() {
           asal: b.asal,
           tujuan: b.tujuan,
           label: b.asal + " → " + b.tujuan,
+          headerRow: b.headerRow,
+          totalRow: b.totalRow,
           start: b.start,
           end: b.end,
           capacity: b.end - b.start + 1
@@ -6308,7 +6310,7 @@ function getIntraBarangData(user, forceRefresh) {
         message: "Menu Intra Barang hanya dapat diakses oleh ASS dan Manager."
       };
     }
-    var cacheKey = laporanCacheKey_("intra", "data_v1");
+    var cacheKey = laporanCacheKey_("intra", "data_v2");
     if (!forceRefresh) {
       var cached = laporanCacheGet_(cacheKey);
       if (cached && cached.success) return cached;

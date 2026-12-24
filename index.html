@@ -5108,6 +5108,54 @@
             color: #94a3b8;
             font-weight: 500;
         }
+        /* Warna khusus stok menipis/kritis (mengikuti conditional formatting template PVT STOCK REGION) */
+        #app-view .gudang-num.is-low {
+            background: #fef08a !important;
+            color: #854d0e !important;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 1px #facc15;
+        }
+        #app-view .gudang-num.is-critical {
+            background: #dc2626 !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 1px #b91c1c;
+        }
+        #app-view .gudang-legend {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 0 0 12px;
+            padding: 7px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        #app-view .gudang-legend-title {
+            font-weight: 800;
+            color: #334155;
+        }
+        #app-view .gudang-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        #app-view .gudang-legend-swatch {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+        }
+        #app-view .gudang-legend-swatch.is-low { background: #fef08a; border-color: #facc15; }
+        #app-view .gudang-legend-swatch.is-critical { background: #dc2626; border-color: #b91c1c; }
+        #app-view .gudang-legend-swatch.is-zero { background: #f1f5f9; border-color: #cbd5e1; }
         #app-view .gudang-code {
             font-weight: 700;
             color: #0f172a;
@@ -5201,6 +5249,20 @@
             font-weight: 500;
             justify-content: center;
         }
+        #app-view .intra-row .intra-static.is-zero {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        #app-view .intra-row .intra-static.is-low {
+            background: #fef08a;
+            border-color: #facc15;
+            color: #854d0e;
+        }
+        #app-view .intra-row .intra-static.is-critical {
+            background: #dc2626;
+            border-color: #b91c1c;
+            color: #ffffff;
+        }
         #app-view .intra-row-btn {
             width: 31px;
             height: 31px;
@@ -5256,6 +5318,113 @@
             #app-view .intra-form-top {
                 grid-template-columns: 1fr;
             }
+        }
+
+        /* ===== EXPORT INTRA BARANG (FORM TEMPLATE) ===== */
+        #intraTemplateExportHost {
+            position: fixed;
+            left: -12000px;
+            top: 0;
+            width: 980px;
+            background: #ffffff;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .intra-export-doc {
+            width: 980px;
+            box-sizing: border-box;
+            padding: 14px;
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Calibri', 'Segoe UI', Tahoma, sans-serif;
+        }
+        .intra-export-block {
+            margin-bottom: 18px;
+        }
+        .intra-export-sheet-title {
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #1e3a8a;
+        }
+        .intra-export-meta {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            padding: 5px 8px;
+            border: 1px solid #64748b;
+            border-bottom: none;
+            background: #f1f5f9;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .intra-export-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11px;
+        }
+        .intra-export-table th,
+        .intra-export-table td {
+            border: 1px solid #64748b;
+            padding: 3px 6px;
+            line-height: 1.25;
+            vertical-align: middle;
+        }
+        .intra-export-table thead th {
+            background: #b4c6e7;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-align: center;
+        }
+        .intra-export-table thead tr.ie-route-row td {
+            background: #b4c6e7;
+            font-weight: 800;
+            text-align: center;
+        }
+        .intra-export-table td.ie-yellow {
+            background: #ffff00;
+            font-weight: 700;
+            text-align: center;
+        }
+        .intra-export-table td.ie-nama {
+            white-space: normal;
+            font-size: 10px;
+            word-break: break-word;
+        }
+        .intra-export-table td.ie-c {
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .intra-export-table td.ie-ket {
+            text-align: center;
+            font-size: 10px;
+        }
+        .intra-export-table td.ie-stock.is-low {
+            background: #fde047;
+            font-weight: 800;
+        }
+        .intra-export-table td.ie-stock.is-critical {
+            background: #dc2626;
+            color: #ffffff;
+            font-weight: 800;
+        }
+        .intra-export-table td.ie-stock.is-zero {
+            color: #64748b;
+        }
+        .intra-export-table td.ie-empty {
+            text-align: center;
+            font-style: italic;
+            color: #64748b;
+        }
+        .intra-export-table tfoot td {
+            background: #e2e8f0;
+            font-weight: 800;
+        }
+        .intra-export-table tfoot td.ie-total-label {
+            text-align: center;
         }
     </style>
 
@@ -7653,6 +7822,8 @@
                         <select id="stokGudangStatus" class="form-select form-select-sm" onchange="applyStokGudangFilters()">
                             <option value="">Semua Status</option>
                             <option value="ada">Ada (&gt; 0)</option>
+                            <option value="menipis">Menipis (1 – 80)</option>
+                            <option value="kritis">Kritis (≤ 1)</option>
                             <option value="kosong">Kosong (= 0)</option>
                         </select>
                     </div>
@@ -7661,6 +7832,13 @@
                         <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('stokGudangTable', 'Stok_Gudang')"><i class="fas fa-download me-1"></i>PNG</button>
                         <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('stokGudangTable', 'Stok_Gudang')"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
+                </div>
+
+                <div class="gudang-legend" id="stokGudangLegend">
+                    <span class="gudang-legend-title"><i class="fas fa-palette me-1"></i>Warna stok:</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-low"></span>Menipis (1 – 80)</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-critical"></span>Kritis (≤ 1)</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-zero"></span>Kosong (= 0)</span>
                 </div>
 
                 <div class="report-card">
@@ -7725,6 +7903,12 @@
                             <div>Keterangan 2</div>
                             <div></div>
                         </div>
+                        <div class="gudang-legend" id="intraFormLegend">
+                            <span class="gudang-legend-title"><i class="fas fa-palette me-1"></i>Warna stok:</span>
+                            <span class="gudang-legend-item"><span class="gudang-legend-swatch is-low"></span>Menipis (1 – 80)</span>
+                            <span class="gudang-legend-item"><span class="gudang-legend-swatch is-critical"></span>Kritis (≤ 1)</span>
+                            <span class="gudang-legend-item"><span class="gudang-legend-swatch is-zero"></span>Kosong (= 0)</span>
+                        </div>
                         <div id="intraBarangRows"></div>
                         <datalist id="intraKodeList"></datalist>
                         <div class="intra-form-actions">
@@ -7752,10 +7936,17 @@
                         </select>
                     </div>
                     <div class="report-toolbar-actions">
-                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('intraBarangTable', 'Intra Barang')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
-                        <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('intraBarangTable', 'Intra_Barang')"><i class="fas fa-download me-1"></i>PNG</button>
-                        <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('intraBarangTable', 'Intra_Barang')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                        <button class="btn btn-success btn-sm" onclick="shareIntraTemplateToWhatsApp()"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
+                        <button class="btn btn-outline-success btn-sm" onclick="downloadIntraTemplatePNG()"><i class="fas fa-download me-1"></i>PNG</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="downloadIntraTemplateExcel()"><i class="fas fa-file-excel me-1"></i>Excel</button>
                     </div>
+                </div>
+
+                <div class="gudang-legend" id="intraBarangLegend">
+                    <span class="gudang-legend-title"><i class="fas fa-palette me-1"></i>Warna stok:</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-low"></span>Menipis (1 – 80)</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-critical"></span>Kritis (≤ 1)</span>
+                    <span class="gudang-legend-item"><span class="gudang-legend-swatch is-zero"></span>Kosong (= 0)</span>
                 </div>
 
                 <div class="report-card">
@@ -18088,6 +18279,36 @@
       return num.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: max });
     }
 
+    // Ambang warna stok mengikuti conditional formatting template (PVT STOCK REGION):
+    // <= 0 abu-abu (kosong), <= 1 merah (kritis), 1 < x <= 80 kuning (menipis), > 80 aman.
+    var GUDANG_STOK_KRITIS_MAX = 1;
+    var GUDANG_STOK_MENIPIS_MAX = 80;
+
+    function gudangStokStatus_(value) {
+      if (value === '' || value === null || value === undefined) return 'kosong';
+      var n = Number(value);
+      if (!isFinite(n) || n <= 0) return 'kosong';
+      if (n <= GUDANG_STOK_KRITIS_MAX) return 'kritis';
+      if (n <= GUDANG_STOK_MENIPIS_MAX) return 'menipis';
+      return 'aman';
+    }
+
+    function gudangStokClass_(value) {
+      var st = gudangStokStatus_(value);
+      if (st === 'kosong') return ' is-zero';
+      if (st === 'kritis') return ' is-critical';
+      if (st === 'menipis') return ' is-low';
+      return '';
+    }
+
+    function gudangStokTitle_(value) {
+      var st = gudangStokStatus_(value);
+      if (st === 'kosong') return 'Stok kosong (= 0)';
+      if (st === 'kritis') return 'Stok kritis (≤ 1)';
+      if (st === 'menipis') return 'Stok menipis (1 – 80)';
+      return 'Stok aman (> 80)';
+    }
+
     /* ------------------------------ STOK GUDANG ------------------------------ */
 
     function fillStokGudangFilters_(data) {
@@ -18174,15 +18395,23 @@
         if (kat && String(row[2] || '').trim() !== kat) return false;
         if (status) {
           var any = false;
-          if (depo) {
-            if (depoIdx >= 0 && (Number(row[3 + depoIdx]) || 0) > 0) any = true;
-          } else {
-            for (var c = 0; c < depots.length; c++) {
-              if ((Number(row[3 + c]) || 0) > 0) { any = true; break; }
+          var anyMenipis = false;
+          var anyKritis = false;
+          var startCol = depo ? depoIdx : 0;
+          var endCol = depo ? depoIdx : depots.length - 1;
+          if (depoIdx >= 0 || !depo) {
+            for (var c = startCol; c <= endCol; c++) {
+              var cellVal = Number(row[3 + c]) || 0;
+              if (cellVal > 0) any = true;
+              var cellStatus = gudangStokStatus_(cellVal);
+              if (cellStatus === 'menipis') anyMenipis = true;
+              if (cellStatus === 'kritis') anyKritis = true;
             }
           }
           if (status === 'ada' && !any) return false;
           if (status === 'kosong' && any) return false;
+          if (status === 'menipis' && !anyMenipis) return false;
+          if (status === 'kritis' && !anyKritis) return false;
         }
         return true;
       });
@@ -18219,7 +18448,7 @@
           html += '<td>' + escapeLaporanHtml(row[2] || '-') + '</td>';
           for (var c = 0; c < depots.length; c++) {
             var n = Number(row[3 + c]) || 0;
-            html += '<td class="gudang-num' + (n > 0 ? '' : ' is-zero') + '">' + gudangFmtNum_(n, 1) + '</td>';
+            html += '<td class="gudang-num' + gudangStokClass_(n) + '" title="' + escapeLaporanHtml(gudangStokTitle_(n)) + '">' + gudangFmtNum_(n, 1) + '</td>';
           }
           html += '</tr>';
         });
@@ -18243,6 +18472,8 @@
       var depoIdx = depo ? depots.indexOf(depo) : -1;
       var total = 0;
       var kosong = 0;
+      var menipis = 0;
+      var kritis = 0;
       var katMap = {};
       rows.forEach(function(row) {
         var any = false;
@@ -18251,6 +18482,9 @@
           var n = Number(row[3 + c]) || 0;
           total += n;
           if (n > 0) any = true;
+          var st = gudangStokStatus_(n);
+          if (st === 'menipis') menipis++;
+          else if (st === 'kritis') kritis++;
         }
         if (!any) kosong++;
         var k = String(row[2] || '').trim();
@@ -18262,7 +18496,9 @@
         kpi.innerHTML =
           buildReportKpi_('Barang Tampil', gudangFmtNum_(rows.length, 0), 'dari ' + gudangFmtNum_(totalRows, 0) + ' item', 'fas fa-boxes-stacked', '#ecfdf5', '#059669') +
           buildReportKpi_('Total Stok', gudangFmtNum_(total, 1), depo ? ('Depo ' + depo) : 'Semua depo', 'fas fa-warehouse', '#eff6ff', '#2563eb') +
-          buildReportKpi_('Stok Kosong', gudangFmtNum_(kosong, 0), 'Barang tanpa stok', 'fas fa-circle-exclamation', '#fff7ed', '#d97706') +
+          buildReportKpi_('Stok Menipis', gudangFmtNum_(menipis, 0), 'Sel stok 1 – 80', 'fas fa-triangle-exclamation', '#fefce8', '#ca8a04') +
+          buildReportKpi_('Stok Kritis', gudangFmtNum_(kritis, 0), 'Sel stok ≤ 1', 'fas fa-circle-exclamation', '#fef2f2', '#dc2626') +
+          buildReportKpi_('Stok Kosong', gudangFmtNum_(kosong, 0), 'Barang tanpa stok', 'fas fa-box-open', '#fff7ed', '#d97706') +
           buildReportKpi_('Kategori', gudangFmtNum_(Object.keys(katMap).length, 0), 'Kategori tampil', 'fas fa-tags', '#f5f3ff', '#7c3aed');
       }
       var subtitle = document.getElementById('stokGudangSubtitle');
@@ -18369,12 +18605,19 @@
 
     function setIntraStockCell_(el, value, hasValue) {
       if (!el) return;
+      el.classList.remove('is-low', 'is-critical', 'is-zero');
       if (hasValue && value !== '' && value !== null && value !== undefined && isFinite(Number(value))) {
         el.textContent = gudangFmtNum_(value, 1);
         el.classList.remove('is-empty');
+        var st = gudangStokStatus_(value);
+        if (st === 'menipis') el.classList.add('is-low');
+        else if (st === 'kritis') el.classList.add('is-critical');
+        else if (st === 'kosong') el.classList.add('is-zero');
+        el.title = gudangStokTitle_(value);
       } else {
         el.textContent = '-';
         el.classList.add('is-empty');
+        el.title = 'Stok tidak tersedia';
       }
     }
 
@@ -18694,8 +18937,10 @@
           html += '<td>' + escapeLaporanHtml(e.tujuan) + '</td>';
           html += '<td class="gudang-code">' + escapeLaporanHtml(e.kode) + '</td>';
           html += '<td style="white-space: normal; min-width: 220px; max-width: 380px;">' + escapeLaporanHtml(e.nama || '-') + '</td>';
-          html += '<td class="gudang-num' + (stockAsalEmpty || !(Number(e.stockAsal) > 0) ? ' is-zero' : '') + '">' + (stockAsalEmpty ? '-' : gudangFmtNum_(e.stockAsal, 1)) + '</td>';
-          html += '<td class="gudang-num' + (stockTujuanEmpty || !(Number(e.stockTujuan) > 0) ? ' is-zero' : '') + '">' + (stockTujuanEmpty ? '-' : gudangFmtNum_(e.stockTujuan, 1)) + '</td>';
+          var stockAsalCls = stockAsalEmpty ? ' is-zero' : gudangStokClass_(e.stockAsal);
+          var stockTujuanCls = stockTujuanEmpty ? ' is-zero' : gudangStokClass_(e.stockTujuan);
+          html += '<td class="gudang-num' + stockAsalCls + '" title="' + escapeLaporanHtml(stockAsalEmpty ? 'Stok tidak tersedia' : gudangStokTitle_(e.stockAsal)) + '">' + (stockAsalEmpty ? '-' : gudangFmtNum_(e.stockAsal, 1)) + '</td>';
+          html += '<td class="gudang-num' + stockTujuanCls + '" title="' + escapeLaporanHtml(stockTujuanEmpty ? 'Stok tidak tersedia' : gudangStokTitle_(e.stockTujuan)) + '">' + (stockTujuanEmpty ? '-' : gudangFmtNum_(e.stockTujuan, 1)) + '</td>';
           html += '<td class="gudang-num">' + gudangFmtNum_(e.qty, 2) + '</td>';
           html += '<td>' + escapeLaporanHtml(e.ket1 || '-') + '</td>';
           html += '<td>' + escapeLaporanHtml(e.ket2 || '-') + '</td>';
@@ -18844,6 +19089,378 @@
         renderIntraBarangUI_({ success: false, message: err && err.message ? err.message : 'Gagal memuat Intra Barang.' });
       }
     }
+
+    /* -------------------- EXPORT INTRA BARANG (FORM TEMPLATE) -------------------- */
+
+    function intraTemplateTodayDdMmYyyy_() {
+      var d = new Date();
+      return padLaporanDatePart(d.getDate()) + '/' + padLaporanDatePart(d.getMonth() + 1) + '/' + d.getFullYear();
+    }
+
+    function intraTemplateStockNumber_(value) {
+      if (value === '' || value === null || value === undefined) return null;
+      var n = Number(value);
+      return isFinite(n) ? n : null;
+    }
+
+    // Kelompokkan baris intra yang sedang tampil (setelah filter) ke tiap blok/rute template.
+    function intraTemplateGetBlocks_() {
+      var data = cachedIntraBarang;
+      if (!data || !data.success) return [];
+      var routes = data.routes || [];
+      var visible = intraBarangFilteredEntries_ || [];
+      var byRoute = {};
+      visible.forEach(function(e) {
+        var k = e.sheetKey + '|' + e.asal + '|' + e.tujuan;
+        if (!byRoute[k]) byRoute[k] = [];
+        byRoute[k].push(e);
+      });
+      var blocks = [];
+      routes.forEach(function(r) {
+        var key = r.sheetKey + '|' + r.asal + '|' + r.tujuan;
+        var rows = (byRoute[key] || []).slice().sort(function(a, b) {
+          return (Number(a.sheetRow) || 0) - (Number(b.sheetRow) || 0);
+        });
+        var totalQty = 0, totalStockAsal = 0, totalStockTujuan = 0;
+        rows.forEach(function(e) {
+          totalQty += Number(e.qty) || 0;
+          var sa = intraTemplateStockNumber_(e.stockAsal);
+          if (sa !== null) totalStockAsal += sa;
+          var st = intraTemplateStockNumber_(e.stockTujuan);
+          if (st !== null) totalStockTujuan += st;
+        });
+        blocks.push({
+          route: r,
+          key: key,
+          sheetKey: r.sheetKey,
+          sheetName: r.sheetName || ('FORM INTRA ' + r.sheetKey),
+          asal: r.asal,
+          tujuan: r.tujuan,
+          headerRow: Number(r.headerRow) || (Number(r.start) > 3 ? Number(r.start) - 3 : 0),
+          totalRow: Number(r.totalRow) || (Number(r.end) ? Number(r.end) + 1 : 0),
+          start: Number(r.start) || 0,
+          end: Number(r.end) || 0,
+          entries: rows,
+          totalQty: totalQty,
+          totalStockAsal: totalStockAsal,
+          totalStockTujuan: totalStockTujuan
+        });
+      });
+      return blocks;
+    }
+
+    function intraTemplateBlockTanggal_(block) {
+      if (block && block.entries && block.entries.length && block.entries[0].tanggal) return block.entries[0].tanggal;
+      return intraTemplateTodayDdMmYyyy_();
+    }
+
+    function intraTemplateNumText_(value, digits) {
+      var n = intraTemplateStockNumber_(value);
+      return n === null ? '-' : gudangFmtNum_(n, digits === undefined ? 1 : digits);
+    }
+
+    function intraTemplateStockClass_(value) {
+      var st = gudangStokStatus_(value);
+      if (st === 'menipis') return ' is-low';
+      if (st === 'kritis') return ' is-critical';
+      if (st === 'kosong') return ' is-zero';
+      return '';
+    }
+
+    // HTML form mengikuti template FORM INTRA (blok per rute, kolom KODE BRG s/d KETERANGAN 2).
+    function intraTemplateExportHtml_(blocks) {
+      var html = '<div class="intra-export-doc">';
+      blocks.forEach(function(b) {
+        var tanggal = intraTemplateBlockTanggal_(b);
+        html += '<div class="intra-export-block">';
+        html += '<div class="intra-export-sheet-title">' + escapeLaporanHtml(b.sheetName) + '</div>';
+        html += '<div class="intra-export-meta">' +
+          '<span><strong>Tanggal:</strong> ' + escapeLaporanHtml(tanggal) + '</span>' +
+          '<span><strong>Asal:</strong> ' + escapeLaporanHtml(b.asal) + '</span>' +
+          '<span><strong>Tujuan:</strong> ' + escapeLaporanHtml(b.tujuan) + '</span>' +
+          '</div>';
+        html += '<table class="intra-export-table" data-sheet="' + escapeLaporanHtml(b.sheetName) + '" data-route="' + escapeLaporanHtml(b.asal + '→' + b.tujuan) + '">';
+        html += '<colgroup><col style="width:88px;"><col style="width:300px;"><col style="width:72px;"><col style="width:72px;"><col style="width:64px;"><col style="width:150px;"><col style="width:150px;"></colgroup>';
+        html += '<thead>' +
+          '<tr><th rowspan="3">KODE BRG</th><th rowspan="3">NAMA BRG</th><th colspan="2">STOCK AS IS</th><th>INTRA</th><th colspan="2">KETERANGAN</th></tr>' +
+          '<tr><th>ASAL</th><th>TUJUAN</th><th>QTY</th><th rowspan="2">KETERANGAN 1</th><th rowspan="2">KETERANGAN 2</th></tr>' +
+          '<tr class="ie-route-row"><td>' + escapeLaporanHtml(b.asal) + '</td><td>' + escapeLaporanHtml(b.tujuan) + '</td><td>&nbsp;</td></tr>' +
+          '</thead><tbody>';
+        if (!b.entries.length) {
+          html += '<tr><td colspan="7" class="ie-empty">Belum ada data.</td></tr>';
+        } else {
+          b.entries.forEach(function(e) {
+            html += '<tr>' +
+              '<td class="ie-yellow">' + escapeLaporanHtml(e.kode) + '</td>' +
+              '<td class="ie-nama">' + escapeLaporanHtml(e.nama || '-') + '</td>' +
+              '<td class="ie-c ie-stock' + intraTemplateStockClass_(e.stockAsal) + '">' + escapeLaporanHtml(intraTemplateNumText_(e.stockAsal, 1)) + '</td>' +
+              '<td class="ie-c ie-stock' + intraTemplateStockClass_(e.stockTujuan) + '">' + escapeLaporanHtml(intraTemplateNumText_(e.stockTujuan, 1)) + '</td>' +
+              '<td class="ie-yellow">' + escapeLaporanHtml(gudangFmtNum_(Number(e.qty) || 0, 2)) + '</td>' +
+              '<td class="ie-ket">' + escapeLaporanHtml(e.ket1 || '-') + '</td>' +
+              '<td class="ie-ket">' + escapeLaporanHtml(e.ket2 || '-') + '</td>' +
+              '</tr>';
+          });
+        }
+        html += '</tbody><tfoot><tr>' +
+          '<td colspan="2" class="ie-total-label">TOTAL</td>' +
+          '<td class="ie-c">' + escapeLaporanHtml(intraTemplateNumText_(b.totalStockAsal, 1)) + '</td>' +
+          '<td class="ie-c">' + escapeLaporanHtml(intraTemplateNumText_(b.totalStockTujuan, 1)) + '</td>' +
+          '<td class="ie-c">' + escapeLaporanHtml(gudangFmtNum_(b.totalQty, 2)) + '</td>' +
+          '<td colspan="2"></td>' +
+          '</tr></tfoot></table></div>';
+      });
+      html += '</div>';
+      return html;
+    }
+
+    // Hanya blok/rute yang memiliki baris (setelah filter) yang ditampilkan di gambar.
+    function intraTemplateCreateExportHost_() {
+      var blocks = intraTemplateGetBlocks_().filter(function(b) { return b.entries.length > 0; });
+      if (!blocks.length) return null;
+      var host = document.createElement('div');
+      host.id = 'intraTemplateExportHost';
+      host.innerHTML = intraTemplateExportHtml_(blocks);
+      document.body.appendChild(host);
+      return host;
+    }
+
+    function intraTemplateRemoveHost_(host) {
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+
+    function downloadIntraTemplatePNG() {
+      if (!cachedIntraBarang || !cachedIntraBarang.success) {
+        alert('Data Intra Barang belum dimuat.');
+        return;
+      }
+      if (typeof html2canvas !== 'function') {
+        alert('Library gambar belum termuat. Muat ulang halaman lalu coba lagi.');
+        return;
+      }
+      var host = intraTemplateCreateExportHost_();
+      if (!host) {
+        alert('Tidak ada data Intra Barang yang dapat diunduh.');
+        return;
+      }
+      showLoader('Memproses Gambar PNG...');
+      var width = host.scrollWidth || 960;
+      var height = host.scrollHeight || 600;
+      try {
+        html2canvas(host, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          width: width,
+          height: height
+        }).then(function(canvas) {
+          intraTemplateRemoveHost_(host);
+          hideLoader();
+          var link = document.createElement('a');
+          link.download = 'Form_Intra_Barang_' + new Date().toISOString().slice(0, 10) + '.png';
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }).catch(function(err) {
+          intraTemplateRemoveHost_(host);
+          hideLoader();
+          alert('Gagal mengunduh gambar: ' + (err && err.message ? err.message : err));
+        });
+      } catch (err) {
+        intraTemplateRemoveHost_(host);
+        hideLoader();
+        alert('Gagal mengunduh gambar: ' + (err && err.message ? err.message : err));
+      }
+    }
+
+    function shareIntraTemplateToWhatsApp() {
+      if (!cachedIntraBarang || !cachedIntraBarang.success) {
+        alert('Data Intra Barang belum dimuat.');
+        return;
+      }
+      if (typeof html2canvas !== 'function') {
+        alert('Library gambar belum termuat. Muat ulang halaman lalu coba lagi.');
+        return;
+      }
+      var host = intraTemplateCreateExportHost_();
+      if (!host) {
+        alert('Tidak ada data Intra Barang yang dapat diunduh.');
+        return;
+      }
+      showLoader('Menyiapkan Gambar untuk WhatsApp...');
+      var baseWidth = host.scrollWidth || 960;
+      var baseHeight = host.scrollHeight || 600;
+      var shareScale = 2;
+      var maxCanvasArea = 16000000;
+      while (shareScale > 0.75 && (baseWidth * shareScale) * (baseHeight * shareScale) > maxCanvasArea) {
+        shareScale = Math.round((shareScale - 0.25) * 100) / 100;
+      }
+      var titlePrefix = 'Form Intra Barang';
+      html2canvas(host, {
+        scale: shareScale,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        width: baseWidth,
+        height: baseHeight
+      }).then(function(canvas) {
+        canvas.toBlob(function(blob) {
+          intraTemplateRemoveHost_(host);
+          hideLoader();
+          if (!blob) {
+            alert('Gagal membuat gambar.');
+            return;
+          }
+          var fileName = 'Form_Intra_Barang_' + new Date().toISOString().slice(0, 10) + '.png';
+          var file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({
+              files: [file],
+              title: titlePrefix + ' - Dashboard Engine',
+              text: 'Berikut ' + titlePrefix + ' dari Dashboard Engine:'
+            }).catch(function(err) {
+              if (err && err.name !== 'AbortError') {
+                alert('Gagal membagikan ke WhatsApp: ' + err.message);
+              }
+            });
+          } else {
+            var link = document.createElement('a');
+            link.download = fileName;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function() {
+              window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent('Berikut ' + titlePrefix + ' dari Dashboard Engine:'), '_blank');
+            }, 800);
+          }
+        }, 'image/png');
+      }).catch(function(err) {
+        intraTemplateRemoveHost_(host);
+        hideLoader();
+        alert('Gagal memproses gambar: ' + (err && err.message ? err.message : err));
+      });
+    }
+
+    // Excel mengikuti koordinat & struktur form template (3 sheet, 2 blok per sheet,
+    // judul kolom, baris rute, baris TOTAL di posisi yang sama dengan template).
+    function downloadIntraTemplateExcel() {
+      var data = cachedIntraBarang;
+      if (!data || !data.success) {
+        alert('Data Intra Barang belum dimuat.');
+        return;
+      }
+      if (typeof XLSX === 'undefined' || !XLSX.utils) {
+        alert('Library Excel belum termuat. Muat ulang halaman lalu coba lagi.');
+        return;
+      }
+      try {
+        var blocks = intraTemplateGetBlocks_();
+        var anyVisible = blocks.some(function(b) { return b.entries.length > 0; });
+        if (!blocks.length || !anyVisible) {
+          alert('Tidak ada data Intra Barang yang dapat diunduh.');
+          return;
+        }
+        var wb = XLSX.utils.book_new();
+        var sheetOrder = [];
+        blocks.forEach(function(b) {
+          if (sheetOrder.indexOf(b.sheetKey) === -1) sheetOrder.push(b.sheetKey);
+        });
+
+        sheetOrder.forEach(function(sheetKey) {
+          var sheetBlocks = blocks.filter(function(b) { return b.sheetKey === sheetKey; });
+          var sheetName = sheetBlocks[0].sheetName || ('FORM INTRA ' + sheetKey);
+          var maxRow = 1;
+          sheetBlocks.forEach(function(b) {
+            var t = b.totalRow || (b.end + 1) || 0;
+            if (t > maxRow) maxRow = t;
+          });
+          var grid = [];
+          for (var r = 0; r <= maxRow; r++) grid.push([null, null, null, null, null, null, null, null]);
+          var merges = [];
+          function putGrid(rowNo, colNo, val) {
+            if (rowNo < 1 || rowNo > maxRow || colNo < 1 || colNo > 8) return;
+            grid[rowNo - 1][colNo - 1] = (val === '' || val === undefined) ? null : val;
+          }
+          function mergeGrid(r1, c1, r2, c2) {
+            merges.push({ s: { r: r1 - 1, c: c1 - 1 }, e: { r: r2 - 1, c: c2 - 1 } });
+          }
+
+          // Tanggal di baris 4 (seperti template: B4 "Tanggal", C4 tanggal).
+          var tanggalSheet = '';
+          for (var sb = 0; sb < sheetBlocks.length && !tanggalSheet; sb++) {
+            if (sheetBlocks[sb].entries.length) tanggalSheet = sheetBlocks[sb].entries[0].tanggal || '';
+          }
+          if (!tanggalSheet) {
+            (data.entries || []).some(function(e) {
+              if (e.sheetKey === sheetKey && e.tanggal) { tanggalSheet = e.tanggal; return true; }
+              return false;
+            });
+          }
+          if (!tanggalSheet) tanggalSheet = intraTemplateTodayDdMmYyyy_();
+          putGrid(4, 2, 'Tanggal');
+          putGrid(4, 3, tanggalSheet);
+
+          sheetBlocks.forEach(function(b) {
+            var h = b.headerRow || 5;
+            var t = b.totalRow || (b.end + 1);
+            putGrid(h, 2, 'KODE BRG');
+            putGrid(h, 3, 'NAMA BRG');
+            putGrid(h, 4, 'STOCK AS IS');
+            putGrid(h, 6, 'INTRA');
+            putGrid(h, 7, 'KETERANGAN');
+            putGrid(h + 1, 4, 'ASAL');
+            putGrid(h + 1, 5, 'TUJUAN');
+            putGrid(h + 1, 6, 'QTY');
+            putGrid(h + 1, 7, 'KETERANGAN 1');
+            putGrid(h + 1, 8, 'KETERANGAN 2');
+            putGrid(h + 2, 4, b.asal);
+            putGrid(h + 2, 5, b.tujuan);
+            mergeGrid(h, 2, h + 2, 2);
+            mergeGrid(h, 3, h + 2, 3);
+            mergeGrid(h, 4, h, 5);
+            mergeGrid(h, 7, h, 8);
+            mergeGrid(h + 1, 7, h + 2, 7);
+            mergeGrid(h + 1, 8, h + 2, 8);
+
+            b.entries.forEach(function(e) {
+              var row = Number(e.sheetRow) || 0;
+              if (!row || row < 1 || row > maxRow) return;
+              var kodeStr = String(e.kode === undefined || e.kode === null ? '' : e.kode);
+              var kodeVal = /^\d+$/.test(kodeStr) ? Number(kodeStr) : kodeStr;
+              var sa = intraTemplateStockNumber_(e.stockAsal);
+              var st = intraTemplateStockNumber_(e.stockTujuan);
+              putGrid(row, 2, kodeVal);
+              putGrid(row, 3, String(e.nama || ''));
+              putGrid(row, 4, sa === null ? '' : sa);
+              putGrid(row, 5, st === null ? '' : st);
+              putGrid(row, 6, Number(e.qty) || 0);
+              putGrid(row, 7, String(e.ket1 || ''));
+              putGrid(row, 8, String(e.ket2 || ''));
+            });
+
+            putGrid(t, 2, 'TOTAL');
+            mergeGrid(t, 2, t, 3);
+            putGrid(t, 4, b.totalStockAsal);
+            putGrid(t, 5, b.totalStockTujuan);
+            putGrid(t, 6, b.totalQty);
+          });
+
+          var ws = XLSX.utils.aoa_to_sheet(grid);
+          ws['!merges'] = merges;
+          ws['!cols'] = [{ wch: 2 }, { wch: 12 }, { wch: 42 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 22 }, { wch: 24 }];
+          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        });
+
+        XLSX.writeFile(wb, 'Form_Intra_Barang_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+      } catch (err) {
+        alert('Gagal mengunduh file Excel: ' + (err && err.message ? err.message : err));
+      }
+    }
+
 </script>
 </body>
 </html>

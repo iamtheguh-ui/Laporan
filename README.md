@@ -254,8 +254,9 @@ Dua menu baru di sidebar pada grup **Gudang & Intra**: **STOK GUDANG** dan **INT
 
 ### Menu Stok Gudang
 - Membaca sheet **STOK REGION** (`gid=472599931`): header baris **7** (`KODE ITEM`, `ITEM PRODUK`, `KATEGORI ECERAN`, lalu 15 depo: `MDT, TJM, LPM, BNJ, PBD, KBJ, RAP, KIS, KPN, PMR, TBT, SBR, PYB, SBA, PSP`), data mulai baris **9**; baris `TOTAL` difilter otomatis. Info update diambil dari sel A4/A5 (format `Update <tanggal> • BULAN : ...`).
-- Tampilan **view-only** untuk ASS dan Manager: KPI (Barang Tampil, Total Stok, Stok Kosong, Kategori), filter **pencarian** (kode/nama/kategori), **Kategori**, **Depo**, dan **Status Stok** (Ada/Kosong).
+- Tampilan **view-only** untuk ASS dan Manager: KPI (Barang Tampil, Total Stok, Stok Menipis, Stok Kritis, Stok Kosong, Kategori), filter **pencarian** (kode/nama/kategori), **Kategori**, **Depo**, dan **Status Stok** (Ada, Menipis, Kritis, Kosong).
 - Tabel `stokGudangTable`: 3 kolom identitas + 15 kolom depo + baris **TOTAL** di footer mengikuti filter. Angka ditampilkan format Indonesia (maks. 1 desimal).
+- **Warna khusus stok** mengikuti conditional formatting template `PVT STOCK REGION`: **kuning** = stok menipis (`1 – 80`), **merah** = stok kritis (`≤ 1`, teks putih), **abu-abu** = kosong (`0`), stok aman (`> 80`) tanpa warna. Legenda warna tampil di atas tabel, warna yang sama dipakai di tabel/ form/ export Intra Barang, dan KPI menghitung jumlah sel menipis/kritis sesuai cakupan filter depo.
 - Tombol **Kirim WA** (gambar tabel dikirim ke WhatsApp), **PNG**, dan **Excel** (memakai helper export yang sama dengan menu laporan lain).
 
 ### Menu Intra Barang
@@ -265,7 +266,10 @@ Dua menu baru di sidebar pada grup **Gudang & Intra**: **STOK GUDANG** dan **INT
   - FORM INTRA LPM: `TJM → LPM` (baris 8–21) dan `LPM → TJM` (baris 42–58).
 - Rentang baris tiap blok dideteksi dari baris header `KODE BRG`/`ASAL`/`TUJUAN` dan formula `SUM` pada baris `TOTAL` (bukan dari warna kuning baris tersembunyi), sehingga tetap akurat bila template berubah.
 - **Template FORM INTRA MDS:** sel `D7` (Asal) pada template kosong; saat pertama kali menyimpan ke MDS, sel `D7` diisi otomatis `MDT` agar formula stock dan blok balik `TJM → MDT` berfungsi.
-- **Tampilan:** KPI (Total Pengiriman, Total QTY, Rute Aktif, Barang Terdaftar), filter **pencarian** dan **Rute / Form**, tabel `intraBarangTable` (TANGGAL, FORM, ASAL, TUJUAN, KODE BRG, NAMA BRG, STOK ASAL, STOK TUJUAN, QTY, KETERANGAN 1, KETERANGAN 2) + footer TOTAL QTY, serta tombol **Kirim WA**, **PNG**, **Excel**.
+- **Tampilan:** KPI (Total Pengiriman, Total QTY, Rute Aktif, Barang Terdaftar), filter **pencarian** dan **Rute / Form**, tabel `intraBarangTable` (TANGGAL, FORM, ASAL, TUJUAN, KODE BRG, NAMA BRG, STOK ASAL, STOK TUJUAN, QTY, KETERANGAN 1, KETERANGAN 2) + footer TOTAL QTY, serta tombol **Kirim WA**, **PNG**, **Excel**. Sel stok pada form input, tabel, dan export memakai warna stok menipis (kuning) / kritis (merah) yang sama dengan Menu Stok Gudang.
+- **Unduhan mengikuti form template** (`FORM INTRA MDT/MDS/LPM`) berdasarkan data yang sedang tampil (setelah filter):
+  - **PNG / Kirim WA:** gambar per rute berisi judul sheet, `Tanggal / Asal / Tujuan`, header template (`KODE BRG`, `NAMA BRG`, `STOCK AS IS` [ASAL, TUJUAN], `INTRA` [QTY], `KETERANGAN` [KETERANGAN 1, KETERANGAN 2]), baris rute, kolom kode & QTY kuning, data, dan baris `TOTAL`.
+  - **Excel:** 3 sheet `FORM INTRA MDT/MDS/LPM` dengan koordinat & struktur template (Tanggal di baris 4, header baris 5–7 / 25–27 / 38–41 / 39–42, data mulai baris 8 / 28 / 42 / 41 sesuai blok, `TOTAL` di baris 22/45/36/76/70, sel header digabung, `KODE BRG` & `QTY` kuning).
 - **Input hanya untuk ASS** (Manager/Admin hanya melihat; form input disembunyikan dan backend menolak):
   - Pilih **Asal** lalu **Tujuan** (opsi Tujuan mengikuti rute yang tersedia). Tanggal form mengikuti `C4` (`=NOW()`) di sheet dan tidak ditimpa saat simpan.
   - Tambah beberapa baris barang sekaligus (maks. 40 baris per pengiriman). **Kode Brg** diisi/dipilih dari daftar STOK REGION; **Nama Brg**, **Stok Asal**, dan **Stok Tujuan** terisi otomatis (stok diambil dari kolom depo di STOK REGION).
