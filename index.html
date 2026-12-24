@@ -7861,7 +7861,7 @@
                     <div class="report-hero-copy">
                         <span class="report-eyebrow"><i class="fas fa-right-left"></i> Gudang &amp; Intra</span>
                         <h2>Menu Intra Barang</h2>
-                        <p>Form permintaan Intra Barang antar depo (Asal → Tujuan) yang tersimpan ke sheet <strong>FORM INTRA MDT / MDS / LPM</strong>. ASS dapat input, Manager hanya melihat.</p>
+                        <p>Form permintaan Intra Barang antar depo (Asal → Tujuan) yang tersimpan ke satu sheet <strong>FORM INTRA LPM</strong>. ASS dapat input, Manager hanya melihat.</p>
                     </div>
                     <div class="report-hero-actions">
                         <div class="report-date-chip"><i class="far fa-clock"></i> <span id="intraBarangUpdateDate">Menunggu data...</span></div>
@@ -19493,8 +19493,9 @@
       ws[addr].s = style;
     }
 
-    // Excel mengikuti koordinat & struktur form template (3 sheet, 2 blok per sheet,
-    // judul kolom, baris rute, baris TOTAL di posisi yang sama dengan template).
+    // Excel mengikuti koordinat & struktur form template (1 sheet FORM INTRA LPM
+    // berisi semua blok rute, judul kolom, baris rute, baris TOTAL di posisi yang
+    // sama dengan sheet hasil konsolidasi).
     function downloadIntraTemplateExcel() {
       var data = cachedIntraBarang;
       if (!data || !data.success) {
