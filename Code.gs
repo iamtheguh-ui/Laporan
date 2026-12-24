@@ -5987,6 +5987,16 @@ var INTRA_LEGACY_SHEETS = [
   { key: "MDS", name: "FORM INTRA MDS", gid: "1908357985", missingDepot: "MDT" }
 ];
 var INTRA_EXPECTED_ROUTES = ["LPM|MDT", "MDT|LPM", "MDT|TJM", "TJM|MDT", "TJM|LPM", "LPM|TJM"];
+// Kapasitas baris data tiap rute pada template form (untuk membuat ulang blok
+// yang sheet lamanya sudah dihapus).
+var INTRA_ROUTE_CAPACITIES = {
+  "LPM|MDT": 14,
+  "MDT|LPM": 17,
+  "MDT|TJM": 14,
+  "TJM|MDT": 29,
+  "TJM|LPM": 14,
+  "LPM|TJM": 17
+};
 
 function canAccessGudangMenuRole_(user) {
   return berandaIsManager_(user) || berandaIsAssUser_(user);
@@ -6220,28 +6230,12 @@ function intraMissingExpectedRoutes_(blocks) {
  * tersalin lewat copyTo; rumus Nama/Stok/TOTAL ditulis ulang agar referensinya
  * tepat di posisi baru.
  */
-function intraCopyBlockToSheet_(sourceSheet, sb, targetSheet, targetTop) {
-  var topRow = sb.headerRow - 1;
-  if (topRow < 1) topRow = sb.headerRow;
-  var bottomRow = sb.totalRow || (sb.end + 1);
-  if (bottomRow < sb.end) bottomRow = sb.end;
-  var rowCount = bottomRow - topRow + 1;
-  if (rowCount < 1) return null;
-
-  sourceSheet.getRange(topRow, 1, rowCount, 8).copyTo(targetSheet.getRange(targetTop, 1, rowCount, 8));
-
-  var delta = targetTop - topRow;
-  var newHeader = sb.headerRow + delta;
-  var newTop = topRow + delta;
+function intraRewriteBlockFormulas_(sheet, newTop, newHeader, newStart, newEnd, newTotal, asal, tujuan) {
   var newRoute = newHeader + 2;
-  var newStart = sb.start + delta;
-  var newEnd = sb.end + delta;
-  var newTotal = bottomRow + delta;
-
   // Rute ditulis eksplisit (blok MDS di sheet lama punya sel Asal kosong).
-  targetSheet.getRange(newRoute, 4, 1, 3).setValues([[sb.asal, sb.tujuan, "=E" + newRoute]]);
+  sheet.getRange(newRoute, 4, 1, 3).setValues([[asal, tujuan, "=E" + newRoute]]);
   // Helper lookup indeks kolom depo di baris atas header.
-  targetSheet.getRange(newTop, 4, 1, 2).setFormulas([[
+  sheet.getRange(newTop, 4, 1, 2).setFormulas([[
     '=IFERROR(VLOOKUP(D' + newRoute + ',$M$15:$N$25,2,0),"")',
     '=IFERROR(VLOOKUP(E' + newRoute + ',$M$15:$N$25,2,0),"")'
   ]]);
@@ -6256,21 +6250,78 @@ function intraCopyBlockToSheet_(sourceSheet, sb, targetSheet, targetTop) {
       dForms.push(['=IFERROR(VLOOKUP($B' + rowNo + ",'PVT STOCK REGION'!$C$5:$O$424,D$" + newTop + ',0),"")']);
       eForms.push(['=IFERROR(VLOOKUP($B' + rowNo + ",'PVT STOCK REGION'!$C$5:$O$424,E$" + newTop + ',0),"")']);
     }
-    targetSheet.getRange(formulaStart, 3, formulaCount, 1).setFormulas(cForms);
-    targetSheet.getRange(formulaStart, 4, formulaCount, 1).setFormulas(dForms);
-    targetSheet.getRange(formulaStart, 5, formulaCount, 1).setFormulas(eForms);
+    sheet.getRange(formulaStart, 3, formulaCount, 1).setFormulas(cForms);
+    sheet.getRange(formulaStart, 4, formulaCount, 1).setFormulas(dForms);
+    sheet.getRange(formulaStart, 5, formulaCount, 1).setFormulas(eForms);
   }
   // TOTAL mengikuti rentang data blok.
   if (newTotal >= newStart) {
-    targetSheet.getRange(newTotal, 4, 1, 3).setFormulas([[
+    sheet.getRange(newTotal, 4, 1, 3).setFormulas([[
       '=SUM(D' + newStart + ':D' + newEnd + ')',
       '=SUM(E' + newStart + ':E' + newEnd + ')',
       '=SUM(F' + newStart + ':F' + newEnd + ')'
     ]]);
   }
+}
+
+function intraCopyBlockToSheet_(sourceSheet, sb, targetSheet, targetTop) {
+  var topRow = sb.headerRow - 1;
+  if (topRow < 1) topRow = sb.headerRow;
+  var bottomRow = sb.totalRow || (sb.end + 1);
+  if (bottomRow < sb.end) bottomRow = sb.end;
+  var rowCount = bottomRow - topRow + 1;
+  if (rowCount < 1) return null;
+
+  sourceSheet.getRange(topRow, 1, rowCount, 8).copyTo(targetSheet.getRange(targetTop, 1, rowCount, 8));
+
+  var delta = targetTop - topRow;
+  var newHeader = sb.headerRow + delta;
+  var newTop = topRow + delta;
+  var newStart = sb.start + delta;
+  var newEnd = sb.end + delta;
+  var newTotal = bottomRow + delta;
+  intraRewriteBlockFormulas_(targetSheet, newTop, newHeader, newStart, newEnd, newTotal, sb.asal, sb.tujuan);
   return {
     headerRow: newHeader,
-    routeRow: newRoute,
+    routeRow: newHeader + 2,
+    start: newStart,
+    end: newEnd,
+    totalRow: newTotal
+  };
+}
+
+/**
+ * Membuat blok rute yang hilang dari blok template yang sudah ada di FORM INTRA
+ * LPM (format, merge, helper, dan baris TOTAL ikut tersalin). Dipakai bila
+ * sheet lama FORM INTRA MDT / MDS sudah tidak ada lagi.
+ */
+function intraCreateBlockFromTemplate_(targetSheet, templateBlock, targetTop, asal, tujuan, capacity) {
+  var topRow = templateBlock.headerRow - 1;
+  if (topRow < 1) topRow = templateBlock.headerRow;
+  var bottomRow = templateBlock.totalRow || (templateBlock.end + 1);
+  var rowCount = bottomRow - topRow + 1;
+  if (rowCount < 1) return null;
+
+  targetSheet.getRange(topRow, 1, rowCount, 8).copyTo(targetSheet.getRange(targetTop, 1, rowCount, 8));
+
+  var delta = targetTop - topRow;
+  var newHeader = templateBlock.headerRow + delta;
+  var newTop = topRow + delta;
+  var newStart = newHeader + 3;
+  var newEnd = newStart + Math.max(1, capacity) - 1;
+  var newTotal = bottomRow + delta;
+  if (newEnd >= newTotal) return null;
+  // Blok hasil buat ulang harus kosong (jangan menyalin data dari blok template).
+  var blankCount = newTotal - newStart;
+  if (blankCount > 0) {
+    var blanks = [];
+    for (var br = 0; br < blankCount; br++) blanks.push(["", "", "", "", "", "", ""]);
+    targetSheet.getRange(newStart, 2, blankCount, 7).setValues(blanks);
+  }
+  intraRewriteBlockFormulas_(targetSheet, newTop, newHeader, newStart, newEnd, newTotal, asal, tujuan);
+  return {
+    headerRow: newHeader,
+    routeRow: newHeader + 2,
     start: newStart,
     end: newEnd,
     totalRow: newTotal
@@ -6324,6 +6375,42 @@ function intraEnsureConsolidatedLpm_() {
         var placed = intraCopyBlockToSheet_(legacySheet, sb, targetSheet, nextTop);
         if (!placed) continue;
         missing = missing.filter(function(k) { return k !== key; });
+      }
+    }
+
+    // Fallback: bila sheet lama sudah dihapus, buat ulang blok yang belum ada
+    // dari blok template yang tersedia di FORM INTRA LPM (tanpa data lama).
+    if (missing.length) {
+      var available = intraDiscoverBlocks_(targetSheet, targetCfg);
+      var missingList = missing.slice();
+      for (var mi = 0; mi < missingList.length; mi++) {
+        var mKey = missingList[mi];
+        var parts = mKey.split("|");
+        var mAsal = parts[0], mTujuan = parts[1];
+        var wantCap = INTRA_ROUTE_CAPACITIES[mKey] || 14;
+        var template = null;
+        for (var ti = 0; ti < available.length; ti++) {
+          var cap = available[ti].end - available[ti].start + 1;
+          if (cap < wantCap) continue;
+          if (!template) { template = available[ti]; continue; }
+          var tCap = template.end - template.start + 1;
+          if (cap === wantCap || (tCap !== wantCap && cap < tCap)) template = available[ti];
+        }
+        if (!template) continue;
+        var nextTopNow = Math.max(targetSheet.getLastRow(), 76) + 3;
+        var made = intraCreateBlockFromTemplate_(targetSheet, template, nextTopNow, mAsal, mTujuan, wantCap);
+        if (!made) continue;
+        available.push({
+          sheetKey: targetCfg.key,
+          sheetName: targetCfg.name,
+          headerRow: made.headerRow,
+          totalRow: made.totalRow,
+          start: made.start,
+          end: made.end,
+          asal: mAsal,
+          tujuan: mTujuan
+        });
+        missing = missing.filter(function(k) { return k !== mKey; });
       }
     }
     return missing.length === 0;
