@@ -6078,6 +6078,22 @@ function getStokRegionSource_(forceRefresh) {
   return result;
 }
 
+function intraProductHasStock_(product) {
+  if (!product || !product.stok) return false;
+  for (var d in product.stok) {
+    if (Object.prototype.hasOwnProperty.call(product.stok, d) && intraToNumber_(product.stok[d]) > 0) return true;
+  }
+  return false;
+}
+
+function intraRowHasStock_(row) {
+  if (!row) return false;
+  for (var i = 3; i < row.length; i++) {
+    if (intraToNumber_(row[i]) > 0) return true;
+  }
+  return false;
+}
+
 function intraBuildProductMap_(source) {
   var map = {};
   var products = [];
@@ -6091,8 +6107,9 @@ function intraBuildProductMap_(source) {
       stok[depots[d]] = row[d + 3];
     }
     var item = { kode: kode, nama: nama, kategori: kategori, stok: stok };
-    products.push(item);
     map[kode] = item;
+    // Produk dengan stok 0 di semua depo tidak ditampilkan/ditawarkan.
+    if (intraProductHasStock_(item)) products.push(item);
   });
   return { map: map, products: products };
 }
@@ -6280,7 +6297,7 @@ function getStokGudangData(user, forceRefresh) {
       sourceName: "STOK REGION",
       headers: src.headers,
       depots: src.depots,
-      rows: src.rows,
+      rows: (src.rows || []).filter(intraRowHasStock_),
       lastUpdate: src.lastUpdate,
       generatedAt: new Date().toISOString()
     };
@@ -6310,7 +6327,7 @@ function getIntraBarangData(user, forceRefresh) {
         message: "Menu Intra Barang hanya dapat diakses oleh ASS dan Manager."
       };
     }
-    var cacheKey = laporanCacheKey_("intra", "data_v2");
+    var cacheKey = laporanCacheKey_("intra", "data_v3");
     if (!forceRefresh) {
       var cached = laporanCacheGet_(cacheKey);
       if (cached && cached.success) return cached;
@@ -6373,6 +6390,8 @@ function simpanIntraBarang(payload) {
         errors.push("Baris " + lineNo + ": Kode Barang wajib diisi.");
       } else if (!product) {
         errors.push("Baris " + lineNo + ": Kode Barang " + kode + " tidak ditemukan di STOK REGION.");
+      } else if (!intraProductHasStock_(product)) {
+        errors.push("Baris " + lineNo + ": Kode Barang " + kode + " stoknya kosong di semua depo sehingga tidak dapat ditampilkan/dikirim.");
       }
       var qty = intraToNumber_(it.qty);
       if (!(qty > 0)) {
@@ -6423,7 +6442,7 @@ function simpanIntraBarang(payload) {
     if (!found) {
       return {
         success: false,
-        message: "Rute " + asal + " → " + tujuan + " tidak memiliki form Intra Barang yang sesuai."
+        message: "Rute " + asal + " → " + tujuan + " tidak memiliki form Intra Barang yang sesuai (form tersedia: FORM INTRA MDT/MDS/LPM)."
       };
     }
 

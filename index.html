@@ -28,6 +28,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <!-- SheetJS (xlsx) for Excel Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- xlsx-js-style: dukungan warna & perataan sel Excel (fallback tetap SheetJS) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -18309,6 +18311,24 @@
       return 'Stok aman (> 80)';
     }
 
+    // Produk hanya ditampilkan bila memiliki stok > 0 di minimal satu depo.
+    function gudangRowHasAnyStock_(row, depots) {
+      if (!row) return false;
+      var cols = (depots && depots.length) ? depots.length : Math.max(0, row.length - 3);
+      for (var i = 0; i < cols; i++) {
+        if ((Number(row[3 + i]) || 0) > 0) return true;
+      }
+      return false;
+    }
+
+    function gudangProductHasAnyStock_(product) {
+      if (!product || !product.stok) return false;
+      for (var d in product.stok) {
+        if (Object.prototype.hasOwnProperty.call(product.stok, d) && (Number(product.stok[d]) || 0) > 0) return true;
+      }
+      return false;
+    }
+
     /* ------------------------------ STOK GUDANG ------------------------------ */
 
     function fillStokGudangFilters_(data) {
@@ -18367,6 +18387,12 @@
         return;
       }
 
+      // Sembunyikan produk yang stoknya 0 di semua depo (termasuk dari cache lama).
+      if (response.rows && response.rows.length) {
+        response.rows = response.rows.filter(function(row) {
+          return gudangRowHasAnyStock_(row, response.depots || []);
+        });
+      }
       stokGudangData = response;
       fillStokGudangFilters_(response);
       if (chip) chip.textContent = response.lastUpdate || 'Data STOK REGION';
@@ -18388,6 +18414,7 @@
       var depoIdx = depo ? depots.indexOf(depo) : -1;
 
       stokGudangFilteredRows_ = (data.rows || []).filter(function(row) {
+        if (!gudangRowHasAnyStock_(row, depots)) return false;
         if (q) {
           var hay = (String(row[0] || '') + ' ' + String(row[1] || '') + ' ' + String(row[2] || '')).toLowerCase();
           if (hay.indexOf(q) === -1) return false;
@@ -18603,6 +18630,50 @@
       return null;
     }
 
+    // Semua depo dari STOK REGION (bukan hanya depo yang punya form/rute).
+    function intraDepotOptions_() {
+      var data = cachedIntraBarang || {};
+      var out = [];
+      var seen = {};
+      function add(v) {
+        var u = String(v === undefined || v === null ? '' : v).trim().toUpperCase();
+        if (u && !seen[u]) { seen[u] = true; out.push(u); }
+      }
+      (data.depots || []).forEach(add);
+      (data.routes || []).forEach(function(r) { add(r.asal); add(r.tujuan); });
+      return out;
+    }
+
+    function intraTujuanOptionsFor_(asal) {
+      var a = String(asal || '').trim().toUpperCase();
+      return intraDepotOptions_().filter(function(d) { return d !== a; });
+    }
+
+    function intraPreferredTujuanFor_(asal, preferredTujuan) {
+      var a = String(asal || '').trim().toUpperCase();
+      var opts = intraTujuanOptionsFor_(a);
+      var pref = String(preferredTujuan || '').trim().toUpperCase();
+      if (pref && opts.indexOf(pref) !== -1) return pref;
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      for (var i = 0; i < routes.length; i++) {
+        if (String(routes[i].asal).toUpperCase() === a) {
+          var t = String(routes[i].tujuan).toUpperCase();
+          if (opts.indexOf(t) !== -1) return t;
+        }
+      }
+      return opts.length ? opts[0] : '';
+    }
+
+    function intraAvailableRoutesText_() {
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var labels = [];
+      routes.forEach(function(r) {
+        var label = String(r.asal || '').toUpperCase() + ' → ' + String(r.tujuan || '').toUpperCase();
+        if (labels.indexOf(label) === -1) labels.push(label);
+      });
+      return labels.join(', ');
+    }
+
     function setIntraStockCell_(el, value, hasValue) {
       if (!el) return;
       el.classList.remove('is-low', 'is-critical', 'is-zero');
@@ -18633,7 +18704,7 @@
           namaEl.title = product.nama || '';
           namaEl.style.color = '#334155';
         } else if (kode) {
-          namaEl.textContent = 'Kode barang tidak ditemukan di STOK REGION';
+          namaEl.textContent = 'Kode barang tidak ditemukan atau stok kosong di semua depo';
           namaEl.title = '';
           namaEl.style.color = '#dc2626';
         } else {
@@ -18642,11 +18713,13 @@
           namaEl.style.color = '#94a3b8';
         }
       }
-      var route = getIntraSelectedRoute_();
-      var hasAsal = !!(product && route && product.stok && Object.prototype.hasOwnProperty.call(product.stok, route.asal));
-      var hasTujuan = !!(product && route && product.stok && Object.prototype.hasOwnProperty.call(product.stok, route.tujuan));
-      setIntraStockCell_(rowEl.querySelector('.intra-stok-asal'), hasAsal ? product.stok[route.asal] : '', hasAsal);
-      setIntraStockCell_(rowEl.querySelector('.intra-stok-tujuan'), hasTujuan ? product.stok[route.tujuan] : '', hasTujuan);
+      // Stok mengikuti pilihan Asal/Tujuan (semua depo), tidak terbatas rute form.
+      var asalNow = gudangVal_('intraAsal').trim().toUpperCase();
+      var tujuanNow = gudangVal_('intraTujuan').trim().toUpperCase();
+      var hasAsal = !!(product && asalNow && product.stok && Object.prototype.hasOwnProperty.call(product.stok, asalNow));
+      var hasTujuan = !!(product && tujuanNow && product.stok && Object.prototype.hasOwnProperty.call(product.stok, tujuanNow));
+      setIntraStockCell_(rowEl.querySelector('.intra-stok-asal'), hasAsal ? product.stok[asalNow] : '', hasAsal);
+      setIntraStockCell_(rowEl.querySelector('.intra-stok-tujuan'), hasTujuan ? product.stok[tujuanNow] : '', hasTujuan);
     }
 
     function buildIntraBarangRowHtml_(idx) {
@@ -18697,30 +18770,33 @@
     function fillIntraTujuanSelect_(asal, preferredTujuan) {
       var sel = document.getElementById('intraTujuan');
       if (!sel) return;
-      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var opts = intraTujuanOptionsFor_(asal);
       var html = '';
       var valid = {};
-      var asalUpper = String(asal || '').toUpperCase();
-      routes.forEach(function(r) {
-        if (String(r.asal).toUpperCase() === asalUpper) {
-          var t = String(r.tujuan).toUpperCase();
-          valid[t] = true;
-          html += '<option value="' + escapeLaporanHtml(t) + '">' + escapeLaporanHtml(t) + '</option>';
-        }
+      opts.forEach(function(t) {
+        valid[t] = true;
+        html += '<option value="' + escapeLaporanHtml(t) + '">' + escapeLaporanHtml(t) + '</option>';
       });
       sel.innerHTML = html || '<option value="">-</option>';
-      var pref = String(preferredTujuan || '').toUpperCase();
+      var pref = intraPreferredTujuanFor_(asal, preferredTujuan);
       if (pref && valid[pref]) sel.value = pref;
       else if (sel.options.length) sel.selectedIndex = 0;
     }
 
     function updateIntraRouteHint_() {
+      var asal = gudangVal_('intraAsal').trim().toUpperCase();
+      var tujuan = gudangVal_('intraTujuan').trim().toUpperCase();
       var route = getIntraSelectedRoute_();
       var chip = document.getElementById('intraFormRouteChip');
       var hint = document.getElementById('intraFormHint');
-      if (!route) {
+      if (!asal || !tujuan) {
         if (chip) chip.textContent = '-';
         if (hint) hint.textContent = 'Rute Intra Barang belum tersedia.';
+        return;
+      }
+      if (!route) {
+        if (chip) chip.textContent = asal + ' → ' + tujuan;
+        if (hint) hint.textContent = 'Rute ' + asal + ' → ' + tujuan + ' tidak memiliki form Intra Barang. Rute tersedia: ' + (intraAvailableRoutesText_() || '-') + '. Stok tetap dapat dilihat, namun penyimpanan hanya untuk rute yang tersedia.';
         return;
       }
       var used = 0;
@@ -18738,36 +18814,32 @@
       var asal = gudangVal_('intraAsal').toUpperCase();
       var tujuanSel = document.getElementById('intraTujuan');
       var current = tujuanSel ? String(tujuanSel.value || '').toUpperCase() : '';
-      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
-      var valid = false;
-      routes.forEach(function(r) {
-        if (String(r.asal).toUpperCase() === asal && String(r.tujuan).toUpperCase() === current) valid = true;
-      });
-      if (!valid) fillIntraTujuanSelect_(asal, '');
+      // Selalu susun ulang opsi Tujuan sesuai Asal (semua depo lain, tanpa Asal sendiri).
+      fillIntraTujuanSelect_(asal, current);
       var rows = document.querySelectorAll('#intraBarangRows .intra-row');
       for (var i = 0; i < rows.length; i++) refreshIntraRowProduct_(rows[i]);
       updateIntraRouteHint_();
     }
 
     function syncIntraFormRoutes_(preserveSelection) {
-      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var depots = intraDepotOptions_();
       var asalSel = document.getElementById('intraAsal');
       var tujuanSel = document.getElementById('intraTujuan');
       if (!asalSel || !tujuanSel) return;
       var prevAsal = preserveSelection ? String(asalSel.value || '').toUpperCase() : '';
       var prevTujuan = preserveSelection ? String(tujuanSel.value || '').toUpperCase() : '';
-      var seen = {};
-      var asals = [];
-      routes.forEach(function(r) {
-        var a = String(r.asal || '').toUpperCase();
-        if (a && !seen[a]) { seen[a] = true; asals.push(a); }
-      });
       var html = '';
-      asals.forEach(function(a) {
+      depots.forEach(function(a) {
         html += '<option value="' + escapeLaporanHtml(a) + '">' + escapeLaporanHtml(a) + '</option>';
       });
-      asalSel.innerHTML = html;
-      var chosenAsal = (prevAsal && seen[prevAsal]) ? prevAsal : (asals.length ? asals[0] : '');
+      asalSel.innerHTML = html || '<option value="">-</option>';
+      var fallbackAsal = '';
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      for (var i = 0; i < routes.length; i++) {
+        var ra = String(routes[i].asal || '').toUpperCase();
+        if (ra && depots.indexOf(ra) !== -1) { fallbackAsal = ra; break; }
+      }
+      var chosenAsal = (prevAsal && depots.indexOf(prevAsal) !== -1) ? prevAsal : (fallbackAsal || (depots.length ? depots[0] : ''));
       if (chosenAsal) asalSel.value = chosenAsal;
       fillIntraTujuanSelect_(chosenAsal, prevTujuan);
       onIntraRouteChange_();
@@ -18808,9 +18880,15 @@
         alert('Fungsi simpan Intra Barang belum tersedia di deployment.');
         return;
       }
+      var asalSelected = gudangVal_('intraAsal').trim().toUpperCase();
+      var tujuanSelected = gudangVal_('intraTujuan').trim().toUpperCase();
+      if (!asalSelected || !tujuanSelected) {
+        alert('Asal dan Tujuan pengiriman wajib dipilih.');
+        return;
+      }
       var route = getIntraSelectedRoute_();
       if (!route) {
-        alert('Rute Asal → Tujuan belum dipilih dengan benar.');
+        alert('Rute ' + asalSelected + ' → ' + tujuanSelected + ' belum tersedia pada form Intra Barang. Rute yang dapat disimpan: ' + (intraAvailableRoutesText_() || '-') + '.');
         return;
       }
 
@@ -18829,7 +18907,7 @@
         var ket2 = ket2El ? String(ket2El.value || '').trim() : '';
         if (!kode && !qtyRaw && !ket1 && !ket2) continue; // baris kosong diabaikan
         if (!kode || !intraProductMap_[kode]) {
-          if (!firstBad) firstBad = { el: kodeEl, msg: 'Baris ' + (i + 1) + ': Kode Barang wajib diisi dan harus terdaftar di STOK REGION.' };
+          if (!firstBad) firstBad = { el: kodeEl, msg: 'Baris ' + (i + 1) + ': Kode Barang wajib diisi dan tersedia (stok > 0 di salah satu depo).' };
         } else if (!(Number(qtyRaw) > 0)) {
           if (!firstBad) firstBad = { el: qtyEl, msg: 'Baris ' + (i + 1) + ': QTY harus lebih besar dari 0.' };
         }
@@ -18902,7 +18980,7 @@
           buildReportKpi_('Total Pengiriman', gudangFmtNum_(rows.length, 0), 'dari ' + gudangFmtNum_(allRows, 0) + ' baris', 'fas fa-truck-fast', '#eff6ff', '#2563eb') +
           buildReportKpi_('Total QTY', gudangFmtNum_(totalQty, 2), 'Akumulasi QTY tampil', 'fas fa-cubes-stacked', '#ecfdf5', '#059669') +
           buildReportKpi_('Rute Aktif', gudangFmtNum_((data.routes || []).length, 0), 'Form Intra tersedia', 'fas fa-route', '#fff7ed', '#d97706') +
-          buildReportKpi_('Barang Terdaftar', gudangFmtNum_((data.products || []).length, 0), 'Item STOK REGION', 'fas fa-boxes-stacked', '#f5f3ff', '#7c3aed');
+          buildReportKpi_('Barang Terdaftar', gudangFmtNum_((data.products || []).length, 0), 'Item stok tersedia', 'fas fa-boxes-stacked', '#f5f3ff', '#7c3aed');
       }
       var subtitle = document.getElementById('intraBarangSubtitle');
       if (subtitle) {
@@ -18997,13 +19075,16 @@
       }
 
       intraBarangData = response;
+      // Produk dengan stok 0 di semua depo tidak ditampilkan (datalist, KPI, validasi form).
+      var availableProducts = (response.products || []).filter(gudangProductHasAnyStock_);
+      response.products = availableProducts;
       intraProductMap_ = {};
-      (response.products || []).forEach(function(p) { intraProductMap_[p.kode] = p; });
+      availableProducts.forEach(function(p) { intraProductMap_[p.kode] = p; });
 
       var dl = document.getElementById('intraKodeList');
       if (dl) {
         var dh = '';
-        (response.products || []).forEach(function(p) {
+        availableProducts.forEach(function(p) {
           dh += '<option value="' + escapeLaporanHtml(p.kode) + '">' + escapeLaporanHtml(p.nama || '') + '</option>';
         });
         dl.innerHTML = dh;
@@ -19345,6 +19426,73 @@
       });
     }
 
+    function intraTemplateColName_(colNo) {
+      var s = '';
+      var n = Number(colNo) || 0;
+      while (n > 0) {
+        var rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function intraTemplateXlsxBorder_() {
+      var side = { style: 'thin', color: { rgb: 'FF64748B' } };
+      return { top: side, bottom: side, left: side, right: side };
+    }
+
+    function intraTemplateXlsxHeaderStyle_() {
+      return {
+        fill: { patternType: 'solid', fgColor: { rgb: 'FFB4C6E7' } },
+        font: { name: 'Calibri', size: 11, bold: true, color: { rgb: 'FF000000' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: intraTemplateXlsxBorder_()
+      };
+    }
+
+    function intraTemplateXlsxDataStyle_(colNo, stockValue) {
+      var style = {
+        font: { name: 'Calibri', size: 11, color: { rgb: 'FF000000' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: intraTemplateXlsxBorder_()
+      };
+      if (colNo === 2 || colNo === 6) {
+        style.fill = { patternType: 'solid', fgColor: { rgb: 'FFFFFF00' } };
+        style.font.bold = true;
+      } else if (colNo === 3) {
+        style.alignment.horizontal = 'left';
+      } else if (colNo === 4 || colNo === 5) {
+        var st = gudangStokStatus_(stockValue);
+        if (st === 'menipis') {
+          style.fill = { patternType: 'solid', fgColor: { rgb: 'FFFDE047' } };
+          style.font.bold = true;
+        } else if (st === 'kritis') {
+          style.fill = { patternType: 'solid', fgColor: { rgb: 'FFDC2626' } };
+          style.font.bold = true;
+          style.font.color = { rgb: 'FFFFFFFF' };
+        } else if (st === 'kosong') {
+          style.font.color = { rgb: 'FF64748B' };
+        }
+      }
+      return style;
+    }
+
+    function intraTemplateXlsxTotalStyle_() {
+      return {
+        fill: { patternType: 'solid', fgColor: { rgb: 'FFE2E8F0' } },
+        font: { name: 'Calibri', size: 11, bold: true, color: { rgb: 'FF000000' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: intraTemplateXlsxBorder_()
+      };
+    }
+
+    function intraTemplateStyleCell_(ws, rowNo, colNo, style) {
+      var addr = intraTemplateColName_(colNo) + rowNo;
+      if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+      ws[addr].s = style;
+    }
+
     // Excel mengikuti koordinat & struktur form template (3 sheet, 2 blok per sheet,
     // judul kolom, baris rute, baris TOTAL di posisi yang sama dengan template).
     function downloadIntraTemplateExcel() {
@@ -19381,6 +19529,10 @@
           var grid = [];
           for (var r = 0; r <= maxRow; r++) grid.push([null, null, null, null, null, null, null, null]);
           var merges = [];
+          var styleOps = [];
+          function pushStyle(rowNo, colNo, style) {
+            styleOps.push({ r: rowNo, c: colNo, s: style });
+          }
           function putGrid(rowNo, colNo, val) {
             if (rowNo < 1 || rowNo > maxRow || colNo < 1 || colNo > 8) return;
             grid[rowNo - 1][colNo - 1] = (val === '' || val === undefined) ? null : val;
@@ -19426,6 +19578,13 @@
             mergeGrid(h + 1, 7, h + 2, 7);
             mergeGrid(h + 1, 8, h + 2, 8);
 
+            // Warna header (biru muda seperti template) + teks header rata tengah.
+            for (var hr = h; hr <= h + 2; hr++) {
+              for (var hc = 2; hc <= 8; hc++) {
+                pushStyle(hr, hc, intraTemplateXlsxHeaderStyle_());
+              }
+            }
+
             b.entries.forEach(function(e) {
               var row = Number(e.sheetRow) || 0;
               if (!row || row < 1 || row > maxRow) return;
@@ -19440,6 +19599,9 @@
               putGrid(row, 6, Number(e.qty) || 0);
               putGrid(row, 7, String(e.ket1 || ''));
               putGrid(row, 8, String(e.ket2 || ''));
+              for (var dc = 2; dc <= 8; dc++) {
+                pushStyle(row, dc, intraTemplateXlsxDataStyle_(dc, dc === 4 ? sa : (dc === 5 ? st : null)));
+              }
             });
 
             putGrid(t, 2, 'TOTAL');
@@ -19447,9 +19609,13 @@
             putGrid(t, 4, b.totalStockAsal);
             putGrid(t, 5, b.totalStockTujuan);
             putGrid(t, 6, b.totalQty);
+            for (var tc = 2; tc <= 8; tc++) {
+              pushStyle(t, tc, intraTemplateXlsxTotalStyle_());
+            }
           });
 
           var ws = XLSX.utils.aoa_to_sheet(grid);
+          styleOps.forEach(function(op) { intraTemplateStyleCell_(ws, op.r, op.c, op.s); });
           ws['!merges'] = merges;
           ws['!cols'] = [{ wch: 2 }, { wch: 12 }, { wch: 42 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 22 }, { wch: 24 }];
           XLSX.utils.book_append_sheet(wb, ws, sheetName);
