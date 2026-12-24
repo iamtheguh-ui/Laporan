@@ -5947,3 +5947,545 @@ function getBerandaData(user, forceRefresh) {
     return { success: false, message: "Gagal memuat Beranda: " + err.message };
   }
 }
+
+/* ==========================================================================
+   MENU STOK GUDANG & MENU INTRA BARANG
+   --------------------------------------------------------------------------
+   Sumber data : spreadsheet INTRA (15R9X2Uo0I3rWtcB89oUn6VxC5PAOGvDeTWlJoDdQ-SI)
+   - STOK REGION (gid 472599931) : stok per depo untuk Menu Stok Gudang dan
+     lookup nama/stok barang pada Menu Intra Barang.
+   - FORM INTRA MDT (gid 1816502299), FORM INTRA MDS (gid 1908357985),
+     FORM INTRA LPM (gid 762359207) : form intra barang yang sudah ada.
+   Akses: hanya ASS dan Manager/Admin. Input Intra Barang hanya untuk ASS;
+   Manager hanya dapat melihat.
+   ========================================================================== */
+var INTRA_SS_ID = "15R9X2Uo0I3rWtcB89oUn6VxC5PAOGvDeTWlJoDdQ-SI";
+var STOK_REGION_GID = "472599931";
+var STOK_REGION_HEADER_ROW = 7;
+var STOK_REGION_DATA_START = 9;
+var STOK_REGION_MIN_COLS = 18;
+var STOK_REGION_CACHE_TTL_SECONDS = 120;
+var INTRA_CACHE_TTL_SECONDS = 60;
+var INTRA_KETERANGAN_OPTIONS = [
+  "BARANG OOS",
+  "PEMERATAAN STOCK",
+  "BARANG NEAR ED",
+  "PERMINTAAN PARETO / PUSH OMSET",
+  "STOCK MENIPIS",
+  "LAIN LAIN"
+];
+// missingDepot dipakai untuk FORM INTRA MDS yang sel D7/E40 (Asal/Tujuan)
+// dibiarkan kosong pada template. Pasangan depo yang belum terisi = MDT.
+var INTRA_SHEETS = [
+  { key: "MDT", name: "FORM INTRA MDT", gid: "1816502299", missingDepot: "" },
+  { key: "MDS", name: "FORM INTRA MDS", gid: "1908357985", missingDepot: "MDT" },
+  { key: "LPM", name: "FORM INTRA LPM", gid: "762359207", missingDepot: "" }
+];
+
+function canAccessGudangMenuRole_(user) {
+  return berandaIsManager_(user) || berandaIsAssUser_(user);
+}
+
+function canInputIntraBarangRole_(user) {
+  if (!user) return false;
+  if (berandaIsManager_(user)) return false;
+  return berandaIsAssUser_(user);
+}
+
+function intraNormKode_(value) {
+  var s = String(value === undefined || value === null ? "" : value).trim();
+  if (!s) return "";
+  // Nilai numeric dari sheet bisa tampil "300141.0" / "300141".
+  if (/^\d+\.0+$/.test(s)) s = s.substring(0, s.indexOf("."));
+  return s.replace(/\s+/g, "");
+}
+
+function intraToNumber_(value) {
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+  var s = String(value === undefined || value === null ? "" : value).trim();
+  if (!s) return 0;
+  if (s.indexOf(",") !== -1 && s.indexOf(".") === -1) {
+    s = s.replace(",", ".");
+  } else {
+    s = s.replace(/,/g, "");
+  }
+  var n = Number(s);
+  return isFinite(n) ? n : 0;
+}
+
+function intraFormatTanggal_(dateVal, fallback) {
+  if (Object.prototype.toString.call(dateVal) === "[object Date]" && !isNaN(dateVal.getTime())) {
+    try {
+      return Utilities.formatDate(dateVal, "GMT+7", "dd/MM/yyyy");
+    } catch (e) {}
+  }
+  var s = String(dateVal === undefined || dateVal === null ? "" : dateVal).trim();
+  if (s) return s;
+  return String(fallback || "").trim();
+}
+
+function getStokRegionSource_(forceRefresh) {
+  var cacheKey = laporanCacheKey_("gudang", "stok_region_v1");
+  if (!forceRefresh) {
+    var cached = laporanCacheGet_(cacheKey);
+    if (cached && cached.headers && cached.rows) return cached;
+  }
+
+  var sheet = laporanGetSheetByGid_(INTRA_SS_ID, STOK_REGION_GID);
+  var lastRow = sheet.getLastRow();
+  var endRow = Math.min(Math.max(lastRow, STOK_REGION_DATA_START), 720);
+  var headerRow = STOK_REGION_HEADER_ROW;
+  var dataStart = STOK_REGION_DATA_START;
+  var numRows = endRow - headerRow + 1;
+  var numCols = Math.min(Math.max(sheet.getLastColumn(), STOK_REGION_MIN_COLS), 30);
+
+  var data = sheet.getRange(headerRow, 1, numRows, numCols).getDisplayValues();
+  var meta = sheet.getRange(1, 1, 6, 8).getDisplayValues();
+  var headers = (data[0] || []).slice(0, numCols).map(function(h) { return String(h === undefined || h === null ? "" : h).trim(); });
+  // Buang kolom header kosong di ujung kanan.
+  while (headers.length > 3 && !headers[headers.length - 1]) headers.pop();
+  var depots = headers.slice(3).filter(function(h) { return !!h; });
+  var cols = depots.length + 3;
+
+  var rows = [];
+  for (var r = dataStart - headerRow; r < data.length; r++) {
+    var raw = data[r] || [];
+    var code = intraNormKode_(raw[0]);
+    if (!code) continue;
+    var rawCode = String(raw[0] === undefined || raw[0] === null ? "" : raw[0]).trim();
+    if (/^TOTAL\b/i.test(rawCode)) continue;
+    var name = String(raw[1] === undefined || raw[1] === null ? "" : raw[1]).trim();
+    var kategori = String(raw[2] === undefined || raw[2] === null ? "" : raw[2]).trim();
+    var row = [code, name, kategori];
+    for (var c = 3; c < cols; c++) row.push(intraToNumber_(raw[c]));
+    rows.push(row);
+  }
+
+  var tanggalStok = String((meta[4] && meta[4][0]) || "").trim();
+  var bulanStok = String((meta[3] && meta[3][0]) || "").trim();
+  var lastUpdate = "";
+  if (tanggalStok) lastUpdate = "Update " + tanggalStok;
+  if (bulanStok) lastUpdate += (lastUpdate ? " • " : "") + bulanStok;
+
+  var result = {
+    headers: headers,
+    depots: depots,
+    rows: rows,
+    lastUpdate: lastUpdate || "Data STOK REGION",
+    updatedAt: new Date().toISOString()
+  };
+  laporanCachePut_(cacheKey, result, STOK_REGION_CACHE_TTL_SECONDS);
+  return result;
+}
+
+function intraBuildProductMap_(source) {
+  var map = {};
+  var products = [];
+  var depots = source.depots || [];
+  (source.rows || []).forEach(function(row) {
+    var kode = row[0];
+    var nama = row[1];
+    var kategori = row[2];
+    var stok = {};
+    for (var d = 0; d < depots.length; d++) {
+      stok[depots[d]] = row[d + 3];
+    }
+    var item = { kode: kode, nama: nama, kategori: kategori, stok: stok };
+    products.push(item);
+    map[kode] = item;
+  });
+  return { map: map, products: products };
+}
+
+function intraParseTotalSumRange_(formula) {
+  var m = String(formula || "").match(/SUM\(\s*\$?[A-Z]+\$?(\d+)\s*:\s*\$?[A-Z]+\$?(\d+)\s*\)/i);
+  if (!m) return null;
+  var a = Number(m[1]);
+  var b = Number(m[2]);
+  if (!a || !b) return null;
+  return { start: Math.min(a, b), end: Math.max(a, b) };
+}
+
+/**
+ * Membaca blok-blok form pada satu sheet FORM INTRA.
+ * Setiap blok: baris header "KODE BRG" -> baris "ASAL/TUJUAN" -> baris rute -> data -> TOTAL.
+ * Rentang baris data diambil dari formula SUM pada baris TOTAL (kolom F/D/E)
+ * supaya hanya baris yang benar-benar dijumlahkan yang dipakai.
+ */
+function intraDiscoverBlocks_(sheet, cfg) {
+  var maxRow = Math.min(Math.max(sheet.getLastRow(), 1), 140);
+  var vals = sheet.getRange(1, 1, maxRow, 8).getDisplayValues();
+  var blocks = [];
+  for (var r = 0; r < vals.length; r++) {
+    var row = vals[r] || [];
+    if (String(row[1] === undefined || row[1] === null ? "" : row[1]).trim().toUpperCase() !== "KODE BRG") continue;
+    var sub = vals[r + 1] || [];
+    if (String(sub[3] === undefined || sub[3] === null ? "" : sub[3]).trim().toUpperCase() !== "ASAL") continue;
+    var route = vals[r + 2] || [];
+    var asalMentah = String(route[3] === undefined || route[3] === null ? "" : route[3]).trim();
+    var tujuanMentah = String(route[4] === undefined || route[4] === null ? "" : route[4]).trim();
+    var missingUsed = false;
+    var asal = asalMentah;
+    var tujuan = tujuanMentah;
+    if ((!asal || asal.charAt(0) === "#") && cfg.missingDepot) {
+      asal = cfg.missingDepot;
+      missingUsed = true;
+    }
+    if ((!tujuan || tujuan.charAt(0) === "#") && cfg.missingDepot) {
+      tujuan = cfg.missingDepot;
+      missingUsed = true;
+    }
+
+    var headerRow = r + 1; // 1-based
+    var defaultStart = headerRow + 3;
+    var totalRow = 0;
+    for (var t = r + 3; t < vals.length; t++) {
+      var tr = vals[t] || [];
+      if (String(tr[1] === undefined || tr[1] === null ? "" : tr[1]).trim().toUpperCase() === "TOTAL") {
+        totalRow = t + 1;
+        break;
+      }
+    }
+    var start = defaultStart;
+    var end = totalRow ? totalRow - 1 : defaultStart - 1;
+    if (totalRow) {
+      var formulas = sheet.getRange(totalRow, 4, 1, 3).getFormulas()[0] || [];
+      var parsed = intraParseTotalSumRange_(formulas[2]) || intraParseTotalSumRange_(formulas[0]) || intraParseTotalSumRange_(formulas[1]);
+      if (parsed) {
+        start = Math.max(defaultStart, parsed.start);
+        end = Math.min(totalRow - 1, parsed.end);
+      }
+    }
+    if (end < start) {
+      start = defaultStart;
+      end = totalRow ? totalRow - 1 : defaultStart - 1;
+    }
+    if (end < start) continue;
+
+    blocks.push({
+      sheetKey: cfg.key,
+      sheetName: cfg.name,
+      gid: cfg.gid,
+      blockIndex: blocks.length,
+      headerRow: headerRow,
+      totalRow: totalRow,
+      start: start,
+      end: end,
+      asal: asal.toUpperCase(),
+      tujuan: tujuan.toUpperCase(),
+      asalMentah: asalMentah,
+      tujuanMentah: tujuanMentah,
+      missingDepotUsed: missingUsed
+    });
+  }
+  return blocks;
+}
+
+function intraReadAllData_() {
+  var source = getStokRegionSource_(false);
+  var built = intraBuildProductMap_(source);
+  var productMap = built.map;
+  var todayStr = "";
+  try { todayStr = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy"); } catch (e) { todayStr = ""; }
+
+  var routes = [];
+  var entries = [];
+  INTRA_SHEETS.forEach(function(cfg) {
+    var sheet = laporanGetSheetByGid_(INTRA_SS_ID, cfg.gid);
+    var blocks = intraDiscoverBlocks_(sheet, cfg);
+    if (!blocks.length) return;
+    var c4Value = sheet.getRange("C4").getValue();
+    var blocksByIndex = {};
+    blocks.forEach(function(b) { blocksByIndex[b.blockIndex] = b; });
+
+    // Baca area B..H sekaligus per blok; kolom C/D/E tidak diubah.
+    blocks.forEach(function(b) {
+      var tanggal = intraFormatTanggal_(c4Value, "");
+      var count = b.end - b.start + 1;
+      var area = sheet.getRange(b.start, 2, count, 7).getDisplayValues();
+      for (var i = 0; i < area.length; i++) {
+        var row = area[i] || [];
+        var kode = intraNormKode_(row[0]);
+        if (!kode) continue;
+        var product = productMap[kode];
+        var qtyNum = intraToNumber_(row[4]);
+        var stokAsal = product && product.stok && b.asal && product.stok[b.asal] !== undefined ? product.stok[b.asal] : "";
+        var stokTujuan = product && product.stok && b.tujuan && product.stok[b.tujuan] !== undefined ? product.stok[b.tujuan] : "";
+        entries.push({
+          id: b.sheetKey + ":" + (b.start + i),
+          sheetKey: b.sheetKey,
+          sheetName: b.sheetName,
+          sheetRow: b.start + i,
+          tanggal: tanggal,
+          asal: b.asal,
+          tujuan: b.tujuan,
+          kode: kode,
+          nama: (product && product.nama) ? product.nama : String(row[1] === undefined || row[1] === null ? "" : row[1]).trim(),
+          stockAsal: stokAsal,
+          stockTujuan: stokTujuan,
+          qty: qtyNum,
+          qtyText: String(row[4] === undefined || row[4] === null ? "" : row[4]).trim(),
+          ket1: String(row[5] === undefined || row[5] === null ? "" : row[5]).trim(),
+          ket2: String(row[6] === undefined || row[6] === null ? "" : row[6]).trim()
+        });
+      }
+      if (b.asal && b.tujuan) {
+        routes.push({
+          sheetKey: b.sheetKey,
+          sheetName: b.sheetName,
+          asal: b.asal,
+          tujuan: b.tujuan,
+          label: b.asal + " → " + b.tujuan,
+          start: b.start,
+          end: b.end,
+          capacity: b.end - b.start + 1
+        });
+      }
+    });
+  });
+
+  return {
+    success: true,
+    configured: true,
+    sourceName: "STOK REGION",
+    sheets: INTRA_SHEETS.map(function(c) { return c.name; }),
+    depots: source.depots || [],
+    routes: routes,
+    entries: entries,
+    products: built.products,
+    keteranganOptions: INTRA_KETERANGAN_OPTIONS.slice(),
+    lastUpdate: source.lastUpdate || "Data Intra Barang",
+    tanggalHariIni: todayStr
+  };
+}
+
+function getStokGudangData(user, forceRefresh) {
+  try {
+    if (!canAccessGudangMenuRole_(user)) {
+      return {
+        success: false,
+        configured: false,
+        headers: [],
+        depots: [],
+        rows: [],
+        message: "Menu Stok Gudang hanya dapat diakses oleh ASS dan Manager."
+      };
+    }
+    var src = getStokRegionSource_(!!forceRefresh);
+    return {
+      success: true,
+      configured: true,
+      sourceName: "STOK REGION",
+      headers: src.headers,
+      depots: src.depots,
+      rows: src.rows,
+      lastUpdate: src.lastUpdate,
+      generatedAt: new Date().toISOString()
+    };
+  } catch (err) {
+    return {
+      success: false,
+      configured: false,
+      headers: [],
+      depots: [],
+      rows: [],
+      message: "Gagal memuat Stok Gudang: " + (err && err.message ? err.message : err)
+    };
+  }
+}
+
+function getIntraBarangData(user, forceRefresh) {
+  try {
+    if (!canAccessGudangMenuRole_(user)) {
+      return {
+        success: false,
+        configured: false,
+        routes: [],
+        entries: [],
+        products: [],
+        depots: [],
+        keteranganOptions: [],
+        message: "Menu Intra Barang hanya dapat diakses oleh ASS dan Manager."
+      };
+    }
+    var cacheKey = laporanCacheKey_("intra", "data_v1");
+    if (!forceRefresh) {
+      var cached = laporanCacheGet_(cacheKey);
+      if (cached && cached.success) return cached;
+    }
+    var data = intraReadAllData_();
+    laporanCachePut_(cacheKey, data, INTRA_CACHE_TTL_SECONDS);
+    return data;
+  } catch (err) {
+    return {
+      success: false,
+      configured: false,
+      routes: [],
+      entries: [],
+      products: [],
+      depots: [],
+      keteranganOptions: [],
+      message: "Gagal memuat Intra Barang: " + (err && err.message ? err.message : err)
+    };
+  }
+}
+
+function simpanIntraBarang(payload) {
+  var lock = null;
+  try {
+    payload = payload || {};
+    var user = payload.user || null;
+    if (!canInputIntraBarangRole_(user)) {
+      return {
+        success: false,
+        message: berandaIsManager_(user)
+          ? "Manager hanya dapat melihat data Intra Barang dan tidak dapat melakukan input."
+          : "Hanya ASS yang dapat melakukan input Intra Barang."
+      };
+    }
+
+    var asal = String(payload.asal || "").trim().toUpperCase();
+    var tujuan = String(payload.tujuan || "").trim().toUpperCase();
+    if (!asal || !tujuan) {
+      return { success: false, message: "Asal dan Tujuan pengiriman wajib dipilih." };
+    }
+    var items = payload.items || [];
+    if (!items.length) {
+      return { success: false, message: "Tambahkan minimal satu barang sebelum menyimpan." };
+    }
+    if (items.length > 40) {
+      return { success: false, message: "Maksimal 40 baris barang dalam satu pengiriman." };
+    }
+
+    var source = getStokRegionSource_(false);
+    var built = intraBuildProductMap_(source);
+    var productMap = built.map;
+    var errors = [];
+    var normalized = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      var lineNo = i + 1;
+      var kode = intraNormKode_(it.kode);
+      var product = productMap[kode];
+      if (!kode) {
+        errors.push("Baris " + lineNo + ": Kode Barang wajib diisi.");
+      } else if (!product) {
+        errors.push("Baris " + lineNo + ": Kode Barang " + kode + " tidak ditemukan di STOK REGION.");
+      }
+      var qty = intraToNumber_(it.qty);
+      if (!(qty > 0)) {
+        errors.push("Baris " + lineNo + ": QTY harus lebih besar dari 0.");
+      }
+      var ket1Raw = String(it.ket1 === undefined || it.ket1 === null ? "" : it.ket1).trim();
+      var ket1 = "";
+      if (ket1Raw) {
+        var matched = "";
+        for (var k = 0; k < INTRA_KETERANGAN_OPTIONS.length; k++) {
+          if (INTRA_KETERANGAN_OPTIONS[k].toUpperCase() === ket1Raw.toUpperCase()) {
+            matched = INTRA_KETERANGAN_OPTIONS[k];
+            break;
+          }
+        }
+        if (!matched) {
+          errors.push("Baris " + lineNo + ": Keterangan 1 '" + ket1Raw + "' tidak valid.");
+        } else {
+          ket1 = matched;
+        }
+      }
+      var ket2 = String(it.ket2 === undefined || it.ket2 === null ? "" : it.ket2).trim();
+      if (ket2.length > 120) {
+        errors.push("Baris " + lineNo + ": Keterangan 2 maksimal 120 karakter.");
+      }
+      normalized.push({ kode: kode, qty: qty, ket1: ket1, ket2: ket2 });
+    }
+    if (errors.length) {
+      return { success: false, message: errors.join(" "), errors: errors };
+    }
+
+    lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+
+    // Cari blok target pada sheet FORM INTRA (dibaca ulang setelah lock).
+    var found = null;
+    for (var s = 0; s < INTRA_SHEETS.length && !found; s++) {
+      var cfg = INTRA_SHEETS[s];
+      var sheet = laporanGetSheetByGid_(INTRA_SS_ID, cfg.gid);
+      var blocks = intraDiscoverBlocks_(sheet, cfg);
+      for (var b = 0; b < blocks.length; b++) {
+        if (blocks[b].asal === asal && blocks[b].tujuan === tujuan) {
+          found = { cfg: cfg, sheet: sheet, block: blocks[b] };
+          break;
+        }
+      }
+    }
+    if (!found) {
+      return {
+        success: false,
+        message: "Rute " + asal + " → " + tujuan + " tidak memiliki form Intra Barang yang sesuai."
+      };
+    }
+
+    var targetSheet = found.sheet;
+    var block = found.block;
+    var cfgTarget = found.cfg;
+
+    var capacity = block.end - block.start + 1;
+    var bValues = targetSheet.getRange(block.start, 2, capacity, 1).getDisplayValues();
+    var freeRows = [];
+    for (var r = 0; r < bValues.length && freeRows.length < normalized.length; r++) {
+      var cellB = String((bValues[r] && bValues[r][0]) || "").trim();
+      if (!cellB) freeRows.push(block.start + r);
+    }
+    if (freeRows.length < normalized.length) {
+      return {
+        success: false,
+        message: "Ruang input " + cfgTarget.name + " (" + asal + " → " + tujuan + ") hanya tersisa " +
+          freeRows.length + " baris, sedangkan data yang dikirim " + normalized.length + " baris."
+      };
+    }
+
+    // FORM INTRA MDS: sel D7 (Asal) pada template kosong; lengkapi otomatis
+    // agar formula stock & blok balik (TJM → MDT) berjalan.
+    if (block.missingDepotUsed && cfgTarget.missingDepot) {
+      var d7 = targetSheet.getRange("D7").getValue();
+      if (!String(d7 === undefined || d7 === null ? "" : d7).trim()) {
+        targetSheet.getRange("D7").setValue(cfgTarget.missingDepot);
+      }
+    }
+
+    // Tulis hanya kolom input: B (Kode Brg) dan F:H (QTY, Keterangan 1, Keterangan 2).
+    // Kolom C/D/E (Nama Brg & Stock As Is formula) tidak disentuh.
+    var writtenRows = [];
+    for (var w = 0; w < normalized.length; w++) {
+      var rowNo = freeRows[w];
+      var item = normalized[w];
+      var kodeValue = /^\d+$/.test(item.kode) ? Number(item.kode) : item.kode;
+      targetSheet.getRange(rowNo, 2).setValue(kodeValue);
+      targetSheet.getRange(rowNo, 6, 1, 3).setValues([[item.qty, item.ket1, item.ket2]]);
+      writtenRows.push(rowNo);
+    }
+
+    laporanInvalidateDataCaches_(["intra"]);
+
+    return {
+      success: true,
+      message: "Berhasil menyimpan " + normalized.length + " barang ke " + cfgTarget.name +
+        " (" + asal + " → " + tujuan + ").",
+      saved: normalized.length,
+      sheet: cfgTarget.name,
+      sheetKey: cfgTarget.key,
+      asal: asal,
+      tujuan: tujuan,
+      rows: writtenRows
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Gagal menyimpan Intra Barang: " + (err && err.message ? err.message : err)
+    };
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}

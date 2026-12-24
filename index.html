@@ -5096,6 +5096,167 @@
             #pane-analisa-harian .an-search { width: 100%; }
             #pane-analisa-harian .an-table-tools { width: 100%; }
         }
+
+        /* ===== MENU STOK GUDANG & MENU INTRA BARANG ===== */
+        #app-view .gudang-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        #app-view .gudang-num.is-zero {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+        #app-view .gudang-code {
+            font-weight: 700;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+        #app-view .gudang-route-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            background: #eff6ff;
+            color: #1d4ed8;
+            white-space: nowrap;
+        }
+        #app-view .intra-form-card {
+            margin-bottom: 16px;
+        }
+        #app-view .intra-form-body {
+            padding: 16px 18px 18px;
+        }
+        #app-view .intra-form-top {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        #app-view .intra-form-top .report-field {
+            min-width: 0;
+        }
+        #app-view .intra-rows-head,
+        #app-view .intra-row {
+            display: grid;
+            grid-template-columns: 96px minmax(170px, 1.6fr) 78px 78px 74px minmax(170px, 1.1fr) minmax(120px, 0.9fr) 34px;
+            gap: 8px;
+            align-items: center;
+        }
+        #app-view .intra-rows-head {
+            padding: 0 6px 6px;
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+        #app-view .intra-rows-head > div:nth-child(3),
+        #app-view .intra-rows-head > div:nth-child(4) {
+            text-align: right;
+        }
+        #app-view .intra-row {
+            padding: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #e6ebf4;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        #app-view .intra-row .form-control,
+        #app-view .intra-row .form-select {
+            font-size: 0.74rem;
+        }
+        #app-view .intra-row .intra-nama {
+            font-size: 0.72rem;
+            color: #334155;
+            line-height: 1.25;
+            font-weight: 600;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            white-space: normal;
+        }
+        #app-view .intra-row .intra-static {
+            padding: 6px 9px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid #e6ebf4;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #0f172a;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            min-height: 31px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        #app-view .intra-row .intra-static.is-empty {
+            color: #94a3b8;
+            font-weight: 500;
+            justify-content: center;
+        }
+        #app-view .intra-row-btn {
+            width: 31px;
+            height: 31px;
+            border-radius: 9px;
+            border: 1px solid #fecaca;
+            background: #ffffff;
+            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #app-view .intra-row-btn:hover {
+            background: #fee2e2;
+        }
+        #app-view .intra-form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        #app-view .intra-hint {
+            font-size: 0.68rem;
+            color: #64748b;
+        }
+        #app-view .intra-route-chip {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: #1e40af;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 999px;
+            padding: 3px 9px;
+            white-space: nowrap;
+        }
+        @media (max-width: 1199.98px) {
+            #app-view .intra-rows-head {
+                display: none;
+            }
+            #app-view .intra-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            #app-view .intra-row .intra-cell-kode,
+            #app-view .intra-row .intra-cell-nama {
+                grid-column: span 2;
+            }
+            #app-view .intra-row-btn {
+                width: 100%;
+            }
+        }
+        @media (max-width: 767.98px) {
+            #app-view .intra-form-top {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 
 </head>
@@ -5282,6 +5443,20 @@
                             <i class="fas fa-lightbulb me-1"></i>Analisa Harian
                         </a>
                     </div>
+                </li>
+
+
+                <!-- MENU STOK GUDANG & INTRA BARANG (ASS & Manager) -->
+                <li class="nav-item" id="navGudangSection" style="display: none;"><div class="sidebar-section-title">Gudang &amp; Intra</div></li>
+                <li class="nav-item" id="navStokGudang" style="display: none;">
+                    <a class="nav-link" data-tab="stok-gudang" href="#" onclick="switchTab('stok-gudang', this)">
+                        <i class="fas fa-warehouse me-2 text-success"></i>STOK GUDANG
+                    </a>
+                </li>
+                <li class="nav-item" id="navIntraBarang" style="display: none;">
+                    <a class="nav-link" data-tab="intra-barang" href="#" onclick="switchTab('intra-barang', this)">
+                        <i class="fas fa-right-left me-2 text-info"></i>INTRA BARANG
+                    </a>
                 </li>
 
                 <li class="nav-item"><div class="sidebar-section-title">Program & Kompetisi</div></li>
@@ -7437,6 +7612,164 @@
                 </div>
             </div>
 
+            <!-- MENU STOK GUDANG -->
+            <div id="pane-stok-gudang" class="content-pane" style="display: none;">
+                <div class="report-hero report-hero--emerald">
+                    <div class="report-hero-copy">
+                        <span class="report-eyebrow"><i class="fas fa-warehouse"></i> Stok Regional</span>
+                        <h2>Menu Stok Gudang</h2>
+                        <p>Pantau stok barang per depo dari sheet <strong>STOK REGION</strong>. Tampilan hanya baca (view-only) untuk ASS dan Manager.</p>
+                    </div>
+                    <div class="report-hero-actions">
+                        <div class="report-date-chip"><i class="far fa-clock"></i> <span id="stokGudangUpdateDate">Menunggu data...</span></div>
+                        <button class="btn btn-light btn-sm fw-semibold" onclick="loadStokGudangData(true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="report-kpi-grid" id="stokGudangKpiGrid"></div>
+
+                <div class="report-toolbar">
+                    <div class="report-field" style="flex: 1 1 240px;">
+                        <label for="stokGudangSearch">Pencarian</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="stokGudangSearch" class="form-control" placeholder="Cari kode, nama barang, atau kategori..." oninput="applyStokGudangFilters()">
+                        </div>
+                    </div>
+                    <div class="report-field" style="flex: 0 1 200px;">
+                        <label for="stokGudangKategori">Kategori</label>
+                        <select id="stokGudangKategori" class="form-select form-select-sm" onchange="applyStokGudangFilters()">
+                            <option value="">Semua Kategori</option>
+                        </select>
+                    </div>
+                    <div class="report-field" style="flex: 0 1 150px;">
+                        <label for="stokGudangDepo">Depo</label>
+                        <select id="stokGudangDepo" class="form-select form-select-sm" onchange="applyStokGudangFilters()">
+                            <option value="">Semua Depo</option>
+                        </select>
+                    </div>
+                    <div class="report-field" style="flex: 0 1 160px;">
+                        <label for="stokGudangStatus">Status Stok</label>
+                        <select id="stokGudangStatus" class="form-select form-select-sm" onchange="applyStokGudangFilters()">
+                            <option value="">Semua Status</option>
+                            <option value="ada">Ada (&gt; 0)</option>
+                            <option value="kosong">Kosong (= 0)</option>
+                        </select>
+                    </div>
+                    <div class="report-toolbar-actions">
+                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('stokGudangTable', 'Stok Gudang')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
+                        <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('stokGudangTable', 'Stok_Gudang')"><i class="fas fa-download me-1"></i>PNG</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('stokGudangTable', 'Stok_Gudang')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-card-head">
+                        <div>
+                            <h5><i class="fas fa-boxes-stacked me-2 text-success"></i>Daftar Stok Gudang</h5>
+                            <small id="stokGudangSubtitle">Menunggu data stok gudang...</small>
+                        </div>
+                        <span class="report-badge report-badge--wait" id="stokGudangStatusBadge"><i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Terhubung</span>
+                    </div>
+                    <div class="report-table-wrap" id="stokGudangTableWrapper"></div>
+                </div>
+            </div>
+
+            <!-- MENU INTRA BARANG -->
+            <div id="pane-intra-barang" class="content-pane" style="display: none;">
+                <div class="report-hero report-hero--violet">
+                    <div class="report-hero-copy">
+                        <span class="report-eyebrow"><i class="fas fa-right-left"></i> Gudang &amp; Intra</span>
+                        <h2>Menu Intra Barang</h2>
+                        <p>Form permintaan Intra Barang antar depo (Asal → Tujuan) yang tersimpan ke sheet <strong>FORM INTRA MDT / MDS / LPM</strong>. ASS dapat input, Manager hanya melihat.</p>
+                    </div>
+                    <div class="report-hero-actions">
+                        <div class="report-date-chip"><i class="far fa-clock"></i> <span id="intraBarangUpdateDate">Menunggu data...</span></div>
+                        <button class="btn btn-light btn-sm fw-semibold" onclick="loadIntraBarangData(true)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="report-kpi-grid" id="intraBarangKpiGrid"></div>
+
+                <!-- Form input khusus ASS; disembunyikan untuk Manager -->
+                <div class="report-card intra-form-card" id="intraBarangFormCard" style="display: none;">
+                    <div class="report-card-head">
+                        <div>
+                            <h5><i class="fas fa-pen-to-square me-2 text-primary"></i>Form Input Intra Barang</h5>
+                            <small>Pilih Asal &amp; Tujuan, lalu isi Kode Barang. Nama barang dan stok terisi otomatis dari STOK REGION.</small>
+                        </div>
+                        <span class="intra-route-chip" id="intraFormRouteChip">-</span>
+                    </div>
+                    <div class="intra-form-body">
+                        <div class="intra-form-top">
+                            <div class="report-field">
+                                <label for="intraTanggal">Tanggal</label>
+                                <input type="date" id="intraTanggal" class="form-control form-control-sm" readonly title="Tanggal mengikuti formula NOW() pada sheet FORM INTRA">
+                            </div>
+                            <div class="report-field">
+                                <label for="intraAsal">Asal</label>
+                                <select id="intraAsal" class="form-select form-select-sm" onchange="onIntraRouteChange_()"></select>
+                            </div>
+                            <div class="report-field">
+                                <label for="intraTujuan">Tujuan</label>
+                                <select id="intraTujuan" class="form-select form-select-sm" onchange="onIntraRouteChange_()"></select>
+                            </div>
+                        </div>
+                        <div class="intra-rows-head">
+                            <div>Kode Brg</div>
+                            <div>Nama Brg</div>
+                            <div>Stok Asal</div>
+                            <div>Stok Tujuan</div>
+                            <div>QTY</div>
+                            <div>Keterangan 1</div>
+                            <div>Keterangan 2</div>
+                            <div></div>
+                        </div>
+                        <div id="intraBarangRows"></div>
+                        <datalist id="intraKodeList"></datalist>
+                        <div class="intra-form-actions">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="addIntraBarangRow_()"><i class="fas fa-plus me-1"></i>Tambah Baris</button>
+                                <span class="intra-hint" id="intraFormHint">Rute: pilih Asal dan Tujuan terlebih dahulu.</span>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm fw-bold" id="intraSaveBtn" onclick="simpanIntraBarangUI_()"><i class="fas fa-paper-plane me-1"></i>Simpan Intra Barang</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-toolbar">
+                    <div class="report-field" style="flex: 1 1 240px;">
+                        <label for="intraBarangSearch">Pencarian</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="intraBarangSearch" class="form-control" placeholder="Cari tanggal, depo, kode, nama barang, atau keterangan..." oninput="applyIntraBarangFilters()">
+                        </div>
+                    </div>
+                    <div class="report-field" style="flex: 0 1 300px;">
+                        <label for="intraBarangRouteFilter">Rute / Form</label>
+                        <select id="intraBarangRouteFilter" class="form-select form-select-sm" onchange="applyIntraBarangFilters()">
+                            <option value="">Semua Rute</option>
+                        </select>
+                    </div>
+                    <div class="report-toolbar-actions">
+                        <button class="btn btn-success btn-sm" onclick="shareTableToWhatsApp('intraBarangTable', 'Intra Barang')"><i class="fab fa-whatsapp me-1"></i>Kirim WA</button>
+                        <button class="btn btn-outline-success btn-sm" onclick="downloadTableAsPNG('intraBarangTable', 'Intra_Barang')"><i class="fas fa-download me-1"></i>PNG</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="downloadTableAsExcel('intraBarangTable', 'Intra_Barang')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-card-head">
+                        <div>
+                            <h5><i class="fas fa-right-left me-2 text-primary"></i>Daftar Intra Barang</h5>
+                            <small id="intraBarangSubtitle">Menunggu data intra barang...</small>
+                        </div>
+                        <span class="report-badge report-badge--wait" id="intraBarangStatusBadge"><i class="fas fa-circle" style="font-size: .45rem;"></i> Belum Terhubung</span>
+                    </div>
+                    <div class="report-table-wrap" id="intraBarangTableWrapper"></div>
+                </div>
+            </div>
+
         </main>
     </div>
 </div>
@@ -8278,6 +8611,7 @@
       try { updateLaporanRecapVisibility(user); } catch (e) { console.error('updateLaporanRecapVisibility error:', e); }
       try { updateMonitoringLoginMenuVisibility(user); } catch (e) { console.error('updateMonitoringLoginMenuVisibility error:', e); }
       try { updateAnalisaHarianMenuVisibility(user); } catch (e) { console.error('updateAnalisaHarianMenuVisibility error:', e); }
+      try { updateGudangMenuVisibility(user); } catch (e) { console.error('updateGudangMenuVisibility error:', e); }
       if (cachedLaporanSalesman) {
         try { renderLaporanSalesmanUI(); } catch (e) { console.error('renderLaporanSalesmanUI error:', e); }
       }
@@ -8357,6 +8691,8 @@
       try { cachedAnalisaHarian = null; analisaLastRender_ = null; analisaPriorityShowAll_ = false; analisaMonitoringShowAll_ = false; } catch (analisaErr) {}
       try { updateMonitoringLoginMenuVisibility(null); } catch (menuErr) {}
       try { updateAnalisaHarianMenuVisibility(null); } catch (menuErr2) {}
+      try { updateGudangMenuVisibility(null); } catch (menuErr3) {}
+      try { resetGudangState_(); } catch (gudangErr) {}
       var recapDateInput = document.getElementById('laporanRecapDate');
       if (recapDateInput) recapDateInput.value = '';
       localStorage.removeItem('dash_user_session');
@@ -8374,6 +8710,12 @@
       // Menu Analisa Harian hanya untuk ASS dan Manager.
       if (tabName === 'analisa-harian' && !canAccessAnalisaHarian_(currentUserSession)) {
         alert('Menu Analisa Harian hanya dapat diakses oleh ASS dan Manager.');
+        tabName = 'beranda';
+        element = document.getElementById('nav-beranda');
+      }
+      // Menu Stok Gudang & Intra Barang hanya untuk ASS dan Manager.
+      if ((tabName === 'stok-gudang' || tabName === 'intra-barang') && !canAccessGudangMenu_(currentUserSession)) {
+        alert('Menu Stok Gudang dan Intra Barang hanya dapat diakses oleh ASS dan Manager.');
         tabName = 'beranda';
         element = document.getElementById('nav-beranda');
       }
@@ -8414,6 +8756,8 @@
         loadLoyaltiReport('loginSalesman');
       }
       else if (tabName === 'analisa-harian') loadAnalisaHarianData();
+      else if (tabName === 'stok-gudang') loadStokGudangData();
+      else if (tabName === 'intra-barang') loadIntraBarangData();
     }
 
     // Buka menu dari kartu Beranda (sekaligus membuka submenu collapse bila perlu).
@@ -17659,6 +18003,845 @@
       if (!win) {
         copyAnalisaText_(text);
         alert('Pop-up WhatsApp diblokir browser. Ringkasan sudah disalin ke clipboard — tempel di chat WhatsApp.');
+      }
+    }
+
+    /* ==========================================================================
+       MENU STOK GUDANG & MENU INTRA BARANG (ASS & Manager)
+       ========================================================================== */
+    var cachedStokGudang = null;
+    var stokGudangRequestSeq = 0;
+    var stokGudangData = null;
+    var stokGudangFilteredRows_ = [];
+
+    var cachedIntraBarang = null;
+    var intraBarangRequestSeq = 0;
+    var intraBarangData = null;
+    var intraBarangFilteredEntries_ = [];
+    var intraProductMap_ = {};
+    var intraFormInitialized_ = false;
+    var intraSaving_ = false;
+
+    // Menu Stok Gudang & Intra Barang hanya untuk ASS dan Manager/Admin.
+    function canAccessGudangMenu_(user) {
+      if (!user) return false;
+      return isLaporanAdminUser(user) || isLaporanAssAccount(user) || canViewAllDepoLoyalti_(user);
+    }
+
+    // Input Intra Barang hanya untuk ASS (Manager/Admin hanya melihat).
+    function isIntraBarangAssUser_(user) {
+      if (!user) return false;
+      if (!canAccessGudangMenu_(user)) return false;
+      return isLaporanAssAccount(user) && !isLaporanAdminUser(user) && !canViewAllDepoLoyalti_(user);
+    }
+
+    function updateIntraFormVisibility_(user) {
+      var card = document.getElementById('intraBarangFormCard');
+      if (!card) return;
+      card.style.display = isIntraBarangAssUser_(user) ? '' : 'none';
+    }
+
+    function resetGudangState_() {
+      cachedStokGudang = null;
+      stokGudangRequestSeq++;
+      stokGudangData = null;
+      stokGudangFilteredRows_ = [];
+      cachedIntraBarang = null;
+      intraBarangRequestSeq++;
+      intraBarangData = null;
+      intraBarangFilteredEntries_ = [];
+      intraProductMap_ = {};
+      intraFormInitialized_ = false;
+      intraSaving_ = false;
+      var rowsEl = document.getElementById('intraBarangRows');
+      if (rowsEl) rowsEl.innerHTML = '';
+      var dl = document.getElementById('intraKodeList');
+      if (dl) dl.innerHTML = '';
+    }
+
+    function updateGudangMenuVisibility(user) {
+      var allowed = canAccessGudangMenu_(user);
+      ['navGudangSection', 'navStokGudang', 'navIntraBarang'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = allowed ? '' : 'none';
+      });
+      updateIntraFormVisibility_(user);
+      if (!allowed) {
+        ['pane-stok-gudang', 'pane-intra-barang'].forEach(function(pid) {
+          var pane = document.getElementById(pid);
+          if (pane && pane.style.display !== 'none') {
+            try { switchTab('beranda', document.getElementById('nav-beranda')); } catch (e) {}
+          }
+        });
+      }
+    }
+
+    function gudangVal_(id) {
+      var el = document.getElementById(id);
+      return el ? String(el.value === undefined || el.value === null ? '' : el.value) : '';
+    }
+
+    function gudangFmtNum_(value, digits) {
+      var max = digits === undefined ? 1 : digits;
+      var num = Number(value);
+      if (!isFinite(num)) num = 0;
+      return num.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: max });
+    }
+
+    /* ------------------------------ STOK GUDANG ------------------------------ */
+
+    function fillStokGudangFilters_(data) {
+      var katSel = document.getElementById('stokGudangKategori');
+      if (katSel) {
+        var prev = katSel.value;
+        var seen = {};
+        var kats = [];
+        (data.rows || []).forEach(function(row) {
+          var k = String(row[2] === undefined || row[2] === null ? '' : row[2]).trim();
+          if (k && !seen[k]) { seen[k] = true; kats.push(k); }
+        });
+        kats.sort();
+        var html = '<option value="">Semua Kategori</option>';
+        kats.forEach(function(k) {
+          html += '<option value="' + escapeLaporanHtml(k) + '">' + escapeLaporanHtml(k) + '</option>';
+        });
+        katSel.innerHTML = html;
+        katSel.value = (prev && seen[prev]) ? prev : '';
+      }
+      var depoSel = document.getElementById('stokGudangDepo');
+      if (depoSel) {
+        var prevD = depoSel.value;
+        var htmlD = '<option value="">Semua Depo</option>';
+        (data.depots || []).forEach(function(d) {
+          htmlD += '<option value="' + escapeLaporanHtml(d) + '">' + escapeLaporanHtml(d) + '</option>';
+        });
+        depoSel.innerHTML = htmlD;
+        depoSel.value = (prevD && (data.depots || []).indexOf(prevD) !== -1) ? prevD : '';
+      }
+    }
+
+    function renderStokGudangUI_(response) {
+      var wrap = document.getElementById('stokGudangTableWrapper');
+      if (!wrap) return;
+      var badge = document.getElementById('stokGudangStatusBadge');
+      var chip = document.getElementById('stokGudangUpdateDate');
+      var kpi = document.getElementById('stokGudangKpiGrid');
+      var subtitle = document.getElementById('stokGudangSubtitle');
+
+      if (!response || !response.success) {
+        stokGudangData = null;
+        stokGudangFilteredRows_ = [];
+        wrap.innerHTML = buildReportEmpty_(
+          'fa-triangle-exclamation',
+          'Gagal memuat Stok Gudang',
+          response && response.message ? response.message : 'Terjadi kesalahan saat membaca STOK REGION.'
+        );
+        if (badge) {
+          badge.className = 'report-badge report-badge--wait';
+          badge.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Tidak Terhubung';
+        }
+        if (chip) chip.textContent = 'Menunggu data...';
+        if (kpi) kpi.innerHTML = '';
+        if (subtitle) subtitle.textContent = response && response.message ? response.message : 'Data stok gudang belum dapat dimuat.';
+        return;
+      }
+
+      stokGudangData = response;
+      fillStokGudangFilters_(response);
+      if (chip) chip.textContent = response.lastUpdate || 'Data STOK REGION';
+      if (badge) {
+        badge.className = 'report-badge report-badge--live';
+        badge.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Terhubung';
+      }
+      applyStokGudangFilters();
+    }
+
+    function applyStokGudangFilters() {
+      var data = stokGudangData;
+      if (!data || !data.success) return;
+      var q = gudangVal_('stokGudangSearch').trim().toLowerCase();
+      var kat = gudangVal_('stokGudangKategori');
+      var depo = gudangVal_('stokGudangDepo');
+      var status = gudangVal_('stokGudangStatus');
+      var depots = data.depots || [];
+      var depoIdx = depo ? depots.indexOf(depo) : -1;
+
+      stokGudangFilteredRows_ = (data.rows || []).filter(function(row) {
+        if (q) {
+          var hay = (String(row[0] || '') + ' ' + String(row[1] || '') + ' ' + String(row[2] || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        if (kat && String(row[2] || '').trim() !== kat) return false;
+        if (status) {
+          var any = false;
+          if (depo) {
+            if (depoIdx >= 0 && (Number(row[3 + depoIdx]) || 0) > 0) any = true;
+          } else {
+            for (var c = 0; c < depots.length; c++) {
+              if ((Number(row[3 + c]) || 0) > 0) { any = true; break; }
+            }
+          }
+          if (status === 'ada' && !any) return false;
+          if (status === 'kosong' && any) return false;
+        }
+        return true;
+      });
+
+      renderStokGudangTable_();
+      renderStokGudangKpi_();
+    }
+
+    function renderStokGudangTable_() {
+      var wrap = document.getElementById('stokGudangTableWrapper');
+      if (!wrap) return;
+      var data = stokGudangData || {};
+      var depots = data.depots || [];
+      var rows = stokGudangFilteredRows_ || [];
+      var headers = data.headers || [];
+      var baseHeaders = [
+        headers[0] || 'KODE ITEM',
+        headers[1] || 'ITEM PRODUK',
+        headers[2] || 'KATEGORI ECERAN'
+      ];
+
+      var html = '<table class="report-table" id="stokGudangTable"><thead><tr>';
+      baseHeaders.forEach(function(h) { html += '<th>' + escapeLaporanHtml(h) + '</th>'; });
+      depots.forEach(function(d) { html += '<th class="text-end">' + escapeLaporanHtml(d) + '</th>'; });
+      html += '</tr></thead><tbody>';
+
+      if (!rows.length) {
+        html += '<tr><td colspan="' + (3 + depots.length) + '" class="text-center text-muted py-4">Tidak ada barang yang sesuai filter.</td></tr>';
+      } else {
+        rows.forEach(function(row) {
+          html += '<tr>';
+          html += '<td class="gudang-code">' + escapeLaporanHtml(row[0]) + '</td>';
+          html += '<td style="white-space: normal; min-width: 220px;">' + escapeLaporanHtml(row[1]) + '</td>';
+          html += '<td>' + escapeLaporanHtml(row[2] || '-') + '</td>';
+          for (var c = 0; c < depots.length; c++) {
+            var n = Number(row[3 + c]) || 0;
+            html += '<td class="gudang-num' + (n > 0 ? '' : ' is-zero') + '">' + gudangFmtNum_(n, 1) + '</td>';
+          }
+          html += '</tr>';
+        });
+      }
+      html += '</tbody><tfoot><tr><td colspan="3">TOTAL (' + gudangFmtNum_(rows.length, 0) + ' item)</td>';
+      for (var d = 0; d < depots.length; d++) {
+        var total = 0;
+        rows.forEach(function(row) { total += Number(row[3 + d]) || 0; });
+        html += '<td class="gudang-num">' + gudangFmtNum_(total, 1) + '</td>';
+      }
+      html += '</tr></tfoot></table>';
+      wrap.innerHTML = html;
+    }
+
+    function renderStokGudangKpi_() {
+      var data = stokGudangData;
+      if (!data) return;
+      var depots = data.depots || [];
+      var rows = stokGudangFilteredRows_ || [];
+      var depo = gudangVal_('stokGudangDepo');
+      var depoIdx = depo ? depots.indexOf(depo) : -1;
+      var total = 0;
+      var kosong = 0;
+      var katMap = {};
+      rows.forEach(function(row) {
+        var any = false;
+        for (var c = 0; c < depots.length; c++) {
+          if (depo && c !== depoIdx) continue;
+          var n = Number(row[3 + c]) || 0;
+          total += n;
+          if (n > 0) any = true;
+        }
+        if (!any) kosong++;
+        var k = String(row[2] || '').trim();
+        if (k) katMap[k] = true;
+      });
+      var totalRows = (data.rows || []).length;
+      var kpi = document.getElementById('stokGudangKpiGrid');
+      if (kpi) {
+        kpi.innerHTML =
+          buildReportKpi_('Barang Tampil', gudangFmtNum_(rows.length, 0), 'dari ' + gudangFmtNum_(totalRows, 0) + ' item', 'fas fa-boxes-stacked', '#ecfdf5', '#059669') +
+          buildReportKpi_('Total Stok', gudangFmtNum_(total, 1), depo ? ('Depo ' + depo) : 'Semua depo', 'fas fa-warehouse', '#eff6ff', '#2563eb') +
+          buildReportKpi_('Stok Kosong', gudangFmtNum_(kosong, 0), 'Barang tanpa stok', 'fas fa-circle-exclamation', '#fff7ed', '#d97706') +
+          buildReportKpi_('Kategori', gudangFmtNum_(Object.keys(katMap).length, 0), 'Kategori tampil', 'fas fa-tags', '#f5f3ff', '#7c3aed');
+      }
+      var subtitle = document.getElementById('stokGudangSubtitle');
+      if (subtitle) {
+        subtitle.textContent = 'Menampilkan ' + gudangFmtNum_(rows.length, 0) + ' dari ' + gudangFmtNum_(totalRows, 0) + ' item stok' +
+          (data.lastUpdate ? ' • ' + data.lastUpdate : '') + '.';
+      }
+    }
+
+    function loadStokGudangData(forceRefresh) {
+      if (!canAccessGudangMenu_(currentUserSession)) {
+        renderStokGudangUI_({ success: false, message: 'Menu Stok Gudang hanya dapat diakses oleh ASS dan Manager.' });
+        return;
+      }
+      if (!hasLaporanServerFunction('getStokGudangData')) {
+        renderStokGudangUI_({ success: false, message: 'Fungsi server Stok Gudang belum tersedia di deployment.' });
+        return;
+      }
+
+      var seq = ++stokGudangRequestSeq;
+      var cached = cachedStokGudang;
+      var hasVisibleData = !!(cached && cached.success && !forceRefresh);
+      if (hasVisibleData) renderStokGudangUI_(cached);
+
+      var background = hasVisibleData;
+      var loaderShown = false;
+      if (!background) {
+        showLoader('Memuat Stok Gudang...');
+        loaderShown = true;
+      }
+      var finish = function() {
+        if (loaderShown && stokGudangRequestSeq === seq) hideLoader();
+      };
+
+      try {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (stokGudangRequestSeq !== seq) return;
+            finish();
+            if (response && response.success) {
+              cachedStokGudang = response;
+              renderStokGudangUI_(response);
+            } else if (background) {
+              console.warn('Refresh Stok Gudang di belakang gagal:', response && response.message ? response.message : 'Respon kosong');
+            } else {
+              renderStokGudangUI_(response || { success: false, message: 'Respon kosong dari server.' });
+            }
+          })
+          .withFailureHandler(function(err) {
+            if (stokGudangRequestSeq !== seq) return;
+            finish();
+            if (background) {
+              console.warn('Refresh Stok Gudang di belakang gagal:', err && err.message ? err.message : err);
+              return;
+            }
+            renderStokGudangUI_({ success: false, message: err && err.message ? err.message : 'Gagal memuat Stok Gudang.' });
+          })
+          .getStokGudangData(currentUserSession, !!forceRefresh);
+      } catch (err) {
+        finish();
+        if (background) {
+          console.warn('Refresh Stok Gudang di belakang gagal:', err && err.message ? err.message : err);
+          return;
+        }
+        renderStokGudangUI_({ success: false, message: err && err.message ? err.message : 'Gagal memuat Stok Gudang.' });
+      }
+    }
+
+    /* ------------------------------ INTRA BARANG ------------------------------ */
+
+    function normalizeIntraKodeInput_(value) {
+      var s = String(value === undefined || value === null ? '' : value).trim();
+      if (!s) return '';
+      if (/^\d+\.0+$/.test(s)) s = s.substring(0, s.indexOf('.'));
+      return s.replace(/\s+/g, '');
+    }
+
+    function intraTodayIso_() {
+      var d = new Date();
+      return d.getFullYear() + '-' + padLaporanDatePart(d.getMonth() + 1) + '-' + padLaporanDatePart(d.getDate());
+    }
+
+    function intraKeteranganOptionsHtml_() {
+      var opts = (cachedIntraBarang && cachedIntraBarang.keteranganOptions) || [];
+      var html = '<option value="">Pilih...</option>';
+      opts.forEach(function(o) {
+        html += '<option value="' + escapeLaporanHtml(o) + '">' + escapeLaporanHtml(o) + '</option>';
+      });
+      return html;
+    }
+
+    function getIntraSelectedRoute_() {
+      var data = cachedIntraBarang;
+      if (!data || !data.routes) return null;
+      var asal = gudangVal_('intraAsal').trim().toUpperCase();
+      var tujuan = gudangVal_('intraTujuan').trim().toUpperCase();
+      for (var i = 0; i < data.routes.length; i++) {
+        if (String(data.routes[i].asal).toUpperCase() === asal && String(data.routes[i].tujuan).toUpperCase() === tujuan) {
+          return data.routes[i];
+        }
+      }
+      return null;
+    }
+
+    function setIntraStockCell_(el, value, hasValue) {
+      if (!el) return;
+      if (hasValue && value !== '' && value !== null && value !== undefined && isFinite(Number(value))) {
+        el.textContent = gudangFmtNum_(value, 1);
+        el.classList.remove('is-empty');
+      } else {
+        el.textContent = '-';
+        el.classList.add('is-empty');
+      }
+    }
+
+    function refreshIntraRowProduct_(rowEl) {
+      if (!rowEl) return;
+      var input = rowEl.querySelector('.intra-kode');
+      var namaEl = rowEl.querySelector('.intra-nama');
+      var kode = normalizeIntraKodeInput_(input ? input.value : '');
+      var product = kode && intraProductMap_[kode] ? intraProductMap_[kode] : null;
+      if (namaEl) {
+        if (product) {
+          namaEl.textContent = product.nama || '-';
+          namaEl.title = product.nama || '';
+          namaEl.style.color = '#334155';
+        } else if (kode) {
+          namaEl.textContent = 'Kode barang tidak ditemukan di STOK REGION';
+          namaEl.title = '';
+          namaEl.style.color = '#dc2626';
+        } else {
+          namaEl.textContent = '-';
+          namaEl.title = '';
+          namaEl.style.color = '#94a3b8';
+        }
+      }
+      var route = getIntraSelectedRoute_();
+      var hasAsal = !!(product && route && product.stok && Object.prototype.hasOwnProperty.call(product.stok, route.asal));
+      var hasTujuan = !!(product && route && product.stok && Object.prototype.hasOwnProperty.call(product.stok, route.tujuan));
+      setIntraStockCell_(rowEl.querySelector('.intra-stok-asal'), hasAsal ? product.stok[route.asal] : '', hasAsal);
+      setIntraStockCell_(rowEl.querySelector('.intra-stok-tujuan'), hasTujuan ? product.stok[route.tujuan] : '', hasTujuan);
+    }
+
+    function buildIntraBarangRowHtml_(idx) {
+      return '<div class="intra-row" data-intra-row="' + escapeLaporanHtml(idx) + '">' +
+        '<div class="intra-cell-kode"><input type="text" inputmode="numeric" class="form-control form-control-sm intra-kode" list="intraKodeList" placeholder="Kode Brg" autocomplete="off" aria-label="Kode Barang" oninput="onIntraKodeInput_(this)"></div>' +
+        '<div class="intra-cell-nama"><div class="intra-nama" style="color:#94a3b8;">-</div></div>' +
+        '<div class="intra-static intra-stok-asal is-empty" title="Stok Asal">-</div>' +
+        '<div class="intra-static intra-stok-tujuan is-empty" title="Stok Tujuan">-</div>' +
+        '<input type="number" min="1" step="1" class="form-control form-control-sm intra-qty" placeholder="QTY" aria-label="QTY">' +
+        '<select class="form-select form-select-sm intra-ket1" aria-label="Keterangan 1">' + intraKeteranganOptionsHtml_() + '</select>' +
+        '<input type="text" class="form-control form-control-sm intra-ket2" maxlength="120" placeholder="Opsional" aria-label="Keterangan 2">' +
+        '<button type="button" class="intra-row-btn" onclick="removeIntraBarangRow_(this)" title="Hapus baris" aria-label="Hapus baris"><i class="fas fa-times"></i></button>' +
+      '</div>';
+    }
+
+    function addIntraBarangRow_() {
+      var rowsEl = document.getElementById('intraBarangRows');
+      if (!rowsEl) return null;
+      if (rowsEl.querySelectorAll('.intra-row').length >= 40) {
+        alert('Maksimal 40 baris barang dalam satu pengiriman.');
+        return null;
+      }
+      var idx = String(new Date().getTime()) + '_' + String(Math.floor(Math.random() * 1000));
+      var holder = document.createElement('div');
+      holder.innerHTML = buildIntraBarangRowHtml_(idx);
+      var rowEl = holder.querySelector('.intra-row');
+      if (!rowEl) return null;
+      rowsEl.appendChild(rowEl);
+      refreshIntraRowProduct_(rowEl);
+      return rowEl;
+    }
+
+    function removeIntraBarangRow_(btn) {
+      var rowEl = btn && btn.closest ? btn.closest('.intra-row') : null;
+      if (rowEl && rowEl.parentNode) rowEl.parentNode.removeChild(rowEl);
+      var rowsEl = document.getElementById('intraBarangRows');
+      if (rowsEl && !rowsEl.querySelector('.intra-row')) addIntraBarangRow_();
+    }
+
+    function onIntraKodeInput_(input) {
+      if (input && /^\d+\.0+$/.test(String(input.value).trim())) {
+        input.value = normalizeIntraKodeInput_(input.value);
+      }
+      var rowEl = input && input.closest ? input.closest('.intra-row') : null;
+      refreshIntraRowProduct_(rowEl);
+    }
+
+    function fillIntraTujuanSelect_(asal, preferredTujuan) {
+      var sel = document.getElementById('intraTujuan');
+      if (!sel) return;
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var html = '';
+      var valid = {};
+      var asalUpper = String(asal || '').toUpperCase();
+      routes.forEach(function(r) {
+        if (String(r.asal).toUpperCase() === asalUpper) {
+          var t = String(r.tujuan).toUpperCase();
+          valid[t] = true;
+          html += '<option value="' + escapeLaporanHtml(t) + '">' + escapeLaporanHtml(t) + '</option>';
+        }
+      });
+      sel.innerHTML = html || '<option value="">-</option>';
+      var pref = String(preferredTujuan || '').toUpperCase();
+      if (pref && valid[pref]) sel.value = pref;
+      else if (sel.options.length) sel.selectedIndex = 0;
+    }
+
+    function updateIntraRouteHint_() {
+      var route = getIntraSelectedRoute_();
+      var chip = document.getElementById('intraFormRouteChip');
+      var hint = document.getElementById('intraFormHint');
+      if (!route) {
+        if (chip) chip.textContent = '-';
+        if (hint) hint.textContent = 'Rute Intra Barang belum tersedia.';
+        return;
+      }
+      var used = 0;
+      var entries = (cachedIntraBarang && cachedIntraBarang.entries) || [];
+      entries.forEach(function(e) {
+        if (e.sheetKey === route.sheetKey && e.asal === route.asal && e.tujuan === route.tujuan) used++;
+      });
+      var capacity = Number(route.capacity) || 0;
+      var remaining = Math.max(0, capacity - used);
+      if (chip) chip.textContent = route.asal + ' → ' + route.tujuan + ' • ' + route.sheetName;
+      if (hint) hint.textContent = 'Form tujuan: ' + route.sheetName + ' • sisa ruang ' + remaining + ' dari ' + capacity + ' baris.';
+    }
+
+    function onIntraRouteChange_() {
+      var asal = gudangVal_('intraAsal').toUpperCase();
+      var tujuanSel = document.getElementById('intraTujuan');
+      var current = tujuanSel ? String(tujuanSel.value || '').toUpperCase() : '';
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var valid = false;
+      routes.forEach(function(r) {
+        if (String(r.asal).toUpperCase() === asal && String(r.tujuan).toUpperCase() === current) valid = true;
+      });
+      if (!valid) fillIntraTujuanSelect_(asal, '');
+      var rows = document.querySelectorAll('#intraBarangRows .intra-row');
+      for (var i = 0; i < rows.length; i++) refreshIntraRowProduct_(rows[i]);
+      updateIntraRouteHint_();
+    }
+
+    function syncIntraFormRoutes_(preserveSelection) {
+      var routes = (cachedIntraBarang && cachedIntraBarang.routes) || [];
+      var asalSel = document.getElementById('intraAsal');
+      var tujuanSel = document.getElementById('intraTujuan');
+      if (!asalSel || !tujuanSel) return;
+      var prevAsal = preserveSelection ? String(asalSel.value || '').toUpperCase() : '';
+      var prevTujuan = preserveSelection ? String(tujuanSel.value || '').toUpperCase() : '';
+      var seen = {};
+      var asals = [];
+      routes.forEach(function(r) {
+        var a = String(r.asal || '').toUpperCase();
+        if (a && !seen[a]) { seen[a] = true; asals.push(a); }
+      });
+      var html = '';
+      asals.forEach(function(a) {
+        html += '<option value="' + escapeLaporanHtml(a) + '">' + escapeLaporanHtml(a) + '</option>';
+      });
+      asalSel.innerHTML = html;
+      var chosenAsal = (prevAsal && seen[prevAsal]) ? prevAsal : (asals.length ? asals[0] : '');
+      if (chosenAsal) asalSel.value = chosenAsal;
+      fillIntraTujuanSelect_(chosenAsal, prevTujuan);
+      onIntraRouteChange_();
+    }
+
+    function initIntraBarangForm_() {
+      if (!cachedIntraBarang) return;
+      var rowsEl = document.getElementById('intraBarangRows');
+      if (!intraFormInitialized_) {
+        var t = document.getElementById('intraTanggal');
+        if (t && !t.value) t.value = intraTodayIso_();
+        if (rowsEl && !rowsEl.querySelector('.intra-row')) rowsEl.innerHTML = '';
+        syncIntraFormRoutes_(true);
+        if (!rowsEl || !rowsEl.querySelector('.intra-row')) addIntraBarangRow_();
+        intraFormInitialized_ = true;
+      } else {
+        syncIntraFormRoutes_(true);
+      }
+    }
+
+    function resetIntraBarangFormAfterSave_() {
+      var rowsEl = document.getElementById('intraBarangRows');
+      if (rowsEl) rowsEl.innerHTML = '';
+      intraFormInitialized_ = true;
+      var t = document.getElementById('intraTanggal');
+      if (t) t.value = intraTodayIso_();
+      syncIntraFormRoutes_(true);
+      addIntraBarangRow_();
+    }
+
+    function simpanIntraBarangUI_() {
+      if (intraSaving_) return;
+      if (!isIntraBarangAssUser_(currentUserSession)) {
+        alert('Hanya ASS yang dapat melakukan input Intra Barang.');
+        return;
+      }
+      if (!hasLaporanServerFunction('simpanIntraBarang')) {
+        alert('Fungsi simpan Intra Barang belum tersedia di deployment.');
+        return;
+      }
+      var route = getIntraSelectedRoute_();
+      if (!route) {
+        alert('Rute Asal → Tujuan belum dipilih dengan benar.');
+        return;
+      }
+
+      var rowEls = document.querySelectorAll('#intraBarangRows .intra-row');
+      var items = [];
+      var firstBad = null;
+      for (var i = 0; i < rowEls.length; i++) {
+        var el = rowEls[i];
+        var kodeEl = el.querySelector('.intra-kode');
+        var qtyEl = el.querySelector('.intra-qty');
+        var ket1El = el.querySelector('.intra-ket1');
+        var ket2El = el.querySelector('.intra-ket2');
+        var kode = normalizeIntraKodeInput_(kodeEl ? kodeEl.value : '');
+        var qtyRaw = qtyEl ? String(qtyEl.value || '').trim() : '';
+        var ket1 = ket1El ? String(ket1El.value || '') : '';
+        var ket2 = ket2El ? String(ket2El.value || '').trim() : '';
+        if (!kode && !qtyRaw && !ket1 && !ket2) continue; // baris kosong diabaikan
+        if (!kode || !intraProductMap_[kode]) {
+          if (!firstBad) firstBad = { el: kodeEl, msg: 'Baris ' + (i + 1) + ': Kode Barang wajib diisi dan harus terdaftar di STOK REGION.' };
+        } else if (!(Number(qtyRaw) > 0)) {
+          if (!firstBad) firstBad = { el: qtyEl, msg: 'Baris ' + (i + 1) + ': QTY harus lebih besar dari 0.' };
+        }
+        if (firstBad) break;
+        items.push({ kode: kode, qty: Number(qtyRaw), ket1: ket1, ket2: ket2 });
+      }
+      if (firstBad) {
+        alert(firstBad.msg);
+        if (firstBad.el && firstBad.el.focus) { try { firstBad.el.focus(); } catch (e) {} }
+        return;
+      }
+      if (!items.length) {
+        alert('Isi minimal satu baris barang sebelum menyimpan.');
+        return;
+      }
+
+      intraSaving_ = true;
+      var btn = document.getElementById('intraSaveBtn');
+      var oldHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Menyimpan...';
+      }
+      showLoader('Menyimpan Intra Barang...');
+      var restore = function() {
+        intraSaving_ = false;
+        hideLoader();
+        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+      };
+      var payload = {
+        user: currentUserSession,
+        asal: route.asal,
+        tujuan: route.tujuan,
+        tanggal: gudangVal_('intraTanggal'),
+        items: items
+      };
+      try {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            restore();
+            if (res && res.success) {
+              resetIntraBarangFormAfterSave_();
+              showInfoToast(res.message || 'Intra Barang berhasil disimpan.');
+              loadIntraBarangData(true);
+            } else {
+              alert(res && res.message ? res.message : 'Gagal menyimpan Intra Barang.');
+            }
+          })
+          .withFailureHandler(function(err) {
+            restore();
+            alert('Gagal menyimpan Intra Barang: ' + (err && err.message ? err.message : err));
+          })
+          .simpanIntraBarang(payload);
+      } catch (err) {
+        restore();
+        alert('Gagal menyimpan Intra Barang: ' + (err && err.message ? err.message : err));
+      }
+    }
+
+    function renderIntraBarangKpi_() {
+      var data = cachedIntraBarang;
+      if (!data) return;
+      var rows = intraBarangFilteredEntries_ || [];
+      var totalQty = 0;
+      rows.forEach(function(e) { totalQty += Number(e.qty) || 0; });
+      var allRows = (data.entries || []).length;
+      var kpi = document.getElementById('intraBarangKpiGrid');
+      if (kpi) {
+        kpi.innerHTML =
+          buildReportKpi_('Total Pengiriman', gudangFmtNum_(rows.length, 0), 'dari ' + gudangFmtNum_(allRows, 0) + ' baris', 'fas fa-truck-fast', '#eff6ff', '#2563eb') +
+          buildReportKpi_('Total QTY', gudangFmtNum_(totalQty, 2), 'Akumulasi QTY tampil', 'fas fa-cubes-stacked', '#ecfdf5', '#059669') +
+          buildReportKpi_('Rute Aktif', gudangFmtNum_((data.routes || []).length, 0), 'Form Intra tersedia', 'fas fa-route', '#fff7ed', '#d97706') +
+          buildReportKpi_('Barang Terdaftar', gudangFmtNum_((data.products || []).length, 0), 'Item STOK REGION', 'fas fa-boxes-stacked', '#f5f3ff', '#7c3aed');
+      }
+      var subtitle = document.getElementById('intraBarangSubtitle');
+      if (subtitle) {
+        subtitle.textContent = 'Menampilkan ' + gudangFmtNum_(rows.length, 0) + ' dari ' + gudangFmtNum_(allRows, 0) + ' baris intra barang' +
+          (data.lastUpdate ? ' • ' + data.lastUpdate : '') + '.';
+      }
+    }
+
+    function renderIntraBarangTable_() {
+      var wrap = document.getElementById('intraBarangTableWrapper');
+      if (!wrap) return;
+      var rows = intraBarangFilteredEntries_ || [];
+      var headers = ['TANGGAL', 'FORM', 'ASAL', 'TUJUAN', 'KODE BRG', 'NAMA BRG', 'STOK ASAL', 'STOK TUJUAN', 'QTY', 'KETERANGAN 1', 'KETERANGAN 2'];
+      var totalQty = 0;
+      rows.forEach(function(e) { totalQty += Number(e.qty) || 0; });
+
+      var html = '<table class="report-table" id="intraBarangTable"><thead><tr>';
+      headers.forEach(function(h, i) {
+        html += '<th' + (i === 6 || i === 7 || i === 8 ? ' class="text-end"' : '') + '>' + escapeLaporanHtml(h) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      if (!rows.length) {
+        html += '<tr><td colspan="11" class="text-center text-muted py-4">Belum ada data intra barang yang sesuai.</td></tr>';
+      } else {
+        rows.forEach(function(e) {
+          var stockAsalEmpty = e.stockAsal === '' || e.stockAsal === null || e.stockAsal === undefined;
+          var stockTujuanEmpty = e.stockTujuan === '' || e.stockTujuan === null || e.stockTujuan === undefined;
+          html += '<tr>';
+          html += '<td>' + escapeLaporanHtml(e.tanggal || '-') + '</td>';
+          html += '<td><span class="gudang-route-badge">' + escapeLaporanHtml(e.sheetKey) + '</span></td>';
+          html += '<td>' + escapeLaporanHtml(e.asal) + '</td>';
+          html += '<td>' + escapeLaporanHtml(e.tujuan) + '</td>';
+          html += '<td class="gudang-code">' + escapeLaporanHtml(e.kode) + '</td>';
+          html += '<td style="white-space: normal; min-width: 220px; max-width: 380px;">' + escapeLaporanHtml(e.nama || '-') + '</td>';
+          html += '<td class="gudang-num' + (stockAsalEmpty || !(Number(e.stockAsal) > 0) ? ' is-zero' : '') + '">' + (stockAsalEmpty ? '-' : gudangFmtNum_(e.stockAsal, 1)) + '</td>';
+          html += '<td class="gudang-num' + (stockTujuanEmpty || !(Number(e.stockTujuan) > 0) ? ' is-zero' : '') + '">' + (stockTujuanEmpty ? '-' : gudangFmtNum_(e.stockTujuan, 1)) + '</td>';
+          html += '<td class="gudang-num">' + gudangFmtNum_(e.qty, 2) + '</td>';
+          html += '<td>' + escapeLaporanHtml(e.ket1 || '-') + '</td>';
+          html += '<td>' + escapeLaporanHtml(e.ket2 || '-') + '</td>';
+          html += '</tr>';
+        });
+      }
+      html += '</tbody><tfoot><tr><td colspan="8">TOTAL (' + gudangFmtNum_(rows.length, 0) + ' baris)</td>' +
+        '<td class="gudang-num">' + gudangFmtNum_(totalQty, 2) + '</td><td colspan="2"></td></tr></tfoot></table>';
+      wrap.innerHTML = html;
+    }
+
+    function applyIntraBarangFilters() {
+      var data = cachedIntraBarang;
+      if (!data || !data.success) return;
+      var q = gudangVal_('intraBarangSearch').trim().toLowerCase();
+      var routeFilter = gudangVal_('intraBarangRouteFilter');
+      intraBarangFilteredEntries_ = (data.entries || []).filter(function(e) {
+        if (routeFilter && (e.sheetKey + '|' + e.asal + '|' + e.tujuan) !== routeFilter) return false;
+        if (q) {
+          var hay = [e.tanggal, e.sheetName, e.asal, e.tujuan, e.kode, e.nama, e.ket1, e.ket2, e.qtyText].join(' ').toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+      renderIntraBarangTable_();
+      renderIntraBarangKpi_();
+    }
+
+    function renderIntraBarangUI_(response) {
+      var wrap = document.getElementById('intraBarangTableWrapper');
+      if (!wrap) return;
+      var badge = document.getElementById('intraBarangStatusBadge');
+      var chip = document.getElementById('intraBarangUpdateDate');
+      var kpi = document.getElementById('intraBarangKpiGrid');
+      var subtitle = document.getElementById('intraBarangSubtitle');
+
+      if (!response || !response.success) {
+        cachedIntraBarang = null;
+        intraBarangFilteredEntries_ = [];
+        intraProductMap_ = {};
+        wrap.innerHTML = buildReportEmpty_(
+          'fa-triangle-exclamation',
+          'Gagal memuat Intra Barang',
+          response && response.message ? response.message : 'Terjadi kesalahan saat membaca sheet FORM INTRA.'
+        );
+        if (badge) {
+          badge.className = 'report-badge report-badge--wait';
+          badge.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Tidak Terhubung';
+        }
+        if (chip) chip.textContent = 'Menunggu data...';
+        if (kpi) kpi.innerHTML = '';
+        if (subtitle) subtitle.textContent = response && response.message ? response.message : 'Data intra barang belum dapat dimuat.';
+        return;
+      }
+
+      intraBarangData = response;
+      intraProductMap_ = {};
+      (response.products || []).forEach(function(p) { intraProductMap_[p.kode] = p; });
+
+      var dl = document.getElementById('intraKodeList');
+      if (dl) {
+        var dh = '';
+        (response.products || []).forEach(function(p) {
+          dh += '<option value="' + escapeLaporanHtml(p.kode) + '">' + escapeLaporanHtml(p.nama || '') + '</option>';
+        });
+        dl.innerHTML = dh;
+      }
+
+      var rf = document.getElementById('intraBarangRouteFilter');
+      if (rf) {
+        var prev = rf.value;
+        var rh = '<option value="">Semua Rute</option>';
+        (response.routes || []).forEach(function(r) {
+          var val = r.sheetKey + '|' + r.asal + '|' + r.tujuan;
+          rh += '<option value="' + escapeLaporanHtml(val) + '">' + escapeLaporanHtml(r.label + ' (' + r.sheetName + ')') + '</option>';
+        });
+        rf.innerHTML = rh;
+        rf.value = prev;
+        if (rf.value !== prev) rf.value = '';
+      }
+
+      if (chip) chip.textContent = response.lastUpdate || 'Data Intra Barang';
+      if (badge) {
+        badge.className = 'report-badge report-badge--live';
+        badge.innerHTML = '<i class="fas fa-circle" style="font-size: .45rem;"></i> Terhubung';
+      }
+      initIntraBarangForm_();
+      applyIntraBarangFilters();
+    }
+
+    function loadIntraBarangData(forceRefresh) {
+      if (!canAccessGudangMenu_(currentUserSession)) {
+        renderIntraBarangUI_({ success: false, message: 'Menu Intra Barang hanya dapat diakses oleh ASS dan Manager.' });
+        return;
+      }
+      if (!hasLaporanServerFunction('getIntraBarangData')) {
+        renderIntraBarangUI_({ success: false, message: 'Fungsi server Intra Barang belum tersedia di deployment.' });
+        return;
+      }
+
+      var seq = ++intraBarangRequestSeq;
+      var cached = cachedIntraBarang;
+      var hasVisibleData = !!(cached && cached.success && !forceRefresh);
+      if (hasVisibleData) renderIntraBarangUI_(cached);
+
+      var background = hasVisibleData;
+      var loaderShown = false;
+      if (!background) {
+        showLoader('Memuat Intra Barang...');
+        loaderShown = true;
+      }
+      var finish = function() {
+        if (loaderShown && intraBarangRequestSeq === seq) hideLoader();
+      };
+
+      try {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (intraBarangRequestSeq !== seq) return;
+            finish();
+            if (response && response.success) {
+              cachedIntraBarang = response;
+              renderIntraBarangUI_(response);
+            } else if (background) {
+              console.warn('Refresh Intra Barang di belakang gagal:', response && response.message ? response.message : 'Respon kosong');
+            } else {
+              renderIntraBarangUI_(response || { success: false, message: 'Respon kosong dari server.' });
+            }
+          })
+          .withFailureHandler(function(err) {
+            if (intraBarangRequestSeq !== seq) return;
+            finish();
+            if (background) {
+              console.warn('Refresh Intra Barang di belakang gagal:', err && err.message ? err.message : err);
+              return;
+            }
+            renderIntraBarangUI_({ success: false, message: err && err.message ? err.message : 'Gagal memuat Intra Barang.' });
+          })
+          .getIntraBarangData(currentUserSession, !!forceRefresh);
+      } catch (err) {
+        finish();
+        if (background) {
+          console.warn('Refresh Intra Barang di belakang gagal:', err && err.message ? err.message : err);
+          return;
+        }
+        renderIntraBarangUI_({ success: false, message: err && err.message ? err.message : 'Gagal memuat Intra Barang.' });
       }
     }
 </script>

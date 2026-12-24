@@ -22,6 +22,8 @@ Repo ini berisi source code aplikasi:
   3. Plan Loyalti 15jt Down
   4. Monitoring Loyalti
   5. **Analisa Harian** — gabungan Laporan Salesman + Plan Loyalti 15jt UP/DOWN dengan insight & action plan otomatis
+  6. **Stok Gudang** — stok barang per depo dari sheet STOK REGION (khusus ASS & Manager)
+  7. **Intra Barang** — form permintaan Intra Barang antar depo (khusus ASS & Manager; input hanya ASS)
 - Sidebar dengan tampilan yang lebih profesional, navigasi collapse, active state, dan drawer mobile.
 
 ## Struktur File
@@ -242,6 +244,33 @@ Menu **ANALISA HARIAN** berada di bawah **LAPORAN** (setelah Monitoring Loyalti)
   - **Action Plan:** daftar tindak lanjut dengan prioritas **P1** (segera), **P2** (hari ini/besok), **P3** (monitoring), lengkap dengan PIC dan tenggat.
   - **Tabel:** perbandingan Plan vs Realisasi per salesman (dengan baris TOTAL), **Toko Prioritas** (PLAN > 0; realisasi Rp 0 lebih dulu lalu gap terbesar; dilengkapi capaian Monitoring Loyalti; 40 teratas + tombol **Tampilkan semua**, backend membatasi maks. 150 toko), **Capaian Toko — Monitoring Loyalti**, **Rekap Brand** (semua brand), dan **Rekap per Tim ASS** (ditampilkan bila cakupan mencakup lebih dari satu tim).
   - Tombol **Kirim WA** (ringkasan teks siap kirim ke WhatsApp), **Salin Ringkasan**, pencarian per tabel, serta export **PNG/Excel** untuk tabel salesman, toko prioritas, dan capaian toko Monitoring.
+
+## Menu Stok Gudang & Menu Intra Barang
+
+Dua menu baru di sidebar pada grup **Gudang & Intra**: **STOK GUDANG** dan **INTRA BARANG**. Keduanya **hanya dapat diakses oleh ASS dan Manager/Admin** (menu disembunyikan dan fungsi server menolak role lain). Sumber data: spreadsheet Intra `15R9X2Uo0I3rWtcB89oUn6VxC5PAOGvDeTWlJoDdQ-SI`.
+
+- **Fungsi backend:** `getStokGudangData(user, forceRefresh)`, `getIntraBarangData(user, forceRefresh)`, `simpanIntraBarang(payload)`. Setelah paste `Code.gs` + `index.html`, lakukan **Save → Deploy → New version**.
+- **Cache:** grup cache `gudang` (STOK REGION, TTL 120 dtk) dan `intra` (form intra, TTL 60 dtk); `simpanIntraBarang` menaikkan generasi grup `intra` sehingga data langsung segar. Frontend memakai pola *stale-while-revalidate* seperti menu laporan lain.
+
+### Menu Stok Gudang
+- Membaca sheet **STOK REGION** (`gid=472599931`): header baris **7** (`KODE ITEM`, `ITEM PRODUK`, `KATEGORI ECERAN`, lalu 15 depo: `MDT, TJM, LPM, BNJ, PBD, KBJ, RAP, KIS, KPN, PMR, TBT, SBR, PYB, SBA, PSP`), data mulai baris **9**; baris `TOTAL` difilter otomatis. Info update diambil dari sel A4/A5 (format `Update <tanggal> • BULAN : ...`).
+- Tampilan **view-only** untuk ASS dan Manager: KPI (Barang Tampil, Total Stok, Stok Kosong, Kategori), filter **pencarian** (kode/nama/kategori), **Kategori**, **Depo**, dan **Status Stok** (Ada/Kosong).
+- Tabel `stokGudangTable`: 3 kolom identitas + 15 kolom depo + baris **TOTAL** di footer mengikuti filter. Angka ditampilkan format Indonesia (maks. 1 desimal).
+- Tombol **Kirim WA** (gambar tabel dikirim ke WhatsApp), **PNG**, dan **Excel** (memakai helper export yang sama dengan menu laporan lain).
+
+### Menu Intra Barang
+- Membaca tiga sheet form: **FORM INTRA MDT** (`gid=1816502299`), **FORM INTRA MDS** (`gid=1908357985`), **FORM INTRA LPM** (`gid=762359207`). Setiap sheet punya 2 blok (6 rute):
+  - FORM INTRA MDT: `LPM → MDT` (baris 8–21) dan `MDT → LPM` (baris 28–44).
+  - FORM INTRA MDS: `MDT → TJM` (baris 21–34) dan `TJM → MDT` (baris 41–69).
+  - FORM INTRA LPM: `TJM → LPM` (baris 8–21) dan `LPM → TJM` (baris 42–58).
+- Rentang baris tiap blok dideteksi dari baris header `KODE BRG`/`ASAL`/`TUJUAN` dan formula `SUM` pada baris `TOTAL` (bukan dari warna kuning baris tersembunyi), sehingga tetap akurat bila template berubah.
+- **Template FORM INTRA MDS:** sel `D7` (Asal) pada template kosong; saat pertama kali menyimpan ke MDS, sel `D7` diisi otomatis `MDT` agar formula stock dan blok balik `TJM → MDT` berfungsi.
+- **Tampilan:** KPI (Total Pengiriman, Total QTY, Rute Aktif, Barang Terdaftar), filter **pencarian** dan **Rute / Form**, tabel `intraBarangTable` (TANGGAL, FORM, ASAL, TUJUAN, KODE BRG, NAMA BRG, STOK ASAL, STOK TUJUAN, QTY, KETERANGAN 1, KETERANGAN 2) + footer TOTAL QTY, serta tombol **Kirim WA**, **PNG**, **Excel**.
+- **Input hanya untuk ASS** (Manager/Admin hanya melihat; form input disembunyikan dan backend menolak):
+  - Pilih **Asal** lalu **Tujuan** (opsi Tujuan mengikuti rute yang tersedia). Tanggal form mengikuti `C4` (`=NOW()`) di sheet dan tidak ditimpa saat simpan.
+  - Tambah beberapa baris barang sekaligus (maks. 40 baris per pengiriman). **Kode Brg** diisi/dipilih dari daftar STOK REGION; **Nama Brg**, **Stok Asal**, dan **Stok Tujuan** terisi otomatis (stok diambil dari kolom depo di STOK REGION).
+  - **Keterangan 1** dipilih dari opsi: `BARANG OOS`, `PEMERATAAN STOCK`, `BARANG NEAR ED`, `PERMINTAAN PARETO / PUSH OMSET`, `STOCK MENIPIS`, `LAIN LAIN`; **Keterangan 2** bebas (maks. 120 karakter).
+  - Baris kosong diabaikan. Semua baris valid disimpan sekaligus ke blok/rute yang sesuai; **hanya kolom input B (Kode Brg), F (QTY), G (Keterangan 1), H (Keterangan 2)** yang ditulis, kolom C/D/E (Nama Brg & Stock As Is formula) tidak disentuh. Jika ruang baris di blok tidak cukup, simpan ditolak dengan pesan sisa baris. Penyimpanan memakai `LockService` dan mencari blok target ulang setelah lock.
 
 ## Optimasi Loading Menu Laporan
 
