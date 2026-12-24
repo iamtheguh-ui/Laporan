@@ -1168,7 +1168,80 @@ function getLaporanPendingSheet_(createIfMissing) {
   return sheet;
 }
 
+var LAPORAN_PENDING_CLEANUP_PROP = "LAPORAN_PENDING_LAST_CLEANUP_DATE";
+var _laporanPendingCleanupDoneFor = "";
+
+/** Hapus baris-baris tertentu (nomor baris 1-based) dari bawah ke atas, per blok berurutan. */
+function laporanDeleteRowsGrouped_(sheet, rowNumbers) {
+  if (!sheet || !rowNumbers || !rowNumbers.length) return 0;
+  rowNumbers.sort(function(a, b) { return b - a; });
+  var deleted = 0;
+  var i = 0;
+  while (i < rowNumbers.length) {
+    var end = rowNumbers[i];
+    var start = end;
+    while (i + 1 < rowNumbers.length && rowNumbers[i + 1] === start - 1) {
+      i++;
+      start = rowNumbers[i];
+    }
+    var count = end - start + 1;
+    try {
+      sheet.deleteRows(start, count);
+      deleted += count;
+    } catch (delErr) {}
+    i++;
+  }
+  return deleted;
+}
+
+/**
+ * Bersihkan daftar staging PENDING LAPORAN SALESMAN saat pergantian hari (WIB):
+ * baris berstatus TERVALIDASI atau DITOLAK dihapus otomatis (sekali per hari).
+ * Data yang sudah masuk ke sheet Laporan Salesman utama tidak disentuh.
+ */
+function ensureLaporanPendingCleanup_() {
+  var today = getLoyaltiTodayKey_();
+  if (_laporanPendingCleanupDoneFor === today) return { cleaned: 0, skipped: true };
+  var props = null;
+  try { props = PropertiesService.getScriptProperties(); } catch (e) { props = null; }
+  var lastDate = "";
+  if (props) {
+    try { lastDate = String(props.getProperty(LAPORAN_PENDING_CLEANUP_PROP) || ""); } catch (e2) { lastDate = ""; }
+  }
+  if (lastDate === today) {
+    _laporanPendingCleanupDoneFor = today;
+    return { cleaned: 0, skipped: true };
+  }
+
+  var cleaned = 0;
+  try {
+    var sheet = getLaporanPendingSheet_(false);
+    if (sheet) {
+      var lastRow = sheet.getLastRow();
+      if (lastRow >= 2) {
+        var statuses = sheet.getRange(2, 12, lastRow - 1, 1).getValues();
+        var targets = [];
+        for (var i = 0; i < statuses.length; i++) {
+          var st = String(statuses[i][0] === undefined || statuses[i][0] === null ? "" : statuses[i][0]).trim().toUpperCase();
+          if (st === LAPORAN_PENDING_STATUS.validated.toUpperCase() || st === LAPORAN_PENDING_STATUS.rejected.toUpperCase()) {
+            targets.push(i + 2);
+          }
+        }
+        cleaned = laporanDeleteRowsGrouped_(sheet, targets);
+        if (cleaned > 0) laporanInvalidateDataCaches_(["laporan", "analisa"]);
+      }
+    }
+  } catch (cleanErr) {}
+
+  if (props) {
+    try { props.setProperty(LAPORAN_PENDING_CLEANUP_PROP, today); } catch (e3) {}
+  }
+  _laporanPendingCleanupDoneFor = today;
+  return { cleaned: cleaned };
+}
+
 function getLaporanPendingData_() {
+  try { ensureLaporanPendingCleanup_(); } catch (cleanErr0) {}
   var sheet = getLaporanPendingSheet_(false);
   if (!sheet) return [];
   var lastRow = sheet.getLastRow();
@@ -1928,6 +2001,7 @@ function normalizeLaporanResponseValue_(value) {
 }
 
 function getLaporanSalesmanData(forceRefresh) {
+  try { ensureLaporanPendingCleanup_(); } catch (cleanupErr) {}
   var cacheKey = laporanCacheKey_("laporan", "salesman_data");
   if (!forceRefresh) {
     var cached = laporanCacheGet_(cacheKey);
@@ -2975,6 +3049,7 @@ function getLoyaltiReportData(reportType, forceRefresh) {
   // Reset otomatis dicek lebih dulu (murah) agar cache tidak pernah
   // mengembalikan data sebelum reset harian.
   try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+  try { ensureLoyaltiPendingCleanup_(); } catch (cleanupErr) {}
 
   var cacheSuffix = "report_" + key + "_" + getLoyaltiTodayKey_();
   var cacheKey = laporanCacheKey_("loyalti", cacheSuffix);
@@ -3378,6 +3453,10 @@ function getAnalisaHarianData(filters, forceRefresh) {
   var dateKey = analisaDateKeyFromValue_(filters.date, todayYear) || todayKey;
 
   try { ensureLoyaltiDailyReset_(); } catch (resetErr) {}
+  try {
+    ensureLaporanPendingCleanup_();
+    ensureLoyaltiPendingCleanup_();
+  } catch (cleanupErr) {}
 
   var cacheSuffix = "harian_" + dateKey + "_" + todayKey;
   var cacheKey = laporanCacheKey_("analisa", cacheSuffix);
@@ -4085,7 +4164,57 @@ function loyaltiPendingObjectFromRow_(r, rowNumber) {
 }
 
 /** Ambil data pending Plan Loyalti (hanya tanggal hari ini, karena reset harian). */
+var LOYALTI_PENDING_CLEANUP_PROP = "LOYALTI_PENDING_LAST_CLEANUP_DATE";
+var _loyaltiPendingCleanupDoneFor = "";
+
+/**
+ * Bersihkan daftar staging PENDING PLAN LOYALTI saat pergantian hari (WIB):
+ * baris berstatus TERVALIDASI atau DITOLAK dihapus otomatis (sekali per hari).
+ * Data yang sudah masuk ke sheet Plan UP/DOWN dan KONSEP tidak disentuh.
+ */
+function ensureLoyaltiPendingCleanup_() {
+  var today = getLoyaltiTodayKey_();
+  if (_loyaltiPendingCleanupDoneFor === today) return { cleaned: 0, skipped: true };
+  var props = null;
+  try { props = PropertiesService.getScriptProperties(); } catch (e) { props = null; }
+  var lastDate = "";
+  if (props) {
+    try { lastDate = String(props.getProperty(LOYALTI_PENDING_CLEANUP_PROP) || ""); } catch (e2) { lastDate = ""; }
+  }
+  if (lastDate === today) {
+    _loyaltiPendingCleanupDoneFor = today;
+    return { cleaned: 0, skipped: true };
+  }
+
+  var cleaned = 0;
+  try {
+    var sheet = getLoyaltiPendingSheet_(false);
+    if (sheet) {
+      var lastRow = sheet.getLastRow();
+      if (lastRow >= 2) {
+        var statuses = sheet.getRange(2, 25, lastRow - 1, 1).getValues();
+        var targets = [];
+        for (var i = 0; i < statuses.length; i++) {
+          var st = String(statuses[i][0] === undefined || statuses[i][0] === null ? "" : statuses[i][0]).trim().toUpperCase();
+          if (st === LOYALTI_PENDING_STATUS.validated.toUpperCase() || st === LOYALTI_PENDING_STATUS.rejected.toUpperCase()) {
+            targets.push(i + 2);
+          }
+        }
+        cleaned = laporanDeleteRowsGrouped_(sheet, targets);
+        if (cleaned > 0) laporanInvalidateDataCaches_(["loyalti", "analisa"]);
+      }
+    }
+  } catch (cleanErr) {}
+
+  if (props) {
+    try { props.setProperty(LOYALTI_PENDING_CLEANUP_PROP, today); } catch (e3) {}
+  }
+  _loyaltiPendingCleanupDoneFor = today;
+  return { cleaned: cleaned };
+}
+
 function getLoyaltiPendingData_(jenis) {
+  try { ensureLoyaltiPendingCleanup_(); } catch (cleanErr0) {}
   var sheet = getLoyaltiPendingSheet_(false);
   if (!sheet) return [];
   var lastRow = sheet.getLastRow();

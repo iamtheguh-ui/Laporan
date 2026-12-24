@@ -140,6 +140,7 @@ var LOYALTI_DATA_SOURCES = {
   - Input oleh **ASS/Manager** dari popup Plan UP/Down tetap langsung disimpan ke sheet Plan (tanpa antrian).
   - Fungsi server validasi massal: `validateAllLoyaltiPending(jenis, validator)` dan `rejectAllLoyaltiPending(jenis, validator)`; fungsi lama `validateLoyaltiPending`/`rejectLoyaltiPending` tetap tersedia untuk kompatibilitas API. Perlu **Deploy → New version** setelah paste `Code.gs` + `index.html`.
   - Data pending mengikuti tanggal input (WIB): data dari hari sebelumnya tidak dapat divalidasi karena input Plan Loyalti sudah di-reset harian.
+  - **Pembersihan otomatis saat pergantian hari (WIB):** baris staging `PENDING PLAN LOYALTI` yang sudah berstatus `TERVALIDASI` atau `DITOLAK` dihapus otomatis (sekali per hari). Data yang sudah masuk ke sheet Plan UP/DOWN dan KONSEP tetap mengikuti reset harian Plan Loyalti.
   - Kolom sheet staging: `BATCH ID, WAKTU INPUT, TANGGAL, JENIS, SHEET ROW, KODE TOKO, NAMA TOKO, AREA, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, PLAN, REAL, VOUCHER, KETERANGAN, WFR2K, WFR1K, NEXTAR 2K, NEXTAR CHOCOPIE, AHH 500, SIIP 1K, SIIP2K, PASTA 500, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
 - **Reset otomatis saat berganti hari (WIB)**:
   - Dicek otomatis saat data loyalti dimuat atau saat Plan UP/DOWN disimpan (sekali per hari, disimpan di Script Properties `LOYALTI_LAST_ACTIVE_DATE`).
@@ -218,6 +219,7 @@ Tanggal laporan:
 - **Salesman** hanya melihat status pending miliknya dan laporan yang sudah tervalidasi muncul di tabel Detail/Rekap. Selama status masih **`MENUNGGU VALIDASI`**, salesman pemilik laporan mendapat tombol **Edit** pada kolom AKSI untuk memperbaiki EC/Omset/Tanggal (boleh menambah/mengurangi brand). Perubahan mengganti baris batch tersebut di sheet staging dan status tetap `MENUNGGU VALIDASI`; setelah `TERVALIDASI`/`DITOLAK` laporan tidak bisa diedit lagi. ASS/Manager tidak mengedit laporan pending.
 - Rekap, KPI, dan tabel Detail hanya menghitung laporan yang sudah **TERVALIDASI** (sheet utama). Fungsi server: `validateAllLaporanPending(validator)`, `rejectAllLaporanPending(validator)`, `updateLaporanPendingBatch(batchId, formData, editor)` (fungsi lama `validateLaporanPending`/`rejectLaporanPending` tetap tersedia untuk kompatibilitas API) — perlu **Deploy → New version** setelah paste `Code.gs`.
 - Kolom sheet staging: `BATCH ID, WAKTU INPUT, DEPO, KODE SALES, NAMA SALES, KODE ASS, NAMA ASS, BRAND, EC, OMSET, TANGGAL, STATUS, DIVALIDASI OLEH, WAKTU VALIDASI`.
+- **Pembersihan otomatis saat pergantian hari (WIB):** baris staging `PENDING LAPORAN SALESMAN` yang sudah berstatus `TERVALIDASI` atau `DITOLAK` dihapus otomatis (sekali per hari, dicek saat menu Laporan/Analisa dimuat). Data yang sudah tervalidasi di sheet **Laporan Salesman** utama tetap tersimpan dan tidak terpengaruh.
 
 ## Analisa Harian
 
