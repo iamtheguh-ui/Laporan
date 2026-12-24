@@ -19493,9 +19493,10 @@
       ws[addr].s = style;
     }
 
-    // Excel mengikuti koordinat & struktur form template (1 sheet FORM INTRA LPM
-    // berisi semua blok rute, judul kolom, baris rute, baris TOTAL di posisi yang
-    // sama dengan sheet hasil konsolidasi).
+    // Excel mengikuti struktur form template dalam 1 sheet FORM INTRA LPM.
+    // Hanya blok rute yang sedang tampil (setelah filter rute/pencarian) yang
+    // diekspor, baris data dipadatkan tanpa baris kosong, dan sel Asal/Tujuan
+    // pada baris rute terisi otomatis dari rute blok terkait.
     function downloadIntraTemplateExcel() {
       var data = cachedIntraBarang;
       if (!data || !data.success) {
@@ -19507,121 +19508,129 @@
         return;
       }
       try {
-        var blocks = intraTemplateGetBlocks_();
-        var anyVisible = blocks.some(function(b) { return b.entries.length > 0; });
-        if (!blocks.length || !anyVisible) {
+        var blocks = intraTemplateGetBlocks_().filter(function(b) { return b.entries.length > 0; });
+        if (!blocks.length) {
           alert('Tidak ada data Intra Barang yang dapat diunduh.');
           return;
         }
-        var wb = XLSX.utils.book_new();
-        var sheetOrder = [];
+        blocks.sort(function(a, b) {
+          return (Number(a.headerRow) || 0) - (Number(b.headerRow) || 0);
+        });
+
+        var sheetKey = blocks[0].sheetKey || 'LPM';
+        var sheetName = blocks[0].sheetName || 'FORM INTRA LPM';
+        var tanggalSheet = '';
+        for (var tb = 0; tb < blocks.length && !tanggalSheet; tb++) {
+          if (blocks[tb].entries.length && blocks[tb].entries[0].tanggal) {
+            tanggalSheet = blocks[tb].entries[0].tanggal;
+          }
+        }
+        if (!tanggalSheet) {
+          (data.entries || []).some(function(e) {
+            if (e.sheetKey === sheetKey && e.tanggal) { tanggalSheet = e.tanggal; return true; }
+            return false;
+          });
+        }
+        if (!tanggalSheet) tanggalSheet = intraTemplateTodayDdMmYyyy_();
+
+        // Susun blok secara berurutan tanpa baris kosong: header 3 baris,
+        // data langsung di bawahnya, TOTAL tepat setelah data terakhir, lalu
+        // 2 baris kosong sebelum blok berikutnya.
+        var layout = [];
+        var cursor = 5;
         blocks.forEach(function(b) {
-          if (sheetOrder.indexOf(b.sheetKey) === -1) sheetOrder.push(b.sheetKey);
+          var h = cursor;
+          var dataStart = h + 3;
+          var t = dataStart + b.entries.length;
+          layout.push({ block: b, headerRow: h, dataStart: dataStart, totalRow: t });
+          cursor = t + 3;
         });
+        var maxRow = layout[layout.length - 1].totalRow;
 
-        sheetOrder.forEach(function(sheetKey) {
-          var sheetBlocks = blocks.filter(function(b) { return b.sheetKey === sheetKey; });
-          var sheetName = sheetBlocks[0].sheetName || ('FORM INTRA ' + sheetKey);
-          var maxRow = 1;
-          sheetBlocks.forEach(function(b) {
-            var t = b.totalRow || (b.end + 1) || 0;
-            if (t > maxRow) maxRow = t;
-          });
-          var grid = [];
-          for (var r = 0; r <= maxRow; r++) grid.push([null, null, null, null, null, null, null, null]);
-          var merges = [];
-          var styleOps = [];
-          function pushStyle(rowNo, colNo, style) {
-            styleOps.push({ r: rowNo, c: colNo, s: style });
-          }
-          function putGrid(rowNo, colNo, val) {
-            if (rowNo < 1 || rowNo > maxRow || colNo < 1 || colNo > 8) return;
-            grid[rowNo - 1][colNo - 1] = (val === '' || val === undefined) ? null : val;
-          }
-          function mergeGrid(r1, c1, r2, c2) {
-            merges.push({ s: { r: r1 - 1, c: c1 - 1 }, e: { r: r2 - 1, c: c2 - 1 } });
-          }
+        var grid = [];
+        for (var r = 0; r <= maxRow; r++) grid.push([null, null, null, null, null, null, null, null]);
+        var merges = [];
+        var styleOps = [];
+        function pushStyle(rowNo, colNo, style) {
+          styleOps.push({ r: rowNo, c: colNo, s: style });
+        }
+        function putGrid(rowNo, colNo, val) {
+          if (rowNo < 1 || rowNo > maxRow || colNo < 1 || colNo > 8) return;
+          grid[rowNo - 1][colNo - 1] = (val === '' || val === undefined) ? null : val;
+        }
+        function mergeGrid(r1, c1, r2, c2) {
+          merges.push({ s: { r: r1 - 1, c: c1 - 1 }, e: { r: r2 - 1, c: c2 - 1 } });
+        }
 
-          // Tanggal di baris 4 (seperti template: B4 "Tanggal", C4 tanggal).
-          var tanggalSheet = '';
-          for (var sb = 0; sb < sheetBlocks.length && !tanggalSheet; sb++) {
-            if (sheetBlocks[sb].entries.length) tanggalSheet = sheetBlocks[sb].entries[0].tanggal || '';
-          }
-          if (!tanggalSheet) {
-            (data.entries || []).some(function(e) {
-              if (e.sheetKey === sheetKey && e.tanggal) { tanggalSheet = e.tanggal; return true; }
-              return false;
-            });
-          }
-          if (!tanggalSheet) tanggalSheet = intraTemplateTodayDdMmYyyy_();
-          putGrid(4, 2, 'Tanggal');
-          putGrid(4, 3, tanggalSheet);
+        // Tanggal di baris 4 (seperti template: B4 "Tanggal", C4 tanggal).
+        putGrid(4, 2, 'Tanggal');
+        putGrid(4, 3, tanggalSheet);
 
-          sheetBlocks.forEach(function(b) {
-            var h = b.headerRow || 5;
-            var t = b.totalRow || (b.end + 1);
-            putGrid(h, 2, 'KODE BRG');
-            putGrid(h, 3, 'NAMA BRG');
-            putGrid(h, 4, 'STOCK AS IS');
-            putGrid(h, 6, 'INTRA');
-            putGrid(h, 7, 'KETERANGAN');
-            putGrid(h + 1, 4, 'ASAL');
-            putGrid(h + 1, 5, 'TUJUAN');
-            putGrid(h + 1, 6, 'QTY');
-            putGrid(h + 1, 7, 'KETERANGAN 1');
-            putGrid(h + 1, 8, 'KETERANGAN 2');
-            putGrid(h + 2, 4, b.asal);
-            putGrid(h + 2, 5, b.tujuan);
-            mergeGrid(h, 2, h + 2, 2);
-            mergeGrid(h, 3, h + 2, 3);
-            mergeGrid(h, 4, h, 5);
-            mergeGrid(h, 7, h, 8);
-            mergeGrid(h + 1, 7, h + 2, 7);
-            mergeGrid(h + 1, 8, h + 2, 8);
+        layout.forEach(function(item) {
+          var b = item.block;
+          var h = item.headerRow;
+          var t = item.totalRow;
+          putGrid(h, 2, 'KODE BRG');
+          putGrid(h, 3, 'NAMA BRG');
+          putGrid(h, 4, 'STOCK AS IS');
+          putGrid(h, 6, 'INTRA');
+          putGrid(h, 7, 'KETERANGAN');
+          putGrid(h + 1, 4, 'ASAL');
+          putGrid(h + 1, 5, 'TUJUAN');
+          putGrid(h + 1, 6, 'QTY');
+          putGrid(h + 1, 7, 'KETERANGAN 1');
+          putGrid(h + 1, 8, 'KETERANGAN 2');
+          // Asal/Tujuan terisi otomatis dari rute blok.
+          putGrid(h + 2, 4, b.asal);
+          putGrid(h + 2, 5, b.tujuan);
+          mergeGrid(h, 2, h + 2, 2);
+          mergeGrid(h, 3, h + 2, 3);
+          mergeGrid(h, 4, h, 5);
+          mergeGrid(h, 7, h, 8);
+          mergeGrid(h + 1, 7, h + 2, 7);
+          mergeGrid(h + 1, 8, h + 2, 8);
 
-            // Warna header (biru muda seperti template) + teks header rata tengah.
-            for (var hr = h; hr <= h + 2; hr++) {
-              for (var hc = 2; hc <= 8; hc++) {
-                pushStyle(hr, hc, intraTemplateXlsxHeaderStyle_());
-              }
+          // Warna header (biru muda seperti template) + teks header rata tengah.
+          for (var hr = h; hr <= h + 2; hr++) {
+            for (var hc = 2; hc <= 8; hc++) {
+              pushStyle(hr, hc, intraTemplateXlsxHeaderStyle_());
             }
+          }
 
-            b.entries.forEach(function(e) {
-              var row = Number(e.sheetRow) || 0;
-              if (!row || row < 1 || row > maxRow) return;
-              var kodeStr = String(e.kode === undefined || e.kode === null ? '' : e.kode);
-              var kodeVal = /^\d+$/.test(kodeStr) ? Number(kodeStr) : kodeStr;
-              var sa = intraTemplateStockNumber_(e.stockAsal);
-              var st = intraTemplateStockNumber_(e.stockTujuan);
-              putGrid(row, 2, kodeVal);
-              putGrid(row, 3, String(e.nama || ''));
-              putGrid(row, 4, sa === null ? '' : sa);
-              putGrid(row, 5, st === null ? '' : st);
-              putGrid(row, 6, Number(e.qty) || 0);
-              putGrid(row, 7, String(e.ket1 || ''));
-              putGrid(row, 8, String(e.ket2 || ''));
-              for (var dc = 2; dc <= 8; dc++) {
-                pushStyle(row, dc, intraTemplateXlsxDataStyle_(dc, dc === 4 ? sa : (dc === 5 ? st : null)));
-              }
-            });
-
-            putGrid(t, 2, 'TOTAL');
-            mergeGrid(t, 2, t, 3);
-            putGrid(t, 4, b.totalStockAsal);
-            putGrid(t, 5, b.totalStockTujuan);
-            putGrid(t, 6, b.totalQty);
-            for (var tc = 2; tc <= 8; tc++) {
-              pushStyle(t, tc, intraTemplateXlsxTotalStyle_());
+          b.entries.forEach(function(e, idx) {
+            var row = item.dataStart + idx;
+            var sa = intraTemplateStockNumber_(e.stockAsal);
+            var st = intraTemplateStockNumber_(e.stockTujuan);
+            var kodeStr = String(e.kode === undefined || e.kode === null ? '' : e.kode);
+            var kodeVal = /^\d+$/.test(kodeStr) ? Number(kodeStr) : kodeStr;
+            putGrid(row, 2, kodeVal);
+            putGrid(row, 3, String(e.nama || ''));
+            putGrid(row, 4, sa === null ? '' : sa);
+            putGrid(row, 5, st === null ? '' : st);
+            putGrid(row, 6, Number(e.qty) || 0);
+            putGrid(row, 7, String(e.ket1 || ''));
+            putGrid(row, 8, String(e.ket2 || ''));
+            for (var dc = 2; dc <= 8; dc++) {
+              pushStyle(row, dc, intraTemplateXlsxDataStyle_(dc, dc === 4 ? sa : (dc === 5 ? st : null)));
             }
           });
 
-          var ws = XLSX.utils.aoa_to_sheet(grid);
-          styleOps.forEach(function(op) { intraTemplateStyleCell_(ws, op.r, op.c, op.s); });
-          ws['!merges'] = merges;
-          ws['!cols'] = [{ wch: 2 }, { wch: 12 }, { wch: 42 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 22 }, { wch: 24 }];
-          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          putGrid(t, 2, 'TOTAL');
+          mergeGrid(t, 2, t, 3);
+          putGrid(t, 4, b.totalStockAsal);
+          putGrid(t, 5, b.totalStockTujuan);
+          putGrid(t, 6, b.totalQty);
+          for (var tc = 2; tc <= 8; tc++) {
+            pushStyle(t, tc, intraTemplateXlsxTotalStyle_());
+          }
         });
 
+        var ws = XLSX.utils.aoa_to_sheet(grid);
+        styleOps.forEach(function(op) { intraTemplateStyleCell_(ws, op.r, op.c, op.s); });
+        ws['!merges'] = merges;
+        ws['!cols'] = [{ wch: 2 }, { wch: 12 }, { wch: 42 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 22 }, { wch: 24 }];
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
         XLSX.writeFile(wb, 'Form_Intra_Barang_' + new Date().toISOString().slice(0, 10) + '.xlsx');
       } catch (err) {
         alert('Gagal mengunduh file Excel: ' + (err && err.message ? err.message : err));
